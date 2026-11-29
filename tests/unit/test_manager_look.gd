@@ -1,0 +1,48 @@
+extends GutTest
+
+# Apparence des managers et du collegue : images generees par la Fabrique a collegues
+
+
+func test_de_dos_le_boss_montre_son_dos() -> void:
+	for sector in [-1, 0, 1]:
+		assert_eq(ManagerLook.watch_frame(false, sector), ManagerLook.BACK, "De dos, le boss doit etre de dos")
+
+
+func test_de_face_les_yeux_suivent_le_tiers_surveille() -> void:
+	assert_eq(ManagerLook.watch_frame(true, -1), "front_left", "Le boss doit regarder a gauche")
+	assert_eq(ManagerLook.watch_frame(true, 0), "front_center", "Le boss doit regarder au centre")
+	assert_eq(ManagerLook.watch_frame(true, 1), "front_right", "Le boss doit regarder a droite")
+
+
+func test_les_images_du_boss_existent() -> void:
+	for frame in ManagerLook.FRONT_FRAMES + [ManagerLook.BACK]:
+		assert_true(ResourceLoader.exists(ManagerLook.watch_path(frame)), "Image manquante : %s" % frame)
+
+
+func test_les_images_du_manager_qui_patrouille_existent() -> void:
+	var paths := ManagerLook.patrol_paths()
+	assert_eq(paths[ManagerLook.WALK].size(), ManagerLook.WALK_FRAMES, "La marche doit avoir toutes ses images")
+	for animation in paths:
+		for path in paths[animation]:
+			assert_true(ResourceLoader.exists(path), "Image manquante : %s" % path)
+
+
+func test_le_manager_qui_patrouille_marche_ou_attend() -> void:
+	assert_eq(ManagerLook.patrol_animation(ManagerPatrol.SPEED), ManagerLook.WALK, "En mouvement, il marche")
+	assert_eq(ManagerLook.patrol_animation(0.0), ManagerLook.IDLE, "En attente, il est immobile")
+
+
+func test_la_marche_accelere_avec_la_vitesse() -> void:
+	assert_eq(ManagerLook.walk_speed_scale(ManagerPatrol.SPEED), 1.0, "A la vitesse normale, la marche a sa cadence")
+	assert_eq(ManagerLook.walk_speed_scale(ManagerPatrol.SPEED * 2.0), 2.0, "Quand il fonce, ses pas vont deux fois plus vite")
+	assert_eq(ManagerLook.walk_speed_scale(0.0), 1.0, "A l'arret, la cadence ne tombe pas a zero")
+
+
+func test_les_images_de_la_collegue_existent() -> void:
+	for path in [ManagerLook.COLLEAGUE_IDLE, ManagerLook.COLLEAGUE_ASK]:
+		assert_true(ResourceLoader.exists(path), "Image manquante : %s" % path)
+
+
+func test_les_personnages_ont_l_echelle_du_joueur() -> void:
+	var texture: Texture2D = load(ManagerLook.watch_path(ManagerLook.BACK))
+	assert_almost_eq(texture.get_size(), Vector2(180, 220) * PlayerLook.TEXTURE_SCALE, Vector2.ONE * 1.0, "Les images doivent etre a l'echelle du joueur")

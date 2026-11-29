@@ -6,7 +6,7 @@ extends GutTest
 func test_chaque_photo_du_badge_a_ses_images() -> void:
 	for icon in EmployeeProfile.ICONS:
 		var paths: Dictionary = PlayerLook.frame_paths(icon["id"])
-		for animation in [PlayerLook.IDLE, PlayerLook.WALK, PlayerLook.WORK]:
+		for animation in [PlayerLook.IDLE, PlayerLook.WALK, PlayerLook.WORK, PlayerLook.SEARCH]:
 			for path in paths[animation]:
 				assert_true(ResourceLoader.exists(path), "Image manquante : %s" % path)
 
@@ -43,7 +43,7 @@ func test_le_joueur_regarde_vers_ou_il_va() -> void:
 
 
 func test_chaque_animation_a_sa_vitesse() -> void:
-	for animation in [PlayerLook.IDLE, PlayerLook.WALK, PlayerLook.WORK]:
+	for animation in [PlayerLook.IDLE, PlayerLook.WALK, PlayerLook.WORK, PlayerLook.SEARCH]:
 		assert_gt(PlayerLook.FPS[animation], 0.0, "Vitesse manquante : %s" % animation)
 
 
@@ -52,3 +52,15 @@ func test_les_images_sont_nettes_avec_le_zoom_de_la_camera() -> void:
 	assert_almost_eq(on_screen, PlayerLook.TEXTURE_SCALE, 0.001, "Un pixel d'image doit faire un pixel d'ecran")
 	var texture: Texture2D = load(PlayerLook.frame_paths("classic")[PlayerLook.IDLE][0])
 	assert_almost_eq(texture.get_size(), Vector2(180, 220) * PlayerLook.TEXTURE_SCALE, Vector2.ONE * 1.0, "Les images doivent etre exportees a la bonne echelle")
+
+
+func test_a_une_armoire_le_joueur_fouille() -> void:
+	assert_eq(PlayerLook.animation(0.0, true, true), PlayerLook.SEARCH, "A une armoire, le joueur doit fouiller")
+	assert_eq(PlayerLook.animation(0.0, true, false), PlayerLook.WORK, "A son bureau, le joueur doit taper au clavier")
+	assert_eq(PlayerLook.animation(1.0, false, true), PlayerLook.WALK, "Sans travailler, le joueur ne fouille pas")
+
+
+func test_la_fouille_a_toutes_ses_images() -> void:
+	var paths: Dictionary = PlayerLook.frame_paths("plant")
+	assert_eq(paths[PlayerLook.SEARCH].size(), PlayerLook.SEARCH_FRAMES, "La fouille doit avoir toutes ses images")
+	assert_eq(paths[PlayerLook.SEARCH][1], "res://assets/characters/player/plant/search_1.svg", "La fouille doit venir du dossier de la photo")

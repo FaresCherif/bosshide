@@ -146,3 +146,12 @@ func test_le_retour_suit_la_vitesse_choisie() -> void:
 	patrol.update(ManagerPatrol.ATTRACT_WAIT)
 	patrol.update(1.0)
 	assert_eq(patrol.get_x(), RIGHT_LIMIT + 400.0, "Le retour se fait a la vitesse choisie")
+
+
+func test_la_vitesse_du_moment_suit_l_etat() -> void:
+	var patrol := ManagerPatrol.new(-300.0, 300.0, 120.0)
+	assert_eq(patrol.get_speed(), 120.0, "En ronde, le manager va a sa vitesse")
+	patrol.attract(250.0, ManagerPatrol.RUSH_FACTOR)
+	assert_eq(patrol.get_speed(), 240.0, "Quand il fonce, il va deux fois plus vite")
+	patrol.update(10.0)
+	assert_eq(patrol.get_speed(), 0.0, "En attente, il ne bouge pas")

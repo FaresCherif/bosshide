@@ -1,5 +1,6 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
+[ext_resource type="Script" path="res://level/desk.gd" id="0_desk"]
 [ext_resource type="Script" path="res://ui/home_desk_visual.gd" id="1_visual"]
 [ext_resource type="Script" path="res://ui/id_photo.gd" id="2_photo"]
 
@@ -7,6 +8,8 @@
 size = Vector2(80, 96)
 
 [node name="BureauPerso" type="Area2D" groups=["desks"]]
+script = ExtResource("0_desk")
+searching = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -16)

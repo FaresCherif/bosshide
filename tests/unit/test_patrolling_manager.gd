@@ -97,3 +97,35 @@ func test_la_vitesse_reglee_dans_le_niveau_est_utilisee() -> void:
 	var start: float = manager.position.x
 	manager._physics_process(1.0)
 	assert_eq(manager.position.x, start - 220.0, "Le manager avance a la vitesse reglee")
+
+
+func test_le_manager_qui_patrouille_marche_vers_la_gauche() -> void:
+	var manager := _add_manager()
+	manager._physics_process(0.1)
+	var sprite: AnimatedSprite2D = manager.get_node("Visuel")
+	assert_eq(sprite.animation, ManagerLook.WALK, "Le manager doit marcher")
+	assert_true(sprite.is_playing(), "La marche doit etre animee")
+	assert_true(sprite.flip_h, "Vers la gauche, le manager doit etre retourne")
+
+
+func test_le_manager_qui_patrouille_se_retourne_a_droite() -> void:
+	var manager := _add_manager()
+	manager._physics_process(TIME_TO_TURN_RIGHT)
+	assert_false(manager.get_node("Visuel").flip_h, "Vers la droite, le manager ne doit pas etre retourne")
+
+
+func test_le_manager_attire_attend_immobile_puis_fonce_plus_vite() -> void:
+	var manager := _add_manager()
+	var sprite: AnimatedSprite2D = manager.get_node("Visuel")
+	manager.attract(-1000.0, ManagerPatrol.RUSH_FACTOR)
+	manager._physics_process(0.1)
+	assert_eq(sprite.speed_scale, ManagerPatrol.RUSH_FACTOR, "Quand il fonce, ses pas vont plus vite")
+	manager.attract(manager.position.x, 1.0)
+	manager._physics_process(0.1)
+	assert_eq(sprite.animation, ManagerLook.IDLE, "En attente, le manager ne marche pas")
+
+
+func test_le_manager_qui_patrouille_a_la_taille_du_joueur() -> void:
+	var sprite: AnimatedSprite2D = _add_manager().get_node("Visuel")
+	assert_eq(sprite.position.y, PlayerLook.FEET_Y, "Les pieds du manager doivent etre sur le sol")
+	assert_almost_eq(sprite.scale.x, PlayerLook.WORLD_SCALE / PlayerLook.TEXTURE_SCALE, 0.001, "Le manager doit avoir la taille du joueur")

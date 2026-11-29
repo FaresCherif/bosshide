@@ -32,8 +32,8 @@ func is_working() -> bool:
 	return _work.is_working()
 
 
-func press_work(on_desk: bool) -> void:
-	_work.press_work(on_desk)
+func press_work(on_desk: bool, searching := false) -> void:
+	_work.press_work(on_desk, searching)
 	_refresh_display()
 
 
@@ -69,6 +69,6 @@ func _refresh_display(direction: float = 0.0) -> void:
 	if _visual == null:
 		return
 	_visual.flip_h = _look.facing_left()
-	var animation := PlayerLook.animation(direction, _work.is_working())
+	var animation := PlayerLook.animation(direction, _work.is_working(), _work.is_searching())
 	if _visual.animation != animation or not _visual.is_playing():
 		_visual.play(animation)

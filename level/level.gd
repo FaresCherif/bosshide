@@ -177,6 +177,9 @@ func _physics_process(delta: float) -> void:
 	if _progress.can_move() and _score.is_time_up(time_limit):
 		_fail(HrWarning.Spotter.TIME_UP)
 	_update_quiz_reaction(delta)
+	_refresh_desks()
+	if _colleague:
+		_colleague.set_asking(_quiz.is_talking())
 
 
 # Pendant la question, le joueur est bloque et protege ; la reaction qui suit n'est qu'affichee
@@ -224,7 +227,9 @@ func _press_work() -> void:
 			_door_key.interact(state["at_door"], state["on_key"])
 			_refresh_door_key()
 		_:
-			_player.press_work(state["on_desk"])
+			var desk := _desk_under_player()
+			_player.press_work(desk != null, desk != null and desk.searching)
+			_refresh_desks()
 
 
 # Ce qui est a portee du joueur, pour InteractionHint
@@ -238,7 +243,7 @@ func _interaction_state() -> Dictionary:
 		"has_key": _has_key_door() and _door_key.has_key(),
 		"on_key": _has_key_door() and _door_key.is_key_on_desk() and _key.overlaps_body(_player),
 		"working": _player.is_working(),
-		"on_desk": _is_player_on_desk(),
+		"on_desk": _desk_under_player() != null,
 	}
 
 
@@ -336,8 +341,7 @@ func _on_collegue_body_entered(body: Node2D) -> void:
 # les trois reponses dans un nuage de reflexion au-dessus du joueur
 func _place_quiz_bubbles() -> void:
 	var screen := get_viewport().get_visible_rect().size
-	var visual: Control = _colleague.get_node("Visuel")
-	var colleague_top := _colleague.get_global_transform_with_canvas() * Vector2(visual.position.x + visual.size.x / 2.0, visual.position.y)
+	var colleague_top: Vector2 = _colleague.get_global_transform_with_canvas() * _colleague.get_node("Tete").position
 	var player_top := _player.get_global_transform_with_canvas() * Vector2(0, PlayerLook.FEET_Y - PlayerLook.HEIGHT)
 	var speech := SpeechBubble.place(colleague_top, _quiz_speech.size, screen, SpeechBubble.Side.RIGHT)
 	_quiz_speech.position = speech.position
@@ -452,11 +456,18 @@ func _on_post_it_body_exited(body: Node2D) -> void:
 	_refresh_post_it()
 
 
-func _is_player_on_desk() -> bool:
+func _desk_under_player() -> Area2D:
 	for desk: Area2D in _desks:
 		if desk.overlaps_body(_player):
-			return true
-	return false
+			return desk
+	return null
+
+
+# Le tiroir de l'armoire ou le joueur fouille est ouvert, les autres sont fermes
+func _refresh_desks() -> void:
+	var used := _desk_under_player() if _player.is_working() else null
+	for desk in _desks:
+		desk.set_in_use(desk == used)
 
 
 func _on_arrivee_body_entered(body: Node2D) -> void:

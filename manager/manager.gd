@@ -2,8 +2,6 @@ extends Node2D
 
 signal body_spotted(body: Node2D)
 
-const FACING_COLOR := Color(0.9, 0.55, 0.2, 1)
-const BACK_COLOR := Color(0.4, 0.3, 0.25, 1)
 const ARROW_MAX_ANGLE := deg_to_rad(60.0)
 
 # Reglages par niveau ; start_offset avance le cycle pour desynchroniser plusieurs managers
@@ -13,8 +11,10 @@ const ARROW_MAX_ANGLE := deg_to_rad(60.0)
 @export var start_offset := 0.0
 
 var _watch: ManagerWatch
+# Images du boss (ManagerLook) : de face, les yeux sur le tiers regarde, ou de dos
+var _textures := {}
 
-@onready var _body_visual: ColorRect = $Visuel
+@onready var _body_visual: Sprite2D = $Visuel
 @onready var _zone_visual: ColorRect = $ZoneVisuelle
 @onready var _sector_visual: ColorRect = $SecteurVisuel
 @onready var _arrow: Node2D = $Fleche
@@ -23,6 +23,8 @@ var _watch: ManagerWatch
 
 
 func _ready() -> void:
+	for frame in ManagerLook.FRONT_FRAMES + [ManagerLook.BACK]:
+		_textures[frame] = load(ManagerLook.watch_path(frame))
 	_watch = ManagerWatch.new(facing_duration, back_duration, sector_duration)
 	_watch.update(start_offset)
 	_refresh_display()
@@ -39,7 +41,7 @@ func _physics_process(delta: float) -> void:
 
 func _refresh_display() -> void:
 	var facing := _watch.is_facing()
-	_body_visual.color = FACING_COLOR if facing else BACK_COLOR
+	_body_visual.texture = _textures[ManagerLook.watch_frame(facing, _watch.current_sector())]
 	_zone_visual.visible = facing
 	_sector_visual.visible = facing
 	var sector_width := _sector_visual.size.x

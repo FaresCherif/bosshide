@@ -51,14 +51,14 @@ func test_la_zone_visuelle_couvre_la_zone_de_detection() -> void:
 func test_de_face_la_bande_est_visible() -> void:
 	var manager := _add_manager()
 	assert_true(manager.get_node("ZoneVisuelle").visible, "La bande doit etre visible de face")
-	assert_eq(manager.get_node("Visuel").color, manager.FACING_COLOR, "Le manager doit avoir sa couleur de face")
+	assert_eq(manager.get_node("Visuel").texture.resource_path, ManagerLook.watch_path("front_left"), "Le manager doit etre de face, les yeux a gauche")
 
 
 func test_de_dos_la_bande_est_cachee_et_la_couleur_change() -> void:
 	var manager := _add_manager()
 	manager._physics_process(ManagerWatch.FACING_DURATION)
 	assert_false(manager.get_node("ZoneVisuelle").visible, "La bande doit etre cachee de dos")
-	assert_eq(manager.get_node("Visuel").color, manager.BACK_COLOR, "Le manager doit avoir sa couleur de dos")
+	assert_eq(manager.get_node("Visuel").texture.resource_path, ManagerLook.watch_path(ManagerLook.BACK), "Le manager doit etre de dos")
 
 
 func test_de_face_un_corps_dans_la_zone_est_repere() -> void:
@@ -131,7 +131,9 @@ func test_la_fleche_est_au_dessus_du_manager() -> void:
 	var manager := _add_manager()
 	var arrow: Node2D = manager.get_node_or_null("Fleche")
 	assert_not_null(arrow, "Le manager doit avoir une fleche")
-	assert_lt(arrow.position.y, manager.get_node("Visuel").offset_top, "La fleche doit etre au-dessus du manager")
+	var sprite: Sprite2D = manager.get_node("Visuel")
+	var head_top := sprite.position.y + (sprite.offset.y + ManagerLook.HEAD_TOP) * sprite.scale.y
+	assert_lt(arrow.position.y + 50.0, head_top, "La fleche doit etre au-dessus de la tete du manager")
 
 
 func test_la_fleche_tourne_avec_le_regard() -> void:
@@ -184,3 +186,20 @@ func test_le_decalage_de_depart_avance_le_cycle() -> void:
 	manager.start_offset = ManagerWatch.FACING_DURATION + 1.0
 	add_child_autofree(manager)
 	assert_false(manager.get_node("ZoneVisuelle").visible, "Avec ce decalage, le manager demarre de dos")
+
+
+func test_les_yeux_du_manager_suivent_le_tiers_surveille() -> void:
+	var manager := _add_manager()
+	var sprite: Sprite2D = manager.get_node("Visuel")
+	manager._physics_process(ManagerWatch.SECTOR_DURATION)
+	assert_eq(sprite.texture.resource_path, ManagerLook.watch_path("front_center"), "Le manager doit regarder au centre")
+	manager._physics_process(ManagerWatch.SECTOR_DURATION)
+	assert_eq(sprite.texture.resource_path, ManagerLook.watch_path("front_right"), "Le manager doit regarder a droite")
+
+
+# Le boss regarde par-dessus les armoires : il est dessine derriere elles, les pieds au sol
+func test_le_manager_est_dessine_derriere_les_armoires() -> void:
+	var sprite: Sprite2D = _add_manager().get_node("Visuel")
+	assert_lt(sprite.z_index, 0, "Le manager doit etre derriere les armoires")
+	assert_eq(sprite.position.y, PlayerLook.FEET_Y, "Les pieds du manager doivent etre sur le sol")
+	assert_almost_eq(sprite.scale.x, PlayerLook.WORLD_SCALE / PlayerLook.TEXTURE_SCALE, 0.001, "Le manager doit avoir la taille du joueur")

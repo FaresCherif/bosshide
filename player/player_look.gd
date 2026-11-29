@@ -8,9 +8,11 @@ const ROOT := "res://assets/characters/player/"
 const IDLE := "idle"
 const WALK := "walk"
 const WORK := "work"
+const SEARCH := "search"
 const WALK_FRAMES := 8
 const WORK_FRAMES := 4
-const FPS := {IDLE: 1.0, WALK: 14.0, WORK: 10.0}
+const SEARCH_FRAMES := 4
+const FPS := {IDLE: 1.0, WALK: 14.0, WORK: 10.0, SEARCH: 5.0}
 # Les images sont exportees a l'echelle 0.84 du cadre 180x220 de la Fabrique et affichees a 0.56 :
 # avec le zoom de la camera (LevelBounds.CAMERA_ZOOM = 1.5), un pixel d'image = un pixel d'ecran
 const TEXTURE_SCALE := 0.84
@@ -34,7 +36,7 @@ static func folder(icon_id: String) -> String:
 
 static func frame_paths(icon_id: String) -> Dictionary:
 	var dir := folder(icon_id)
-	return {IDLE: [dir + "idle.svg"], WALK: _numbered(dir + "walk", WALK_FRAMES), WORK: _numbered(dir + "work", WORK_FRAMES)}
+	return {IDLE: [dir + "idle.svg"], WALK: _numbered(dir + "walk", WALK_FRAMES), WORK: _numbered(dir + "work", WORK_FRAMES), SEARCH: _numbered(dir + "search", SEARCH_FRAMES)}
 
 
 static func _numbered(prefix: String, count: int) -> Array[String]:
@@ -44,9 +46,10 @@ static func _numbered(prefix: String, count: int) -> Array[String]:
 	return paths
 
 
-static func animation(direction: float, working: bool) -> String:
+# Au travail, le joueur tape a son bureau ou fouille une armoire
+static func animation(direction: float, working: bool, searching := false) -> String:
 	if working:
-		return WORK
+		return SEARCH if searching else WORK
 	return WALK if direction != 0.0 else IDLE
 
 

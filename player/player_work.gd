@@ -2,6 +2,8 @@ class_name PlayerWork
 extends RefCounted
 
 var _working := false
+# Sur une armoire, le joueur fait semblant de chercher au lieu de taper au clavier
+var _searching := false
 var _busy := false
 
 
@@ -10,8 +12,13 @@ func is_working() -> bool:
 
 
 # Le joueur appuie sur la touche de travail : commencer demande d'etre sur un bureau
-func press_work(on_desk: bool) -> void:
+func press_work(on_desk: bool, searching := false) -> void:
 	_working = not _working and on_desk
+	_searching = searching
+
+
+func is_searching() -> bool:
+	return _working and _searching
 
 
 func stop() -> void:

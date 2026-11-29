@@ -76,3 +76,24 @@ func test_le_joueur_occupe_est_signale() -> void:
 	assert_false(work.is_busy(), "Au depart le joueur est libre")
 	work.set_busy(true)
 	assert_true(work.is_busy(), "Le joueur occupe doit etre signale")
+
+
+func test_au_travail_sur_une_armoire_le_joueur_fouille() -> void:
+	var work := PlayerWork.new()
+	work.press_work(true, true)
+	assert_true(work.is_searching(), "Sur une armoire, le joueur doit fouiller")
+	work.stop()
+	assert_false(work.is_searching(), "Hors du travail, le joueur ne fouille plus")
+
+
+func test_a_son_bureau_le_joueur_ne_fouille_pas() -> void:
+	var work := PlayerWork.new()
+	work.press_work(true)
+	assert_true(work.is_working(), "Le joueur doit travailler")
+	assert_false(work.is_searching(), "A son bureau, le joueur tape au clavier")
+
+
+func test_hors_bureau_le_joueur_ne_fouille_pas() -> void:
+	var work := PlayerWork.new()
+	work.press_work(false, true)
+	assert_false(work.is_searching(), "Hors d'un bureau, rien ne se passe")

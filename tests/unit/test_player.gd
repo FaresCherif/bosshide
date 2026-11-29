@@ -139,3 +139,14 @@ func test_le_joueur_a_la_taille_d_un_adulte_devant_un_bureau() -> void:
 	desk.free()
 	assert_lt(player_top, desk_top - PlayerLook.HEIGHT * 0.4, "La tete et les epaules doivent depasser du bureau")
 	assert_gt(desk_top, waist - 20.0, "Le plateau doit arriver vers le ventre")
+
+
+func test_a_une_armoire_le_joueur_fouille() -> void:
+	var player := _add_player()
+	player.press_work(true, true)
+	var sprite: AnimatedSprite2D = player.get_node("Visuel")
+	assert_eq(sprite.animation, PlayerLook.SEARCH, "A une armoire, le joueur doit fouiller")
+	assert_eq(sprite.sprite_frames.get_frame_count(PlayerLook.SEARCH), PlayerLook.SEARCH_FRAMES, "La fouille doit etre animee")
+	player.press_work(true)
+	player.press_work(true)
+	assert_eq(sprite.animation, PlayerLook.WORK, "A son bureau, le joueur doit taper au clavier")

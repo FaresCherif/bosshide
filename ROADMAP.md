@@ -66,7 +66,7 @@ Progression indicative, à ajuster en jouant :
 
 - [x] P1 – Menu principal et sélection de niveau (déblocage et meilleur score par niveau affiché dans le sélecteur, sauvegardés)
 - [x] P1 – Écrans de fin de niveau (score, chrono, meilleur score et « New best! », boutons Next/Finish, Replay, Level select ; réussite imprimée sur un ticket de papier toilette qui se déroule ; l'écran du score total reste à habiller)
-- [ ] P2 – Graphismes : joueur, managers, décor de bureau (interface faite : thème « open space sarcastique », polices, rangs, animations). Les personnages viendront de la Fabrique à collègues (`../fabrique-collegues`, outil web à part, style « Marqueur ») : le joueur est fait (images SVG générées dans `assets/characters/player/`, une apparence par photo du badge, marche de profil, frappe au clavier de dos au travail, caméra zoomée ×1,5) ; restent les managers
+- [ ] P2 – Graphismes : joueur, managers, décor de bureau (interface faite : thème « open space sarcastique », polices, rangs, animations). Les personnages viennent de la Fabrique à collègues (`../fabrique-collegues`, outil web à part, style « Marqueur ») : le joueur est fait (images SVG générées dans `assets/characters/player/`, une apparence par photo du badge, marche de profil, frappe au clavier de dos à son bureau, fouille de dos dans les armoires, caméra zoomée ×1,5), ainsi que le Boss qui surveille (yeux qui suivent le tiers regardé, de dos quand il se retourne, derrière les armoires), le manager qui patrouille (marche de profil) et la collègue (salue pendant sa question) ; les bureaux intermédiaires sont des armoires à tiroirs. Restent le reste du décor (portes, clé, post-it, digicode, arrivée)
 - [ ] P2 – Sons : pas, alerte de détection, porte, réussite
 - [ ] P3 – Musique
 

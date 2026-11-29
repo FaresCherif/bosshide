@@ -1467,7 +1467,7 @@ func test_la_question_est_une_bulle_au_dessus_du_collegue() -> void:
 	await wait_frames(2)
 	var quiz: Control = level.get_node("Interface/Collegue")
 	var dialogue: Rect2 = quiz.get_node("Dialogue").get_global_rect()
-	var colleague_top := _screen_top(level.get_node("Collegue"), level.get_node("Collegue/Visuel").position.y)
+	var colleague_top := _screen_top(level.get_node("Collegue"), level.get_node("Collegue/Tete").position.y)
 	var player_top := _screen_top(level.get_node("Player"), PlayerLook.FEET_Y - PlayerLook.HEIGHT)
 	assert_lt(dialogue.end.y, colleague_top.y, "La bulle de dialogue doit etre au-dessus du collegue")
 	assert_true(dialogue.encloses(quiz.get_node("Question").get_global_rect()), "La question doit etre dans la bulle de dialogue")
@@ -1605,3 +1605,43 @@ func test_le_joueur_s_arrete_de_marcher_a_l_arrivee() -> void:
 	Input.action_release("move_right")
 	assert_false(player.is_physics_processing(), "Le joueur doit etre fige a l'arrivee")
 	assert_eq(player.get_node("Visuel").animation, PlayerLook.IDLE, "Le joueur fige ne doit pas marcher sur place")
+
+
+func test_fouiller_une_armoire_ouvre_son_tiroir() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	await _place_player_on_desk_behind_manager(level)
+	level._unhandled_input(_pressed("work"))
+	await wait_physics_frames(2)
+	assert_true(level.get_node("Bureaux/Bureau1/Visuel").open, "Le tiroir de l'armoire doit s'ouvrir")
+	assert_false(level.get_node("Bureaux/Bureau2/Visuel").open, "Les autres armoires restent fermees")
+	assert_eq(level.get_node("Player/Visuel").animation, PlayerLook.SEARCH, "Le joueur doit fouiller l'armoire")
+	level._unhandled_input(_pressed("work"))
+	await wait_physics_frames(2)
+	assert_false(level.get_node("Bureaux/Bureau1/Visuel").open, "Le tiroir doit se refermer quand le joueur arrete")
+
+
+func test_a_son_bureau_le_joueur_tape_au_clavier() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	await wait_physics_frames(2)
+	level._unhandled_input(_pressed("work"))
+	await wait_physics_frames(2)
+	assert_true(level.get_node("Player").is_working(), "Le joueur doit travailler a son bureau")
+	assert_eq(level.get_node("Player/Visuel").animation, PlayerLook.WORK, "A son bureau, le joueur tape au clavier")
+
+
+func test_le_collegue_change_de_pose_pendant_sa_question() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	var sprite: Sprite2D = level.get_node("Collegue/Visuel")
+	assert_eq(sprite.texture.resource_path, ManagerLook.COLLEAGUE_IDLE, "Au depart, le collegue attend")
+	await _start_talk(level)
+	assert_eq(sprite.texture.resource_path, ManagerLook.COLLEAGUE_ASK, "Pendant la question, le collegue salue")
+	level._unhandled_input(_answer_key(level, true))
+	await wait_physics_frames(2)
+	assert_eq(sprite.texture.resource_path, ManagerLook.COLLEAGUE_IDLE, "Apres la reponse, le collegue reprend sa pose")
+
+
+func test_la_tete_du_collegue_est_au_sommet_de_son_image() -> void:
+	var colleague: Node2D = _instantiate_level().get_node("Collegue")
+	var head: Node2D = colleague.get_node("Tete")
+	var sprite: Sprite2D = colleague.get_node("Visuel")
+	assert_almost_eq(head.position.y, sprite.position.y + (sprite.offset.y + ManagerLook.HEAD_TOP) * sprite.scale.y, 0.5, "Le marqueur doit etre en haut de la tete")

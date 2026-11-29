@@ -34,6 +34,16 @@ func get_direction() -> int:
 	return _direction
 
 
+# Vitesse du moment : 0 pendant l'attente, plus rapide quand il fonce
+func get_speed() -> float:
+	match _state:
+		State.ATTRACTED:
+			return _attract_speed
+		State.WAITING:
+			return 0.0
+	return _speed
+
+
 func is_attracted() -> bool:
 	return _state != State.PATROL
 
