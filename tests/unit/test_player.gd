@@ -22,9 +22,9 @@ func test_player_a_une_collision() -> void:
 	assert_eq(shapes.size(), 1, "Le joueur doit avoir une forme de collision")
 
 
-func test_player_a_un_rectangle_visible() -> void:
-	var rects := _instantiate_player().find_children("*", "ColorRect")
-	assert_eq(rects.size(), 1, "Le joueur doit etre affiche par un rectangle")
+func test_player_a_un_personnage_visible() -> void:
+	var sprites := _instantiate_player().find_children("*", "AnimatedSprite2D")
+	assert_eq(sprites.size(), 1, "Le joueur doit etre affiche par un personnage anime")
 
 
 func _add_player() -> Node:
@@ -39,22 +39,57 @@ func _pressed(action: String) -> InputEventAction:
 	return event
 
 
-func test_au_repos_le_joueur_a_sa_couleur_normale() -> void:
+func _animation(player: Node) -> String:
+	return player.get_node("Visuel").animation
+
+
+func test_au_repos_le_joueur_attend_de_profil() -> void:
 	var player := _add_player()
-	assert_eq(player.get_node("Rectangle").color, player.NORMAL_COLOR, "Le joueur doit avoir sa couleur normale")
+	assert_eq(_animation(player), PlayerLook.IDLE, "Le joueur doit attendre de profil")
 
 
-func test_au_travail_le_joueur_change_de_couleur() -> void:
-	var player := _add_player()
-	player.press_work(true)
-	assert_eq(player.get_node("Rectangle").color, player.WORKING_COLOR, "Le joueur doit changer de couleur au travail")
-
-
-func test_apres_le_travail_le_joueur_retrouve_sa_couleur() -> void:
+func test_au_travail_le_joueur_est_de_dos() -> void:
 	var player := _add_player()
 	player.press_work(true)
+	assert_eq(_animation(player), PlayerLook.WORK, "Le joueur doit se tourner vers son ecran au travail")
+
+
+func test_apres_le_travail_le_joueur_reprend_sa_pose() -> void:
+	var player := _add_player()
 	player.press_work(true)
-	assert_eq(player.get_node("Rectangle").color, player.NORMAL_COLOR, "Le joueur doit retrouver sa couleur normale")
+	player.press_work(true)
+	assert_eq(_animation(player), PlayerLook.IDLE, "Le joueur doit reprendre sa pose de profil")
+
+
+func test_le_joueur_marche_et_se_tourne() -> void:
+	var player := _add_player()
+	Input.action_press("move_left")
+	player._physics_process(0.016)
+	Input.action_release("move_left")
+	assert_eq(_animation(player), PlayerLook.WALK, "Le joueur doit marcher en se deplacant")
+	assert_true(player.get_node("Visuel").flip_h, "Vers la gauche, le joueur doit etre retourne")
+	player._physics_process(0.016)
+	assert_eq(_animation(player), PlayerLook.IDLE, "A l'arret, le joueur doit attendre")
+	assert_true(player.get_node("Visuel").flip_h, "A l'arret, le joueur doit garder son sens")
+
+
+func test_l_apparence_suit_la_photo_du_badge() -> void:
+	var player := _add_player()
+	player.set_look("plant")
+	var texture: Texture2D = player.get_node("Visuel").sprite_frames.get_frame_texture(PlayerLook.IDLE, 0)
+	assert_eq(texture.resource_path, "res://assets/characters/player/plant/idle.svg", "Le joueur doit prendre l'apparence de la photo du badge")
+
+
+func test_les_pieds_du_personnage_sont_en_bas_de_la_collision() -> void:
+	var player := _add_player()
+	var sprite: AnimatedSprite2D = player.get_node("Visuel")
+	var shape: RectangleShape2D = player.get_node("CollisionShape2D").shape
+	var collision: CollisionShape2D = player.get_node("CollisionShape2D")
+	var bottom := collision.position.y + shape.size.y / 2.0
+	var feet := sprite.position + (sprite.offset + PlayerLook.FEET) * sprite.scale
+	assert_almost_eq(sprite.scale.x, PlayerLook.WORLD_SCALE / PlayerLook.TEXTURE_SCALE, 0.001, "Le personnage doit etre affiche a sa taille dans le niveau")
+	assert_almost_eq(feet.y, bottom, 0.01, "Les pieds doivent toucher le bas de la collision")
+	assert_almost_eq(feet.x, 0.0, 0.01, "Le personnage doit etre centre sur la collision")
 
 
 func test_une_touche_maintenue_ne_deplace_pas_le_joueur_au_travail() -> void:
@@ -72,7 +107,7 @@ func test_un_appui_a_gauche_arrete_le_travail() -> void:
 	player.press_work(true)
 	player._unhandled_input(_pressed("move_left"))
 	assert_false(player.is_working(), "Un appui a gauche doit arreter le travail")
-	assert_eq(player.get_node("Rectangle").color, player.NORMAL_COLOR, "Le joueur doit retrouver sa couleur normale")
+	assert_eq(_animation(player), PlayerLook.IDLE, "Le joueur doit reprendre sa pose de profil")
 
 
 func test_un_appui_a_droite_arrete_le_travail() -> void:
@@ -80,3 +115,27 @@ func test_un_appui_a_droite_arrete_le_travail() -> void:
 	player.press_work(true)
 	player._unhandled_input(_pressed("move_right"))
 	assert_false(player.is_working(), "Un appui a droite doit arreter le travail")
+
+
+func test_au_travail_le_joueur_tape_au_clavier() -> void:
+	var player := _add_player()
+	player.press_work(true)
+	var sprite: AnimatedSprite2D = player.get_node("Visuel")
+	assert_eq(sprite.sprite_frames.get_frame_count(PlayerLook.WORK), PlayerLook.WORK_FRAMES, "Le travail doit etre anime")
+	assert_true(sprite.is_playing(), "L'animation de travail doit jouer")
+
+
+# Le bureau (96 de haut, plateau compris) doit arriver au ventre du joueur, pas aux epaules
+func test_le_joueur_a_la_taille_d_un_adulte_devant_un_bureau() -> void:
+	var player := _add_player()
+	var collision: CollisionShape2D = player.get_node("CollisionShape2D")
+	var shape: RectangleShape2D = collision.shape
+	assert_almost_eq(shape.size.y, PlayerLook.HEIGHT, 0.01, "La collision doit avoir la taille du personnage")
+	assert_almost_eq(collision.position.y + shape.size.y / 2.0, PlayerLook.FEET_Y, 0.01, "Les pieds restent sur le sol")
+	var desk: Control = load("res://level/home_desk.tscn").instantiate().get_node("Visuel")
+	var desk_top := HomeDeskVisual.TOP_Y + desk.offset_top
+	var player_top := PlayerLook.FEET_Y - PlayerLook.HEIGHT
+	var waist := PlayerLook.FEET_Y - PlayerLook.HEIGHT * 0.3
+	desk.free()
+	assert_lt(player_top, desk_top - PlayerLook.HEIGHT * 0.4, "La tete et les epaules doivent depasser du bureau")
+	assert_gt(desk_top, waist - 20.0, "Le plateau doit arriver vers le ventre")

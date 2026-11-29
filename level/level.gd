@@ -11,7 +11,6 @@ signal pause_requested
 
 const STAMP_ANGLE := -0.14
 const SURVEILLANCE_CROP := Vector2i(480, 300)
-const PLAYER_HALF_HEIGHT := 32.0
 const BACKDROP_SCENE := preload("res://level/office_backdrop.tscn")
 const HOME_DESK_SCENE := preload("res://level/home_desk.tscn")
 const QUIZ_CHOICES := 3
@@ -123,6 +122,7 @@ func _add_home_desk() -> void:
 # Les murs sont les bords du batiment : au depart le joueur est a gauche de l'ecran
 func _limit_camera_to_walls() -> void:
 	var camera: Camera2D = _player.get_node("Camera2D")
+	camera.zoom = Vector2.ONE * LevelBounds.CAMERA_ZOOM
 	var limits := LevelBounds.camera_limits(_wall_rect($MurGauche), _wall_rect($MurDroit))
 	camera.limit_left = limits.x
 	camera.limit_right = limits.y
@@ -145,6 +145,7 @@ func configure(number: int, is_last: bool) -> void:
 func set_employee_icon(id: String) -> void:
 	$Interface/MessageGameOver/PhotoIdentite.icon_id = id
 	$BureauPerso/Visuel/Photo.icon_id = id
+	_player.set_look(id)
 
 
 # Appele par le jeu une fois le score enregistre
@@ -337,7 +338,7 @@ func _place_quiz_bubbles() -> void:
 	var screen := get_viewport().get_visible_rect().size
 	var visual: Control = _colleague.get_node("Visuel")
 	var colleague_top := _colleague.get_global_transform_with_canvas() * Vector2(visual.position.x + visual.size.x / 2.0, visual.position.y)
-	var player_top := _player.get_global_transform_with_canvas() * Vector2(0, -PLAYER_HALF_HEIGHT)
+	var player_top := _player.get_global_transform_with_canvas() * Vector2(0, PlayerLook.FEET_Y - PlayerLook.HEIGHT)
 	var speech := SpeechBubble.place(colleague_top, _quiz_speech.size, screen, SpeechBubble.Side.RIGHT)
 	_quiz_speech.position = speech.position
 	_quiz_speech.tail_x = SpeechBubble.tail_offset(colleague_top, speech)
@@ -546,5 +547,7 @@ func _freeze_level() -> void:
 	_refresh_chrono()
 	_set_keypad_open(false)
 	_player.set_physics_process(_progress.can_move())
+	if not _progress.can_move():
+		_player.stand_still()
 	for manager in _managers:
 		manager.set_physics_process(_progress.can_move())

@@ -5,6 +5,9 @@ extends RefCounted
 # rien au-dela (calculs sans l'arbre)
 
 
+# Zoom de la camera du joueur : l'ecran montre 1152x648 / 1.5 du niveau
+const CAMERA_ZOOM := 1.5
+
 # Bande visible sous le sol : aucune, le sol est le bas de l'ecran
 const CARPET_MARGIN := 0
 

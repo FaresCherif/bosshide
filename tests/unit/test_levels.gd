@@ -165,6 +165,18 @@ func test_les_affiches_de_tutoriel_annoncent_les_nouveautes() -> void:
 			assert_ne(sign.text, "", "L'affiche doit avoir un texte : %s" % path)
 
 
+func test_la_camera_zoome_et_les_affiches_restent_a_l_ecran() -> void:
+	var screen_height: float = ProjectSettings.get_setting("display/window/size/viewport_height")
+	for path: String in _level_paths():
+		var level: Node = add_child_autofree(load(path).instantiate())
+		var camera: Camera2D = level.get_node("Player/Camera2D")
+		assert_eq(camera.zoom, Vector2.ONE * LevelBounds.CAMERA_ZOOM, "La camera doit zoomer : %s" % path)
+		var camera_top := LevelBounds.camera_bottom(level.get_node("Sol").get_rect()) - screen_height / camera.zoom.y
+		for sign in level.find_children("*", "Node2D", true, false).filter(func(node: Node) -> bool: return node is TutorialSign):
+			var top: float = sign.position.y + sign.get_node("Feuille").offset_top
+			assert_gte(top, camera_top, "L'affiche doit rester a l'ecran malgre le zoom : %s" % path)
+
+
 func test_seuls_les_derniers_niveaux_ont_une_limite_de_temps() -> void:
 	for i in Game.LEVELS.size():
 		var path: String = Game.LEVELS[i]

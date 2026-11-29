@@ -1,0 +1,54 @@
+extends GutTest
+
+# Apparence du joueur : images generees par la Fabrique a collegues, une apparence par photo de badge
+
+
+func test_chaque_photo_du_badge_a_ses_images() -> void:
+	for icon in EmployeeProfile.ICONS:
+		var paths: Dictionary = PlayerLook.frame_paths(icon["id"])
+		for animation in [PlayerLook.IDLE, PlayerLook.WALK, PlayerLook.WORK]:
+			for path in paths[animation]:
+				assert_true(ResourceLoader.exists(path), "Image manquante : %s" % path)
+
+
+func test_les_images_viennent_du_dossier_de_la_photo() -> void:
+	var paths: Dictionary = PlayerLook.frame_paths("plant")
+	assert_eq(paths[PlayerLook.IDLE], ["res://assets/characters/player/plant/idle.svg"], "La pose immobile doit venir du dossier de la photo")
+	assert_eq(paths[PlayerLook.WORK].size(), PlayerLook.WORK_FRAMES, "Le travail doit avoir toutes ses images")
+	assert_eq(paths[PlayerLook.WORK][0], "res://assets/characters/player/plant/work_0.svg", "Le travail doit venir du dossier de la photo")
+	assert_eq(paths[PlayerLook.WALK].size(), PlayerLook.WALK_FRAMES, "La marche doit avoir toutes ses images")
+	assert_eq(paths[PlayerLook.WALK][3], "res://assets/characters/player/plant/walk_3.svg", "Les images de marche doivent etre dans l'ordre")
+
+
+func test_une_photo_inconnue_donne_l_apparence_par_defaut() -> void:
+	assert_eq(PlayerLook.folder("licorne"), PlayerLook.folder(EmployeeProfile.DEFAULT_ICON), "Une photo inconnue doit donner l'apparence par defaut")
+
+
+func test_animation_selon_l_etat() -> void:
+	assert_eq(PlayerLook.animation(0.0, false), PlayerLook.IDLE, "Immobile, le joueur doit attendre")
+	assert_eq(PlayerLook.animation(1.0, false), PlayerLook.WALK, "En mouvement, le joueur doit marcher")
+	assert_eq(PlayerLook.animation(-1.0, false), PlayerLook.WALK, "Vers la gauche aussi, le joueur doit marcher")
+	assert_eq(PlayerLook.animation(0.0, true), PlayerLook.WORK, "Au travail, le joueur doit etre de face")
+
+
+func test_le_joueur_regarde_vers_ou_il_va() -> void:
+	var look := PlayerLook.new()
+	assert_false(look.facing_left(), "Au depart, le joueur doit regarder a droite")
+	look.face(-1.0)
+	assert_true(look.facing_left(), "Le joueur doit se tourner a gauche")
+	look.face(0.0)
+	assert_true(look.facing_left(), "A l'arret, le joueur doit garder son sens")
+	look.face(1.0)
+	assert_false(look.facing_left(), "Le joueur doit se tourner a droite")
+
+
+func test_chaque_animation_a_sa_vitesse() -> void:
+	for animation in [PlayerLook.IDLE, PlayerLook.WALK, PlayerLook.WORK]:
+		assert_gt(PlayerLook.FPS[animation], 0.0, "Vitesse manquante : %s" % animation)
+
+
+func test_les_images_sont_nettes_avec_le_zoom_de_la_camera() -> void:
+	var on_screen := PlayerLook.WORLD_SCALE * LevelBounds.CAMERA_ZOOM
+	assert_almost_eq(on_screen, PlayerLook.TEXTURE_SCALE, 0.001, "Un pixel d'image doit faire un pixel d'ecran")
+	var texture: Texture2D = load(PlayerLook.frame_paths("classic")[PlayerLook.IDLE][0])
+	assert_almost_eq(texture.get_size(), Vector2(180, 220) * PlayerLook.TEXTURE_SCALE, Vector2.ONE * 1.0, "Les images doivent etre exportees a la bonne echelle")

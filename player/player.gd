@@ -1,11 +1,16 @@
 extends CharacterBody2D
 
-const NORMAL_COLOR := Color(0.25, 0.65, 0.95, 1)
-const WORKING_COLOR := Color(0.95, 0.85, 0.3, 1)
-
 var _work := PlayerWork.new()
+var _look := PlayerLook.new()
+var _icon_id := ""
 
-@onready var _rectangle: ColorRect = $Rectangle
+@onready var _visual: AnimatedSprite2D = $Visuel
+
+
+func _ready() -> void:
+	if _icon_id == "":
+		set_look(EmployeeProfile.DEFAULT_ICON)
+	_refresh_display()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -19,6 +24,8 @@ func _physics_process(_delta: float) -> void:
 	var direction := _work.allowed_direction(Input.get_axis("move_left", "move_right"))
 	velocity.x = PlayerMovement.horizontal_velocity(direction)
 	move_and_slide()
+	_look.face(direction)
+	_refresh_display(direction)
 
 
 func is_working() -> bool:
@@ -38,5 +45,30 @@ func set_busy(busy: bool) -> void:
 	_work.set_busy(busy)
 
 
-func _refresh_display() -> void:
-	_rectangle.color = WORKING_COLOR if _work.is_working() else NORMAL_COLOR
+# Appele par le niveau : l'apparence de la photo choisie pour le badge
+func set_look(icon_id: String) -> void:
+	_icon_id = icon_id
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	var paths := PlayerLook.frame_paths(icon_id)
+	for animation in paths:
+		frames.add_animation(animation)
+		frames.set_animation_speed(animation, PlayerLook.FPS[animation])
+		for path in paths[animation]:
+			frames.add_frame(animation, load(path))
+	$Visuel.sprite_frames = frames
+	_refresh_display()
+
+
+# Appele par le niveau quand il fige le joueur : pas de marche sur place
+func stand_still() -> void:
+	_refresh_display()
+
+
+func _refresh_display(direction: float = 0.0) -> void:
+	if _visual == null:
+		return
+	_visual.flip_h = _look.facing_left()
+	var animation := PlayerLook.animation(direction, _work.is_working())
+	if _visual.animation != animation or not _visual.is_playing():
+		_visual.play(animation)

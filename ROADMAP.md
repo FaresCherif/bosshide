@@ -66,7 +66,7 @@ Progression indicative, à ajuster en jouant :
 
 - [x] P1 – Menu principal et sélection de niveau (déblocage et meilleur score par niveau affiché dans le sélecteur, sauvegardés)
 - [x] P1 – Écrans de fin de niveau (score, chrono, meilleur score et « New best! », boutons Next/Finish, Replay, Level select ; réussite imprimée sur un ticket de papier toilette qui se déroule ; l'écran du score total reste à habiller)
-- [ ] P2 – Graphismes : joueur, managers, décor de bureau (interface faite : thème « open space sarcastique », polices, rangs, animations)
+- [ ] P2 – Graphismes : joueur, managers, décor de bureau (interface faite : thème « open space sarcastique », polices, rangs, animations). Les personnages viendront de la Fabrique à collègues (`../fabrique-collegues`, outil web à part, style « Marqueur ») : le joueur est fait (images SVG générées dans `assets/characters/player/`, une apparence par photo du badge, marche de profil, frappe au clavier de dos au travail, caméra zoomée ×1,5) ; restent les managers
 - [ ] P2 – Sons : pas, alerte de détection, porte, réussite
 - [ ] P3 – Musique
 
@@ -95,5 +95,5 @@ Idées non planifiées, à piocher quand un jalon se libère :
 ## Questions ouvertes
 
 - **Score** : bonus pour les tâches optionnelles ?
-- **Graphismes** : assets faits main ou packs existants ?
+- **Graphismes** : personnages générés par la Fabrique à collègues (décidé). Images SVG générées par `export-bosshide.js` (décidé), un personnage à thème pour chacune des quatre photos d'objets du badge (décidé).
 - **Scènes de scénario** : quel format (texte seul, dialogues entre personnages, images fixes, petite animation dans le décor du jeu) ? Entre quels niveaux ? Qui écrit les textes ? Peut-on les revoir depuis le menu ?

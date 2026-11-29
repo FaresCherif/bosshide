@@ -1468,7 +1468,7 @@ func test_la_question_est_une_bulle_au_dessus_du_collegue() -> void:
 	var quiz: Control = level.get_node("Interface/Collegue")
 	var dialogue: Rect2 = quiz.get_node("Dialogue").get_global_rect()
 	var colleague_top := _screen_top(level.get_node("Collegue"), level.get_node("Collegue/Visuel").position.y)
-	var player_top := _screen_top(level.get_node("Player"), -32.0)
+	var player_top := _screen_top(level.get_node("Player"), PlayerLook.FEET_Y - PlayerLook.HEIGHT)
 	assert_lt(dialogue.end.y, colleague_top.y, "La bulle de dialogue doit etre au-dessus du collegue")
 	assert_true(dialogue.encloses(quiz.get_node("Question").get_global_rect()), "La question doit etre dans la bulle de dialogue")
 	var cloud: SpeechBubble = quiz.get_node("Reflexion")
@@ -1489,7 +1489,7 @@ func test_une_trainee_droite_monte_de_la_tete_au_nuage() -> void:
 	await wait_frames(2)
 	var quiz: Control = level.get_node("Interface/Collegue")
 	var trail: ThoughtTrail = quiz.get_node("Pensee")
-	var player_top := _screen_top(level.get_node("Player"), -32.0)
+	var player_top := _screen_top(level.get_node("Player"), PlayerLook.FEET_Y - PlayerLook.HEIGHT)
 	assert_true(trail.visible, "La trainee doit s'afficher avec la question")
 	assert_lt(trail.from.distance_to(player_top), 30.0, "La trainee doit partir de la tete du joueur")
 	assert_lt(trail.to.y, trail.from.y, "La trainee doit monter")
@@ -1561,7 +1561,8 @@ func test_au_depart_le_joueur_est_a_gauche_de_l_ecran() -> void:
 	var screen_x: float = level.get_node("Player").get_global_transform_with_canvas().origin.x
 	assert_lt(screen_x, _screen_size().x / 4.0, "La camera bute sur le mur : le joueur demarre a gauche de l'ecran")
 	var wall_x: float = level.get_node("MurGauche").get_global_transform_with_canvas().origin.x
-	assert_almost_eq(wall_x, 20.0, 1.0, "Le mur de gauche doit etre colle au bord de l'ecran")
+	# le mur fait 40 de large : son centre est a 20 du bord, grossi par le zoom de la camera
+	assert_almost_eq(wall_x, 20.0 * LevelBounds.CAMERA_ZOOM, 1.0, "Le mur de gauche doit etre colle au bord de l'ecran")
 
 
 func test_le_sol_est_en_bas_de_l_ecran() -> void:
@@ -1584,3 +1585,23 @@ func test_la_photo_du_badge_est_sur_le_bureau_du_joueur() -> void:
 	assert_eq(photo.icon_id, "classic")
 	level.set_employee_icon("mug")
 	assert_eq(photo.icon_id, "mug", "La photo choisie doit etre sur le bureau")
+
+
+func test_le_joueur_a_l_apparence_de_la_photo_du_badge() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	level.set_employee_icon("stapler")
+	var sprite: AnimatedSprite2D = level.get_node("Player/Visuel")
+	var texture: Texture2D = sprite.sprite_frames.get_frame_texture(PlayerLook.IDLE, 0)
+	assert_eq(texture.resource_path, PlayerLook.folder("stapler") + "idle.svg", "Le joueur doit avoir l'apparence de sa photo de badge")
+
+
+func test_le_joueur_s_arrete_de_marcher_a_l_arrivee() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	var player: CharacterBody2D = level.get_node("Player")
+	# le joueur entre dans l'arrivee en marchant
+	Input.action_press("move_right")
+	player.position = level.get_node("Arrivee").position
+	await wait_physics_frames(5)
+	Input.action_release("move_right")
+	assert_false(player.is_physics_processing(), "Le joueur doit etre fige a l'arrivee")
+	assert_eq(player.get_node("Visuel").animation, PlayerLook.IDLE, "Le joueur fige ne doit pas marcher sur place")
