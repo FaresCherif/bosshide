@@ -97,6 +97,7 @@ func _ready() -> void:
 	_add_home_desk()
 	_desks = _find_in_group("desks")
 	_goal.body_entered.connect(_on_arrivee_body_entered)
+	_hide_rooms_behind_doors()
 	for manager in _managers:
 		# Connecte avant le game over pour savoir quel manager a repere le joueur
 		manager.body_spotted.connect(_remember_spotter.bind(manager))
@@ -113,6 +114,16 @@ func _ready() -> void:
 	$Interface/MessageSucces/Pied.text = LevelResult.pick(LevelResult.BOSS_NOTES, RandomNumberGenerator.new())
 	configure(0, false)
 	_refresh_chrono()
+
+
+# Chaque porte fermee cache la piece derriere elle jusqu'au mur droit, et les managers
+# ne voient pas a travers
+func _hide_rooms_behind_doors() -> void:
+	var doors := [_door, _code_door].filter(func(door: Node) -> bool: return door != null)
+	for door in doors:
+		door.cover_until(_wall_rect($MurDroit).position.x)
+	for manager in _managers:
+		manager.doors = doors
 
 
 # Le joueur demarre a son bureau : un vrai bureau de travail, dessine derriere lui

@@ -21,6 +21,12 @@ static func wall_rect(center: Vector2, size: Vector2) -> Rect2:
 	return Rect2(center - size / 2.0, size)
 
 
+# Largeur de la piece cachee derriere une porte : du bord droit de l'encadrement
+# (cover_left, relatif a la porte) jusqu'au mur droit, jamais negative
+static func door_cover_width(door_x: float, cover_left: float, right_wall_left: float) -> float:
+	return maxf(0.0, right_wall_left - (door_x + cover_left))
+
+
 # Limites horizontales de la camera : bord exterieur de chaque mur
 static func camera_limits(left_wall: Rect2, right_wall: Rect2) -> Vector2i:
 	return Vector2i(int(left_wall.position.x), int(right_wall.end.x))

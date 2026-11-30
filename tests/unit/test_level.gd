@@ -1748,3 +1748,24 @@ func test_prendre_la_cle_affiche_un_texte_au_dessus_du_joueur() -> void:
 	assert_lt(text.position.y + text.size.y, head_y, "Le texte doit etre au-dessus de la tete")
 	await wait_seconds(level.KEY_TEXT_DURATION + 0.1)
 	assert_null(level.get_node_or_null("TexteCle"), "Le texte disparait ensuite")
+
+
+func _covers(door: Node2D, x: float) -> bool:
+	var cover: ColorRect = door.get_node("Cache")
+	return cover.visible and x > door.position.x + cover.position.x and x < door.position.x + cover.get_rect().end.x
+
+
+func test_la_porte_a_digicode_cache_le_manager_tant_qu_elle_est_fermee() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	var door: Node2D = level.get_node("PorteDigicode")
+	var manager: Node2D = level.get_node("Manager")
+	assert_true(_covers(door, manager.position.x), "Le manager est dans la piece cachee par la porte fermee")
+	for spotter: Node in level._managers:
+		spotter.body_spotted.disconnect(level._on_manager_body_spotted)
+	await _open_keypad(level)
+
+	_type_code(level, level._door_code.code())
+	level._unhandled_input(_pressed("ui_accept"))
+	await wait_seconds(door.COVER_FADE + 0.1)
+
+	assert_false(_covers(door, manager.position.x), "La porte ouverte laisse voir la piece")

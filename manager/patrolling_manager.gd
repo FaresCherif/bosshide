@@ -8,6 +8,8 @@ const VISION_LENGTH := 150.0
 @export var right_limit := 300.0
 @export var speed := ManagerPatrol.SPEED
 
+# Portes du niveau (donnees par le niveau) : le manager ne voit pas a travers une porte fermee
+var doors: Array = []
 var _patrol: ManagerPatrol
 
 @onready var _zone: Area2D = $Zone
@@ -26,7 +28,8 @@ func _physics_process(delta: float) -> void:
 	_patrol.update(delta)
 	_refresh_display()
 	for body in _zone.get_overlapping_bodies():
-		body_spotted.emit(body)
+		if LineOfSight.can_see(self, body, doors):
+			body_spotted.emit(body)
 
 
 func attract(target_x: float, speed_factor := 1.0) -> void:

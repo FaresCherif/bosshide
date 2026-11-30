@@ -129,3 +129,31 @@ func test_le_manager_qui_patrouille_a_la_taille_du_joueur() -> void:
 	var sprite: AnimatedSprite2D = _add_manager().get_node("Visuel")
 	assert_eq(sprite.position.y, PlayerLook.FEET_Y, "Les pieds du manager doivent etre sur le sol")
 	assert_almost_eq(sprite.scale.x, PlayerLook.WORLD_SCALE / PlayerLook.TEXTURE_SCALE, 0.001, "Le manager doit avoir la taille du joueur")
+
+
+const DOOR_STUB := preload("res://tests/doubles/door_stub.gd")
+
+
+func _add_door_in_front(manager: Node2D) -> Node2D:
+	var door: Node2D = add_child_autofree(DOOR_STUB.new())
+	door.position.x = manager.position.x - 40.0
+	manager.doors = [door]
+	return door
+
+
+func test_le_patrouilleur_ne_voit_pas_a_travers_une_porte_fermee() -> void:
+	var manager := _add_manager()
+	_add_door_in_front(manager)
+	watch_signals(manager)
+	_add_body_at(manager.position.x - 75.0)
+	await wait_physics_frames(5)
+	assert_signal_not_emitted(manager, "body_spotted", "Une porte fermee cache le joueur au patrouilleur")
+
+
+func test_le_patrouilleur_voit_par_une_porte_ouverte() -> void:
+	var manager := _add_manager()
+	_add_door_in_front(manager).open = true
+	watch_signals(manager)
+	var body := _add_body_at(manager.position.x - 75.0)
+	await wait_physics_frames(5)
+	assert_signal_emitted_with_parameters(manager, "body_spotted", [body])

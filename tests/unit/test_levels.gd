@@ -304,3 +304,27 @@ func test_l_arrivee_est_la_porte_des_toilettes() -> void:
 		assert_true(visual is ToiletDoorVisual, "L'arrivee doit etre la porte des toilettes : %s" % path)
 		if visual is ToiletDoorVisual:
 			assert_false(visual.occupied, "Les toilettes sont libres au depart : %s" % path)
+
+
+const DOOR_NAMES := ["Porte", "PorteDigicode"]
+
+
+func test_les_pieces_cachees_s_arretent_au_mur_droit() -> void:
+	for path: String in _all_level_paths():
+		var level: Node = add_child_autofree(load(path).instantiate())
+		var wall_left := _wall_rect(level.get_node("MurDroit")).position.x
+		for door_name: String in DOOR_NAMES:
+			var door: Node2D = level.get_node_or_null(door_name)
+			if door == null:
+				continue
+			var cover: ColorRect = door.get_node("Cache")
+			assert_eq(door.position.x + cover.get_rect().end.x, wall_left, "%s : le cache de %s va jusqu'au mur droit" % [path, door_name])
+
+
+func test_les_managers_connaissent_les_portes_du_niveau() -> void:
+	for path: String in _all_level_paths():
+		var level: Node = add_child_autofree(load(path).instantiate())
+		var doors := DOOR_NAMES.map(func(door_name: String) -> Node: return level.get_node_or_null(door_name)).filter(
+			func(door: Node) -> bool: return door != null)
+		for manager: Node in _in_group(level, "managers"):
+			assert_eq(manager.doors, doors, "%s : %s ne voit pas a travers les portes fermees" % [path, manager.name])

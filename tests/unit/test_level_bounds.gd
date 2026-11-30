@@ -14,3 +14,8 @@ func test_le_rectangle_d_un_mur() -> void:
 func test_la_camera_s_arrete_juste_sous_le_sol() -> void:
 	var floor_rect := Rect2(-1500, 32, 3000, 40)
 	assert_eq(LevelBounds.camera_bottom(floor_rect), 72 + LevelBounds.CARPET_MARGIN, "On ne voit qu'une bande de moquette sous le sol")
+
+
+func test_le_cache_d_une_porte_va_jusqu_au_mur_droit() -> void:
+	assert_eq(LevelBounds.door_cover_width(-400.0, 26.0, 1480.0), 1854.0, "La piece cachee va du bord de la porte au mur droit")
+	assert_eq(LevelBounds.door_cover_width(1500.0, 26.0, 1480.0), 0.0, "Une largeur n'est jamais negative")

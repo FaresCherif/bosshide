@@ -10,6 +10,8 @@ const ARROW_MAX_ANGLE := deg_to_rad(60.0)
 @export var sector_duration := ManagerWatch.SECTOR_DURATION
 @export var start_offset := 0.0
 
+# Portes du niveau (donnees par le niveau) : le manager ne voit pas a travers une porte fermee
+var doors: Array = []
 var _watch: ManagerWatch
 # Images du boss (ManagerLook) : de face, les yeux sur le tiers regarde, ou de dos
 var _textures := {}
@@ -35,7 +37,7 @@ func _physics_process(delta: float) -> void:
 	_refresh_display()
 	# Test a chaque frame : couvre aussi le joueur deja la quand le regard arrive
 	for body in _zone.get_overlapping_bodies():
-		if _watch.sees(body.global_position.x - global_position.x, _zone_width):
+		if _watch.sees(body.global_position.x - global_position.x, _zone_width) and LineOfSight.can_see(self, body, doors):
 			body_spotted.emit(body)
 
 
