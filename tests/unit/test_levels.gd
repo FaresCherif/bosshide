@@ -328,3 +328,10 @@ func test_les_managers_connaissent_les_portes_du_niveau() -> void:
 			func(door: Node) -> bool: return door != null)
 		for manager: Node in _in_group(level, "managers"):
 			assert_eq(manager.doors, doors, "%s : %s ne voit pas a travers les portes fermees" % [path, manager.name])
+
+
+func test_l_affiche_du_niveau_3_indique_la_touche_de_la_cle() -> void:
+	var level := _instantiate("res://levels/level_03.tscn")
+	var sign: TutorialSign = level.find_children("*", "Node2D", true, false).filter(
+		func(node: Node) -> bool: return node is TutorialSign)[0]
+	assert_string_contains(sign.text, "Press F", "L'affiche doit dire comment prendre la cle")

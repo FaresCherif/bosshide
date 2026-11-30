@@ -37,8 +37,17 @@ func test_une_porte_ouverte_n_est_plus_une_interaction() -> void:
 	assert_eq(InteractionHint.resolve(_state({"at_door": true, "door_open": true})), A.NONE)
 
 
-func test_la_cle_se_prend_avant_de_travailler() -> void:
-	assert_eq(InteractionHint.resolve(_state({"on_key": true, "on_desk": true})), A.TAKE_KEY)
+# La cle se prend avec F : sur son armoire, E fait fouiller comme ailleurs
+func test_e_sur_le_bureau_de_la_cle_fait_travailler() -> void:
+	assert_eq(InteractionHint.resolve(_state({"on_key": true, "on_desk": true})), A.WORK)
+
+
+func test_f_prend_la_cle_a_portee() -> void:
+	assert_true(InteractionHint.can_grab_key(_state({"on_key": true, "on_desk": true})), "Sur la cle, F la prend")
+	assert_true(InteractionHint.can_grab_key(_state({"on_key": true, "on_desk": true, "working": true})), "Meme en fouillant l'armoire")
+	assert_false(InteractionHint.can_grab_key(_state({"on_desk": true})), "Loin de la cle, F ne fait rien")
+	assert_false(InteractionHint.can_grab_key(_state({"can_act": false, "on_key": true})), "Rien quand le joueur ne peut pas agir")
+	assert_eq(InteractionHint.GRAB_KEY_LABEL, OS.get_keycode_string(KEY_F), "La touche dessinee est F")
 
 
 func test_le_bureau() -> void:
@@ -55,7 +64,6 @@ func test_les_libelles() -> void:
 	assert_eq(InteractionHint.label(A.READ_CODE), "E: read the post-it")
 	assert_eq(InteractionHint.label(A.OPEN_DOOR), "E: open the door")
 	assert_eq(InteractionHint.label(A.LOCKED_DOOR), "Locked - find the key")
-	assert_eq(InteractionHint.label(A.TAKE_KEY), "E: grab the key")
 	assert_eq(InteractionHint.label(A.WORK), "E: pretend to work")
 	assert_eq(InteractionHint.label(A.STOP_WORK), "E: stop pretending")
 	assert_eq(InteractionHint.label(A.NONE), "")

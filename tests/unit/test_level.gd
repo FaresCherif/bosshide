@@ -214,8 +214,6 @@ func _place_player_on_desk_behind_manager(level: Node) -> void:
 	level.get_node("Manager")._physics_process(ManagerWatch.FACING_DURATION)
 	level.get_node("Player").position = level.get_node("Bureaux/Bureau1").position
 	await wait_physics_frames(5)
-	# Bureau1 porte la cle : le premier appui la prend, les suivants font travailler
-	level._unhandled_input(_pressed("work"))
 
 
 func test_action_travailler_a_sa_touche() -> void:
@@ -455,26 +453,70 @@ func test_l_indicateur_de_cle_est_cache_au_depart() -> void:
 	assert_string_contains(indicator.text, "Key")
 
 
-func test_e_sur_la_cle_la_prend_sans_travailler() -> void:
+func test_f_sur_la_cle_la_prend_sans_travailler() -> void:
 	var level: Node = add_child_autofree(_load_level())
 	await _place_player_on_key_behind_manager(level)
 
-	level._unhandled_input(_pressed("work"))
+	level._unhandled_input(_pressed("grab_key"))
 
 	assert_true(level.get_node("Interface/IndicateurCle").visible, "L'indicateur doit s'afficher")
 	assert_false(level.get_node("Cle").visible, "La cle doit disparaitre du bureau")
 	assert_false(level.get_node("Player").is_working(), "Prendre la cle ne doit pas faire travailler")
 
 
-func test_un_second_e_sur_le_bureau_de_la_cle_fait_travailler() -> void:
+func test_e_sur_le_bureau_de_la_cle_fait_travailler_et_laisse_la_cle() -> void:
 	var level: Node = add_child_autofree(_load_level())
 	await _place_player_on_key_behind_manager(level)
 
 	level._unhandled_input(_pressed("work"))
-	level._unhandled_input(_pressed("work"))
 
-	assert_true(level.get_node("Player").is_working(), "Le second appui doit faire travailler")
-	assert_true(level.get_node("Interface/IndicateurCle").visible, "Le joueur doit garder la cle")
+	assert_true(level.get_node("Player").is_working(), "E doit faire fouiller l'armoire")
+	assert_true(level.get_node("Cle").visible, "E ne doit plus prendre la cle")
+	assert_false(level.get_node("Interface/IndicateurCle").visible, "Le joueur n'a pas la cle")
+
+	level._unhandled_input(_pressed("grab_key"))
+
+	assert_true(level.get_node("Interface/IndicateurCle").visible, "F prend la cle meme en fouillant")
+	assert_true(level.get_node("Player").is_working(), "Prendre la cle ne change pas la fouille")
+
+
+func test_la_touche_f_prend_la_cle() -> void:
+	assert_true(InputMap.has_action("grab_key"), "L'action grab_key doit exister")
+	assert_has(_action_keycodes("grab_key"), KEY_F, "La touche F doit prendre la cle")
+
+
+func test_f_loin_de_la_cle_ne_fait_rien() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	await wait_physics_frames(2)
+
+	level._unhandled_input(_pressed("grab_key"))
+
+	assert_true(level.get_node("Cle").visible, "La cle doit rester sur le bureau")
+	assert_false(level.get_node("Interface/IndicateurCle").visible, "Le joueur n'a pas la cle")
+
+
+func test_la_touche_f_s_affiche_au_dessus_de_la_cle_a_portee() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	var prompt: Label = level.get_node("Cle/Touche")
+	await wait_physics_frames(2)
+	assert_false(prompt.visible, "Loin de la cle, la touche est cachee")
+	assert_eq(prompt.text, InteractionHint.GRAB_KEY_LABEL)
+	assert_lt(prompt.get_rect().end.y, level.get_node("Cle/Visuel").position.y, "La touche est au-dessus de la cle")
+
+	await _place_player_on_key_behind_manager(level)
+	assert_true(prompt.visible, "Sur la cle, la touche F s'affiche")
+
+	level._unhandled_input(_pressed("grab_key"))
+	await wait_physics_frames(2)
+	assert_false(prompt.visible, "Une fois la cle prise, la touche disparait")
+
+
+func test_la_touche_f_disparait_quand_le_joueur_s_eloigne() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	await _place_player_on_key_behind_manager(level)
+	level.get_node("Player").position.x -= 300.0
+	await wait_physics_frames(3)
+	assert_false(level.get_node("Cle/Touche").visible, "Loin de la cle, la touche est cachee")
 
 
 func test_la_porte_fermee_bloque_le_joueur() -> void:
@@ -503,7 +545,7 @@ func test_e_a_la_porte_sans_cle_ne_fait_rien() -> void:
 func test_e_a_la_porte_avec_la_cle_l_ouvre() -> void:
 	var level: Node = add_child_autofree(_load_level())
 	await _place_player_on_key_behind_manager(level)
-	level._unhandled_input(_pressed("work"))
+	level._unhandled_input(_pressed("grab_key"))
 	await _place_player_at_door(level)
 
 	level._unhandled_input(_pressed("work"))
@@ -520,7 +562,7 @@ func test_e_a_la_porte_avec_la_cle_l_ouvre() -> void:
 func test_la_porte_ouverte_laisse_passer_le_joueur() -> void:
 	var level: Node = add_child_autofree(_load_level())
 	await _place_player_on_key_behind_manager(level)
-	level._unhandled_input(_pressed("work"))
+	level._unhandled_input(_pressed("grab_key"))
 	await _place_player_at_door(level)
 	level._unhandled_input(_pressed("work"))
 	await wait_physics_frames(2)
@@ -1722,7 +1764,7 @@ func test_prendre_la_cle_la_fait_voler_jusqu_a_l_indicateur() -> void:
 	var level: Node = add_child_autofree(_load_level())
 	await _place_player_on_key_behind_manager(level)
 	var start: Vector2 = level.get_node("Cle/Visuel").get_global_transform_with_canvas().origin
-	level._unhandled_input(_pressed("work"))
+	level._unhandled_input(_pressed("grab_key"))
 	var flying: Control = level.get_node_or_null("Interface/CleEnVol")
 	assert_true(flying is KeyVisual, "La cle doit s'envoler")
 	if flying == null:
@@ -1738,7 +1780,7 @@ func test_prendre_la_cle_la_fait_voler_jusqu_a_l_indicateur() -> void:
 func test_prendre_la_cle_affiche_un_texte_au_dessus_du_joueur() -> void:
 	var level: Node = add_child_autofree(_load_level())
 	await _place_player_on_key_behind_manager(level)
-	level._unhandled_input(_pressed("work"))
+	level._unhandled_input(_pressed("grab_key"))
 	var text: Label = level.get_node_or_null("TexteCle")
 	assert_not_null(text, "Un texte doit annoncer la prise")
 	if text == null:

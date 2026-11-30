@@ -28,7 +28,7 @@ Chaque ligne correspond à une tâche du cycle de CLAUDE.md. Priorités : **P1**
 | Statut | Prio | Fonctionnalité | Critère de fin | Dépend de |
 |---|---|---|---|---|
 | [x] | P1 | Porte verrouillée | Une porte bloque le passage tant qu'elle n'est pas ouverte ; prise dans un mur, elle cache la pièce derrière (dans le noir jusqu'au mur du fond, éclairée en fondu à l'ouverture), et les managers ne voient pas à travers une porte fermée | – |
-| [x] | P1 | Clé à ramasser | Le joueur ramasse une clé avec E ; elle ouvre la porte associée | Porte |
+| [x] | P1 | Clé à ramasser | Le joueur ramasse une clé avec F (touche dessinée au-dessus de la clé quand il est à portée) ; E ouvre la porte associée avec | Porte |
 | [x] | P1 | Code à lire | Un code de 4 chiffres tiré au hasard, sur un post-it : E l'affiche tant que le joueur reste devant (à retenir de tête) | – |
 | [x] | P1 | Digicode | E ouvre un panneau de saisie au clavier (0-9, Retour arrière, Entrée, Échap) ; le bon code ouvre la porte. Le jeu continue pendant la saisie. Un mauvais code fait perdre 100 points et attire le manager qui patrouille (il va au digicode, attend 3 s, puis reprend sa ronde) | Porte, Code |
 | [x] | P1 | Collègue et QCM | Un collègue bloque le joueur au passage et pose une question à 3 choix (touches 1-2-3) ; le joueur est protégé pendant la question. Une mauvaise réponse coûte 100 points et fait foncer le manager qui patrouille (2× sa vitesse) | – |

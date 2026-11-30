@@ -195,6 +195,8 @@ func _physics_process(delta: float) -> void:
 		_fail(HrWarning.Spotter.TIME_UP)
 	_update_quiz_reaction(delta)
 	_refresh_desks()
+	if _has_key_door():
+		_refresh_key_prompt()
 	if _colleague:
 		_colleague.set_asking(_quiz.is_talking())
 
@@ -229,9 +231,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		next_requested.emit()
 	elif event.is_action_pressed("work") and _progress.can_move():
 		_press_work()
+	elif event.is_action_pressed("grab_key") and _progress.can_move():
+		_grab_key()
 
 
-# Le digicode, le post-it, la porte et la cle passent avant le travail (voir InteractionHint)
+# Le digicode, le post-it et la porte passent avant le travail (voir InteractionHint)
 func _press_work() -> void:
 	var state := _interaction_state()
 	match InteractionHint.resolve(state):
@@ -240,16 +244,32 @@ func _press_work() -> void:
 		InteractionHint.Action.READ_CODE:
 			_door_code.read()
 			_refresh_post_it()
-		InteractionHint.Action.OPEN_DOOR, InteractionHint.Action.TAKE_KEY:
-			var key_was_on_desk := _door_key.is_key_on_desk()
-			_door_key.interact(state["at_door"], state["on_key"])
-			if key_was_on_desk and _door_key.has_key():
-				_announce_key_taken()
+		InteractionHint.Action.OPEN_DOOR:
+			_door_key.open_door()
 			_refresh_door_key()
 		_:
 			var desk := _desk_under_player()
 			_player.press_work(desk != null, desk != null and desk.searching)
 			_refresh_desks()
+
+
+# F : prend la cle a portee, sans changer ce que fait le joueur
+func _grab_key() -> void:
+	if not InteractionHint.can_grab_key(_interaction_state()):
+		return
+	_door_key.take_key()
+	_announce_key_taken()
+	_refresh_door_key()
+	_refresh_key_prompt()
+
+
+# La touche F dessinee au-dessus de la cle, seulement quand elle peut servir
+func _refresh_key_prompt() -> void:
+	var prompt: Control = _key.get_node("Touche")
+	var show := InteractionHint.can_grab_key(_interaction_state())
+	if show and not prompt.visible:
+		UiFx.pop_in(prompt)
+	prompt.visible = show
 
 
 # Ce qui est a portee du joueur, pour InteractionHint
