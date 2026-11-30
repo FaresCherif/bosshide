@@ -16,8 +16,9 @@ func test_une_porte_hors_du_chemin_ne_cache_rien() -> void:
 	assert_false(LineOfSight.blocked(0.0, -300.0, []), "Sans porte, rien ne cache la vue")
 
 
-func test_un_manager_a_la_porte_voit_devant_lui() -> void:
-	assert_false(LineOfSight.blocked(-100.0, -200.0, [-100.0]), "Le manager venu au digicode est deja passe")
+# Un manager arrete sur une porte fermee (attire au digicode) est encore derriere elle
+func test_un_manager_sur_la_porte_fermee_ne_voit_pas_devant() -> void:
+	assert_true(LineOfSight.blocked(-100.0, -200.0, [-100.0]), "Le manager venu au digicode reste derriere la porte")
 
 
 func test_seules_les_portes_fermees_comptent() -> void:
@@ -38,3 +39,17 @@ func test_voir_un_corps_selon_les_portes() -> void:
 	assert_false(LineOfSight.can_see(viewer, target, [door]), "La porte fermee cache le joueur")
 	door.open = true
 	assert_true(LineOfSight.can_see(viewer, target, [door]), "La porte ouverte laisse voir le joueur")
+
+
+# Un manager attire ne traverse pas une porte fermee : il s'arrete a margin de la porte, de son cote
+func test_un_manager_attire_s_arrete_derriere_la_porte_fermee() -> void:
+	assert_eq(LineOfSight.attraction_stop(500.0, -400.0, [-400.0], 180.0), -220.0, "Attire a la porte : il reste derriere")
+	assert_eq(LineOfSight.attraction_stop(500.0, -800.0, [-400.0], 180.0), -220.0, "Attire au-dela : il s'arrete aussi a la porte")
+	assert_eq(LineOfSight.attraction_stop(500.0, -800.0, [-400.0, 100.0], 180.0), 280.0, "La premiere porte fermee sur le chemin l'arrete")
+	assert_eq(LineOfSight.attraction_stop(-800.0, 500.0, [-400.0], 180.0), -580.0, "Dans l'autre sens aussi")
+
+
+func test_sans_porte_fermee_sur_le_chemin_il_va_jusqu_a_la_cible() -> void:
+	assert_eq(LineOfSight.attraction_stop(500.0, -400.0, [], 180.0), -400.0, "Sans porte, il va a la cible")
+	assert_eq(LineOfSight.attraction_stop(500.0, 0.0, [-400.0], 180.0), 0.0, "La porte est apres la cible")
+	assert_eq(LineOfSight.attraction_stop(500.0, 0.0, [800.0], 180.0), 0.0, "La porte est derriere lui")

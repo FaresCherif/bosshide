@@ -853,7 +853,9 @@ func test_le_manager_attire_va_vers_le_digicode() -> void:
 	var patrol: Node2D = level.get_node("ManagerPatrouille")
 	patrol._physics_process(10.0)
 
-	assert_eq(patrol.position.x, level.get_node("PorteDigicode").position.x, "Le manager doit aller au digicode")
+	var door: Node2D = level.get_node("PorteDigicode")
+	assert_eq(patrol.position.x, door.position.x + level._attraction_margin(patrol), "Le manager doit aller vers le digicode, et rester derriere la porte fermee")
+	_assert_in_dark_room(door, patrol)
 
 
 func test_le_game_over_ferme_le_panneau() -> void:
@@ -1811,3 +1813,40 @@ func test_la_porte_a_digicode_cache_le_manager_tant_qu_elle_est_fermee() -> void
 	await wait_seconds(door.COVER_FADE + 0.1)
 
 	assert_false(_covers(door, manager.position.x), "La porte ouverte laisse voir la piece")
+
+
+# Bug observe : le manager attire au digicode s'arretait sur la porte fermee et reperait le joueur
+func test_le_manager_attire_ne_voit_pas_a_travers_la_porte_fermee() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	await _open_keypad(level)
+	_type_code(level, _wrong_code(level._door_code.code()))
+	level._unhandled_input(_pressed("ui_accept"))
+	level._unhandled_input(_pressed("ui_cancel"))
+
+	var patrol: Node2D = level.get_node("ManagerPatrouille")
+	patrol._physics_process(10.0)
+	await wait_physics_frames(10)
+
+	_assert_in_dark_room(level.get_node("PorteDigicode"), patrol)
+	assert_false(level._progress.is_game_over(), "La porte fermee cache le joueur au manager")
+
+
+# Le manager et sa bande de vision sont entierement sous le cache noir de la porte
+func _assert_in_dark_room(door: Node2D, patrol: Node2D) -> void:
+	var cover: ColorRect = door.get_node("Cache")
+	var dark_left := door.position.x + cover.position.x
+	var strip: ColorRect = patrol.get_node("ZoneVisuelle")
+	var sprite: AnimatedSprite2D = patrol.get_node("Visuel")
+	var sprite_half := sprite.sprite_frames.get_frame_texture(sprite.animation, 0).get_width() * sprite.scale.x / 2.0
+	assert_true(cover.visible, "La piece est encore dans le noir")
+	assert_gte(patrol.position.x + strip.position.x, dark_left, "La bande de vision reste dans le noir")
+	assert_gte(patrol.position.x - sprite_half, dark_left, "Le manager reste dans le noir")
+
+
+func test_le_manager_qui_fonce_vers_la_collegue_ne_traverse_pas_une_porte_fermee() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	var door: Node2D = level.get_node("PorteDigicode")
+	var patrol: Node2D = level.get_node("ManagerPatrouille")
+	level._attract_patrols(door.position.x - 500.0, ManagerPatrol.RUSH_FACTOR)
+	patrol._physics_process(10.0)
+	assert_eq(patrol.position.x, door.position.x + level._attraction_margin(patrol), "Le manager s'arrete derriere la porte fermee")

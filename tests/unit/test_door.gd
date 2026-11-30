@@ -73,6 +73,8 @@ func test_la_porte_ouverte_laisse_voir_le_decor() -> void:
 const BUILDING_WALL_COLOR := Color(0.52, 0.52, 0.54)
 const FLOOR_TOP := 32.0
 const SCREEN_TOP := -900.0
+# Le cache descend juste assez dans le sol pour couvrir l'ombre des chaussures des managers
+const SHOE_SHADOW := 4.0
 
 
 func _both_doors() -> Array:
@@ -102,7 +104,7 @@ func test_fermee_la_porte_cache_la_piece_derriere() -> void:
 		assert_gt(cover.z_index, 0, "%s : le cache passe devant les managers et le decor" % door.name)
 		assert_eq(cover.position.x, visual.get_rect().end.x, "%s : le cache commence juste apres la porte" % door.name)
 		assert_eq(cover.position.y, SCREEN_TOP, "%s : le cache monte jusqu'en haut de l'ecran" % door.name)
-		assert_eq(cover.get_rect().end.y, FLOOR_TOP, "%s : le sol reste visible" % door.name)
+		assert_eq(cover.get_rect().end.y, FLOOR_TOP + SHOE_SHADOW, "%s : le sol reste visible, l'ombre des chaussures est cachee" % door.name)
 
 
 func test_le_cache_va_jusqu_ou_le_niveau_le_demande() -> void:

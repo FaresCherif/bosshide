@@ -40,6 +40,7 @@ var _door_code := DoorCode.new(DoorCode.random_code(RandomNumberGenerator.new())
 var _reaction := QuizReaction.new()
 var _quiz := ColleagueQuiz.new(ColleagueQuiz.pick_question(QuizQuestions.QUESTIONS, RandomNumberGenerator.new()))
 var _managers: Array[Node] = []
+var _doors: Array = []
 var _patrolling_managers: Array[Node] = []
 var _desks: Array[Node] = []
 var _level_number := 0
@@ -119,11 +120,11 @@ func _ready() -> void:
 # Chaque porte fermee cache la piece derriere elle jusqu'au mur droit, et les managers
 # ne voient pas a travers
 func _hide_rooms_behind_doors() -> void:
-	var doors := [_door, _code_door].filter(func(door: Node) -> bool: return door != null)
-	for door in doors:
+	_doors = [_door, _code_door].filter(func(door: Node) -> bool: return door != null)
+	for door in _doors:
 		door.cover_until(_wall_rect($MurDroit).position.x)
 	for manager in _managers:
-		manager.doors = doors
+		manager.doors = _doors
 
 
 # Le joueur demarre a son bureau : un vrai bureau de travail, dessine derriere lui
@@ -377,9 +378,17 @@ func _submit_code() -> void:
 			_player.set_busy(false)
 
 
+# Un manager attire ne traverse pas une porte fermee : il s'arrete dans la piece noire
 func _attract_patrols(target_x: float, speed_factor: float) -> void:
+	var closed_doors := LineOfSight.closed_doors_x(_doors)
 	for patrol in _patrolling_managers:
-		patrol.attract(target_x, speed_factor)
+		var stop := LineOfSight.attraction_stop(patrol.position.x, target_x, closed_doors, _attraction_margin(patrol))
+		patrol.attract(stop, speed_factor)
+
+
+# Assez loin de la porte pour que le manager et sa bande de vision restent sous le cache noir
+func _attraction_margin(patrol: Node) -> float:
+	return DoorVisual.DOOR_WIDTH / 2.0 + patrol.VISION_LENGTH
 
 
 func _set_keypad_open(open: bool) -> void:
