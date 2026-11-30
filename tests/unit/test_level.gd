@@ -510,7 +510,8 @@ func test_e_a_la_porte_avec_la_cle_l_ouvre() -> void:
 	await wait_physics_frames(2)
 
 	var door: Node2D = level.get_node("Porte")
-	assert_false(door.visible, "La porte ouverte doit disparaitre")
+	assert_true(door.visible, "La porte ouverte doit rester dessinee")
+	assert_true(door.get_node("Visuel").open, "La porte doit etre dessinee ouverte")
 	assert_true(door.get_node("CollisionShape2D").disabled, "La porte ouverte ne doit plus bloquer")
 	assert_false(level.get_node("Interface/IndicateurCle").visible, "La cle doit etre consommee")
 	assert_false(level.get_node("Player").is_working(), "Ouvrir la porte ne doit pas faire travailler")
@@ -781,7 +782,8 @@ func test_le_bon_code_ouvre_la_porte_a_digicode() -> void:
 	await wait_physics_frames(2)
 
 	var door: Node2D = level.get_node("PorteDigicode")
-	assert_false(door.visible, "La porte doit disparaitre")
+	assert_true(door.visible, "La porte ouverte doit rester dessinee")
+	assert_true(door.get_node("Visuel").open, "La porte doit etre dessinee ouverte")
 	assert_true(door.get_node("CollisionShape2D").disabled, "La porte ne doit plus bloquer")
 	assert_false(level.get_node("Interface/Digicode").visible, "Le panneau doit se fermer")
 
@@ -1298,7 +1300,8 @@ func test_le_game_over_explique_ou_le_joueur_va_finir() -> void:
 
 func test_les_textes_du_niveau_restent_lisibles_sur_le_decor() -> void:
 	var level := _instantiate_level()
-	for path in ["Interface/Chrono", "Interface/IndicateurCle", "PostIt/Code"]:
+	# Le code du post-it est ecrit sur un post-it jaune : voir test_le_code_s_affiche_sur_un_post_it_jaune
+	for path in ["Interface/Chrono", "Interface/IndicateurCle"]:
 		assert_eq(level.get_node(path).theme_type_variation, &"HudLabel", path + " doit etre en blanc avec contour")
 
 
@@ -1645,3 +1648,103 @@ func test_la_tete_du_collegue_est_au_sommet_de_son_image() -> void:
 	var head: Node2D = colleague.get_node("Tete")
 	var sprite: Sprite2D = colleague.get_node("Visuel")
 	assert_almost_eq(head.position.y, sprite.position.y + (sprite.offset.y + ManagerLook.HEAD_TOP) * sprite.scale.y, 0.5, "Le marqueur doit etre en haut de la tete")
+
+
+func test_a_l_arrivee_le_joueur_entre_et_les_toilettes_sont_occupees() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	var toilet: ToiletDoorVisual = level.get_node("Arrivee/Visuel")
+	assert_false(toilet.occupied, "Les toilettes doivent etre libres au depart")
+	var player: CharacterBody2D = level.get_node("Player")
+	player.position = level.get_node("Arrivee").position
+	await wait_physics_frames(5)
+	assert_true(toilet.occupied, "Les toilettes doivent etre occupees a l'arrivee")
+	assert_false(player.visible, "Le joueur doit etre entre dans les toilettes")
+
+
+func test_le_game_over_laisse_le_joueur_visible() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	level._fail(HrWarning.Spotter.WATCHING)
+	await wait_physics_frames(2)
+	assert_true(level.get_node("Player").visible, "Le joueur repere reste visible")
+	assert_false(level.get_node("Arrivee/Visuel").occupied, "Les toilettes restent libres")
+
+
+func test_taper_un_chiffre_enfonce_sa_touche() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	await _open_keypad(level)
+	var keys: KeypadKeys = level.get_node("Interface/Digicode/Touches")
+	level._unhandled_input(_digit_key(7))
+	assert_true(keys.is_pressed("7"), "La touche 7 doit s'enfoncer")
+	assert_false(keys.is_pressed("4"), "Les autres touches restent levees")
+	var back := InputEventKey.new()
+	back.keycode = KEY_BACKSPACE
+	back.pressed = true
+	level._unhandled_input(back)
+	assert_true(keys.is_pressed("back"), "Retour arriere doit enfoncer sa touche")
+
+
+func test_le_panneau_du_digicode_contient_l_ecran_et_les_touches() -> void:
+	var panel: Control = _instantiate_level().get_node("Interface/Digicode")
+	var inside := Rect2(Vector2.ZERO, panel.size)
+	for child in ["Titre", "Saisie", "Erreur", "Touches", "Aide"]:
+		var node: Control = panel.get_node(child)
+		assert_true(inside.encloses(node.get_rect()), "%s doit tenir dans le panneau" % child)
+	assert_true(panel.get_node("Saisie").get_rect().end.y <= panel.get_node("Touches").get_rect().position.y, "L'ecran doit etre au-dessus des touches")
+
+
+func test_le_code_s_affiche_sur_un_post_it_jaune() -> void:
+	var code: Label = _instantiate_level().get_node("PostIt/Code")
+	var style := code.get_theme_stylebox("normal") as StyleBoxFlat
+	assert_not_null(style, "Le code doit avoir un fond de post-it")
+	if style != null:
+		assert_gt(style.bg_color.r, style.bg_color.b + 0.3, "Le fond doit etre jaune")
+		assert_gt(style.bg_color.g, style.bg_color.b + 0.3, "Le fond doit etre jaune")
+	var ink := code.get_theme_color("font_color")
+	assert_lt(ink.get_luminance(), 0.3, "Le code doit etre ecrit a l'encre sombre")
+
+
+func test_la_cle_est_dessinee_sur_le_dessus_de_l_armoire() -> void:
+	var level := _instantiate_level()
+	var key: Control = level.get_node("Cle/Visuel")
+	assert_true(key is KeyVisual, "La cle doit etre dessinee")
+	assert_eq(key.position.y + key.size.y, level.get_node("Bureaux/Bureau1/Visuel").position.y + FilingCabinetVisual.TOP_Y, "La cle doit etre posee sur l'armoire")
+
+
+func test_l_indicateur_montre_l_icone_de_la_cle() -> void:
+	var indicator: Label = _instantiate_level().get_node("Interface/IndicateurCle")
+	var icon := indicator.get_node_or_null("Icone")
+	assert_true(icon is KeyVisual, "L'indicateur doit montrer la cle")
+	if icon is KeyVisual:
+		assert_false(icon.glint, "L'icone ne scintille pas")
+
+
+func test_prendre_la_cle_la_fait_voler_jusqu_a_l_indicateur() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	await _place_player_on_key_behind_manager(level)
+	var start: Vector2 = level.get_node("Cle/Visuel").get_global_transform_with_canvas().origin
+	level._unhandled_input(_pressed("work"))
+	var flying: Control = level.get_node_or_null("Interface/CleEnVol")
+	assert_true(flying is KeyVisual, "La cle doit s'envoler")
+	if flying == null:
+		return
+	assert_almost_eq(flying.position, start, Vector2.ONE, "La cle part de l'armoire")
+	var icon: Control = level.get_node("Interface/IndicateurCle/Icone")
+	assert_eq(icon.modulate.a, 0.0, "L'icone attend l'arrivee de la cle")
+	await wait_seconds(level.KEY_FLIGHT_DURATION + 0.1)
+	assert_null(level.get_node_or_null("Interface/CleEnVol"), "La cle volante disparait a l'arrivee")
+	assert_eq(icon.modulate.a, 1.0, "L'icone apparait a l'arrivee de la cle")
+
+
+func test_prendre_la_cle_affiche_un_texte_au_dessus_du_joueur() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	await _place_player_on_key_behind_manager(level)
+	level._unhandled_input(_pressed("work"))
+	var text: Label = level.get_node_or_null("TexteCle")
+	assert_not_null(text, "Un texte doit annoncer la prise")
+	if text == null:
+		return
+	assert_eq(text.text, LevelResult.KEY_TAKEN)
+	var head_y: float = level.get_node("Player").position.y + PlayerLook.FEET_Y - PlayerLook.HEIGHT
+	assert_lt(text.position.y + text.size.y, head_y, "Le texte doit etre au-dessus de la tete")
+	await wait_seconds(level.KEY_TEXT_DURATION + 0.1)
+	assert_null(level.get_node_or_null("TexteCle"), "Le texte disparait ensuite")

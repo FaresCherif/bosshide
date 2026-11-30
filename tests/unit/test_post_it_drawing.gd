@@ -119,3 +119,9 @@ func test_le_bureau_perso_se_dessine() -> void:
 	viewport.add_child(visual)
 	await wait_frames(1)
 	assert_eq(visual.size, Vector2(80, 96))
+
+
+func test_le_post_it_du_niveau_est_dessine() -> void:
+	var post_it: Node = autofree(load("res://level/post_it.tscn").instantiate())
+	assert_true(post_it.get_node("Visuel") is PostItVisual, "Le post-it doit etre dessine")
+	assert_eq(post_it.get_node("Visuel").rotation, 0.0, "Le post-it est penche dans son dessin, pas par le noeud")

@@ -24,6 +24,11 @@ const ROW_GAP := 14.0
 const CLOUD_LIFT := 60.0
 const TRAIL_ARRIVAL := 0.7
 const CHRONO_ALERT_COLOR := Color(1, 0.25, 0.2, 1)
+# Prise de la cle : vol jusqu'a l'indicateur, texte qui monte au-dessus du joueur
+const KEY_FLIGHT_DURATION := 0.5
+const KEY_TEXT_DURATION := 1.2
+const KEY_TEXT_RISE := 30.0
+const KEY_TEXT_SIZE := 16
 
 # Limite de temps en secondes (0 = aucune) : le chrono compte a rebours et le depassement est un game over
 @export var time_limit := 0.0
@@ -73,6 +78,7 @@ var _spotter := HrWarning.Spotter.WATCHING
 @onready var _keypad: Panel = $Interface/Digicode
 @onready var _keypad_entry: Label = $Interface/Digicode/Saisie
 @onready var _keypad_error: Label = $Interface/Digicode/Erreur
+@onready var _keypad_keys: KeypadKeys = $Interface/Digicode/Touches
 @onready var _quiz_panel: Control = $Interface/Collegue
 @onready var _quiz_speech: SpeechBubble = $Interface/Collegue/Dialogue
 @onready var _quiz_cloud: SpeechBubble = $Interface/Collegue/Reflexion
@@ -224,7 +230,10 @@ func _press_work() -> void:
 			_door_code.read()
 			_refresh_post_it()
 		InteractionHint.Action.OPEN_DOOR, InteractionHint.Action.TAKE_KEY:
+			var key_was_on_desk := _door_key.is_key_on_desk()
 			_door_key.interact(state["at_door"], state["on_key"])
+			if key_was_on_desk and _door_key.has_key():
+				_announce_key_taken()
 			_refresh_door_key()
 		_:
 			var desk := _desk_under_player()
@@ -249,6 +258,43 @@ func _interaction_state() -> Dictionary:
 
 
 
+# La cle s'envole de l'armoire jusqu'a l'indicateur (dont l'icone attend son arrivee),
+# et un texte monte au-dessus du joueur. Les tweens sont lies au niveau : la pause les fige.
+func _announce_key_taken() -> void:
+	var icon: Control = _key_indicator.get_node("Icone")
+	icon.modulate.a = 0.0
+	var visual: Control = _key.get_node("Visuel")
+	var from := visual.get_global_transform_with_canvas()
+	var flying := KeyVisual.new()
+	flying.name = "CleEnVol"
+	flying.glint = false
+	flying.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$Interface.add_child(flying)
+	flying.position = from.origin
+	flying.size = visual.size * from.get_scale()
+	var flight := create_tween().set_parallel()
+	flight.tween_property(flying, "position", icon.get_global_rect().position, KEY_FLIGHT_DURATION).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	flight.tween_property(flying, "size", icon.size, KEY_FLIGHT_DURATION)
+	flight.chain().tween_callback(func() -> void:
+		flying.queue_free()
+		icon.modulate.a = 1.0
+		UiFx.pop_in(icon))
+
+	var text := Label.new()
+	text.name = "TexteCle"
+	text.theme_type_variation = &"HudLabel"
+	text.add_theme_font_size_override("font_size", KEY_TEXT_SIZE)
+	text.text = LevelResult.KEY_TAKEN
+	add_child(text)
+	text.reset_size()
+	var head := _player.position + Vector2(0, PlayerLook.FEET_Y - PlayerLook.HEIGHT)
+	text.position = head - Vector2(text.size.x / 2.0, text.size.y + 6.0)
+	var rise := create_tween().set_parallel()
+	rise.tween_property(text, "position:y", text.position.y - KEY_TEXT_RISE, KEY_TEXT_DURATION)
+	rise.tween_property(text, "modulate:a", 0.0, KEY_TEXT_DURATION).set_ease(Tween.EASE_IN)
+	rise.chain().tween_callback(text.queue_free)
+
+
 func _refresh_door_key() -> void:
 	_key.visible = _door_key.is_key_on_desk()
 	_key_indicator.visible = _door_key.has_key()
@@ -265,13 +311,16 @@ func _keypad_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("work"):
 		_set_keypad_open(false)
 	elif event.is_action_pressed("ui_accept"):
+		_keypad_keys.flash("ok")
 		_submit_code()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var digit := _digit_of(event)
 		if digit >= 0:
+			_keypad_keys.flash(str(digit))
 			_door_code.type_digit(digit)
 			_keypad_error.visible = false
 		elif event.keycode == KEY_BACKSPACE:
+			_keypad_keys.flash("back")
 			_door_code.erase()
 	_refresh_keypad()
 	get_viewport().set_input_as_handled()
@@ -475,6 +524,9 @@ func _on_arrivee_body_entered(body: Node2D) -> void:
 		return
 	_progress.reach_goal()
 	_freeze_level()
+	# Le joueur est entre : la porte des toilettes passe a OCCUPIED
+	_goal.get_node("Visuel").occupied = true
+	_player.visible = false
 	_success_details.text = LevelResult.details(LevelScore.format_time(_score.elapsed()), _score.score())
 	_success_rank.text = LevelResult.rank_line(_score.score())
 	_success_message.visible = _progress.can_continue()

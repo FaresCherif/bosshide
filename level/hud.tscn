@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/PermanentMarker-Regular.ttf" id="1_marker"]
 [ext_resource type="Shader" path="res://ui/cctv.gdshader" id="2_cctv"]
@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://ui/thought_trail.gd" id="6_trail"]
 [ext_resource type="Script" path="res://ui/dashed_line.gd" id="7_dashed"]
 [ext_resource type="Script" path="res://ui/toilet_paper.gd" id="8_paper"]
+[ext_resource type="Script" path="res://ui/keypad_keys.gd" id="90_keypad_keys"]
+[ext_resource type="Script" path="res://ui/key_visual.gd" id="91_key_visual"]
 
 [sub_resource type="ShaderMaterial" id="Cctv"]
 shader = ExtResource("2_cctv")
@@ -38,6 +40,33 @@ corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keypad_box"]
+bg_color = Color(0.42, 0.45, 0.5, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.18, 0.19, 0.22, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 6
+shadow_offset = Vector2(4, 5)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keypad_lcd"]
+bg_color = Color(0.1, 0.2, 0.12, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.06, 0.08, 0.07, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [node name="Interface" type="CanvasLayer"]
 
@@ -566,13 +595,23 @@ horizontal_alignment = 1
 [node name="IndicateurCle" type="Label" parent="."]
 theme_type_variation = &"HudLabel"
 visible = false
-offset_left = 16.0
+offset_left = 116.0
 offset_top = 16.0
-offset_right = 116.0
+offset_right = 286.0
 offset_bottom = 56.0
 theme_override_colors/font_color = Color(0.95, 0.8, 0.1, 1)
 theme_override_font_sizes/font_size = 28
-text = "Key"
+text = "Archives Key"
+
+[node name="Icone" type="Control" parent="IndicateurCle"]
+layout_mode = 0
+offset_left = -100.0
+offset_top = 4.0
+offset_right = -12.0
+offset_bottom = 36.0
+mouse_filter = 2
+script = ExtResource("91_key_visual")
+glint = false
 
 [node name="Chrono" type="Label" parent="."]
 theme_type_variation = &"HudLabel"
@@ -595,47 +634,63 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -160.0
-offset_top = -110.0
-offset_right = 160.0
-offset_bottom = 110.0
+offset_left = -150.0
+offset_top = -210.0
+offset_right = 150.0
+offset_bottom = 210.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_keypad_box")
 
 [node name="Titre" type="Label" parent="Digicode"]
 layout_mode = 0
-offset_top = 16.0
-offset_right = 320.0
-offset_bottom = 52.0
+offset_top = 10.0
+offset_right = 300.0
+offset_bottom = 44.0
+theme_override_colors/font_color = Color(0.93, 0.94, 0.96, 1)
 theme_override_font_sizes/font_size = 24
 text = "Enter code"
 horizontal_alignment = 1
 
 [node name="Saisie" type="Label" parent="Digicode"]
 layout_mode = 0
-offset_top = 64.0
-offset_right = 320.0
-offset_bottom = 124.0
+offset_left = 40.0
+offset_top = 48.0
+offset_right = 260.0
+offset_bottom = 106.0
+theme_override_colors/font_color = Color(0.45, 1, 0.55, 1)
 theme_override_font_sizes/font_size = 40
+theme_override_styles/normal = SubResource("StyleBoxFlat_keypad_lcd")
 text = "_ _ _ _"
 horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Erreur" type="Label" parent="Digicode"]
 visible = false
 layout_mode = 0
-offset_top = 128.0
-offset_right = 320.0
-offset_bottom = 160.0
-theme_override_colors/font_color = Color(0.95, 0.3, 0.3, 1)
+offset_top = 108.0
+offset_right = 300.0
+offset_bottom = 136.0
+theme_override_colors/font_color = Color(1, 0.4, 0.35, 1)
 theme_override_font_sizes/font_size = 22
 text = "Wrong code"
 horizontal_alignment = 1
 
+[node name="Touches" type="Control" parent="Digicode"]
+layout_mode = 0
+offset_left = 54.0
+offset_top = 146.0
+offset_right = 246.0
+offset_bottom = 374.0
+mouse_filter = 2
+script = ExtResource("90_keypad_keys")
+
 [node name="Aide" type="Label" parent="Digicode"]
 layout_mode = 0
-offset_top = 172.0
-offset_right = 320.0
-offset_bottom = 204.0
+offset_top = 376.0
+offset_right = 300.0
+offset_bottom = 413.0
+theme_override_colors/font_color = Color(0.9, 0.91, 0.93, 1)
 theme_override_font_sizes/font_size = 16
 text = "Enter: confirm - Esc: close"
 horizontal_alignment = 1

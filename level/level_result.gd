@@ -4,6 +4,9 @@ extends RefCounted
 # Textes des ecrans de fin de niveau, calcules sans dependre de l'arbre
 
 
+# Annonce au-dessus du joueur quand il prend la cle
+const KEY_TAKEN := "Key borrowed. Totally allowed."
+
 # Le patron se doute de tout mais ne peut rien prouver : tampon vert au bas du ticket
 const APPROVAL_STAMP := "NO EVIDENCE"
 

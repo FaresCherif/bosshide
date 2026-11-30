@@ -278,3 +278,29 @@ func test_les_managers_fixes_balaient_sans_pause_au_dessus_d_un_bureau_central()
 			var span := _watched_span(manager)
 			var desks := _desks_x(level).filter(func(x: float) -> bool: return x > span.x and x < span.y)
 			assert_eq(desks, [manager.position.x], "Un seul bureau, au milieu de la zone de %s : %s" % [manager.name, path])
+
+
+func _all_level_paths() -> Array:
+	var paths: Array = Game.LEVELS.duplicate()
+	paths.append_array(["res://levels/test_mecaniques.tscn", "res://levels/test_collegue.tscn", "res://levels/test_reussite.tscn"])
+	return paths
+
+
+func test_chaque_porte_a_son_style() -> void:
+	for path: String in _all_level_paths():
+		var level := _instantiate(path)
+		var door := level.get_node_or_null("Porte")
+		if door:
+			assert_eq(door.get_node("Visuel").style, DoorVisual.Style.KEY, "La porte a cle a une serrure : %s" % path)
+		var code_door := level.get_node_or_null("PorteDigicode")
+		if code_door:
+			assert_eq(code_door.get_node("Visuel").style, DoorVisual.Style.KEYPAD, "La porte a digicode a son clavier : %s" % path)
+
+
+func test_l_arrivee_est_la_porte_des_toilettes() -> void:
+	for path: String in _all_level_paths():
+		var level := _instantiate(path)
+		var visual := level.get_node_or_null("Arrivee/Visuel")
+		assert_true(visual is ToiletDoorVisual, "L'arrivee doit etre la porte des toilettes : %s" % path)
+		if visual is ToiletDoorVisual:
+			assert_false(visual.occupied, "Les toilettes sont libres au depart : %s" % path)

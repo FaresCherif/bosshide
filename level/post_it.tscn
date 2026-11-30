@@ -1,4 +1,17 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://ui/post_it_visual.gd" id="1_visual"]
+[ext_resource type="FontFile" path="res://assets/fonts/PermanentMarker-Regular.ttf" id="2_marker"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_note"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 0.92, 0.45, 1)
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 3
+shadow_offset = Vector2(3, 4)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_post_it"]
 size = Vector2(80, 96)
@@ -9,20 +22,27 @@ size = Vector2(80, 96)
 position = Vector2(0, -16)
 shape = SubResource("RectangleShape2D_post_it")
 
-[node name="Visuel" type="ColorRect" parent="."]
+[node name="Visuel" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
 offset_left = -12.0
 offset_top = -76.0
 offset_right = 12.0
 offset_bottom = -52.0
-color = Color(1, 0.95, 0.55, 1)
+mouse_filter = 2
+script = ExtResource("1_visual")
 
 [node name="Code" type="Label" parent="."]
 visible = false
-theme_type_variation = &"HudLabel"
-offset_left = -60.0
-offset_top = -120.0
-offset_right = 60.0
-offset_bottom = -84.0
+offset_left = -54.0
+offset_top = -138.0
+offset_right = 54.0
+offset_bottom = -86.0
+rotation = -0.06
+pivot_offset = Vector2(54, 26)
+theme_override_colors/font_color = Color(0.12, 0.12, 0.2, 1)
+theme_override_fonts/font = ExtResource("2_marker")
 theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("StyleBoxFlat_note")
 text = "0000"
 horizontal_alignment = 1

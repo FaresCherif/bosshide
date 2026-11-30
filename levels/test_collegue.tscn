@@ -1,9 +1,10 @@
-[gd_scene load_steps=7 format=3 uid="uid://dlot74t30ug8d"]
+[gd_scene load_steps=8 format=3 uid="uid://dlot74t30ug8d"]
 
 [ext_resource type="Script" path="res://level/level.gd" id="1_level"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://level/colleague.tscn" id="3_colleague"]
 [ext_resource type="PackedScene" path="res://level/hud.tscn" id="4_hud"]
+[ext_resource type="PackedScene" path="res://level/toilet_door.tscn" id="90_toilet_door"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_mur"]
 size = Vector2(40, 800)
@@ -54,12 +55,7 @@ position = Vector2(560, 0)
 position = Vector2(0, -16)
 shape = SubResource("RectangleShape2D_arrivee")
 
-[node name="Visuel" type="ColorRect" parent="Arrivee"]
-offset_left = -20.0
-offset_top = -64.0
-offset_right = 20.0
-offset_bottom = 32.0
-color = Color(0.3, 0.75, 0.4, 1)
+[node name="Visuel" parent="Arrivee" instance=ExtResource("90_toilet_door")]
 
 [node name="Collegue" parent="." instance=ExtResource("3_colleague")]
 

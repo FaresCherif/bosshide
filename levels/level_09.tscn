@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://level/level.gd" id="1_level"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="2_player"]
@@ -11,6 +11,8 @@
 [ext_resource type="PackedScene" path="res://level/colleague.tscn" id="9_colleague"]
 [ext_resource type="PackedScene" path="res://level/hud.tscn" id="10_hud"]
 [ext_resource type="PackedScene" path="res://level/tutorial_sign.tscn" id="11_sign"]
+[ext_resource type="PackedScene" path="res://level/toilet_door.tscn" id="90_toilet_door"]
+[ext_resource type="PackedScene" path="res://level/keypad_door.tscn" id="91_keypad_door"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_mur"]
 size = Vector2(40, 800)
@@ -62,12 +64,7 @@ position = Vector2(1960, 0)
 position = Vector2(0, -16)
 shape = SubResource("RectangleShape2D_arrivee")
 
-[node name="Visuel" type="ColorRect" parent="Arrivee"]
-offset_left = -20.0
-offset_top = -64.0
-offset_right = 20.0
-offset_bottom = 32.0
-color = Color(0.3, 0.75, 0.4, 1)
+[node name="Visuel" parent="Arrivee" instance=ExtResource("90_toilet_door")]
 
 [node name="Affiche" parent="." instance=ExtResource("11_sign")]
 position = Vector2(-1700, 0)
@@ -98,7 +95,7 @@ position = Vector2(1500, 0)
 [node name="PostIt" parent="." instance=ExtResource("8_post_it")]
 position = Vector2(-1650, 0)
 
-[node name="PorteDigicode" parent="." instance=ExtResource("7_door")]
+[node name="PorteDigicode" parent="." instance=ExtResource("91_keypad_door")]
 position = Vector2(-1350, 0)
 
 [node name="Collegue" parent="." instance=ExtResource("9_colleague")]
