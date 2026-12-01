@@ -938,3 +938,68 @@ func test_broyer_son_dossier_garde_le_volume() -> void:
 	_shred_dialog(game).get_node("Broyer").pressed.emit()
 	var next_game := _add_game()
 	assert_almost_eq(_menu_volume(next_game).value, 0.25, 0.001, "Broyer son dossier ne doit pas toucher au volume")
+
+
+func test_le_son_de_la_pause_est_court() -> void:
+	var stream: AudioStreamWAV = load(SoundBank.path(SoundBank.COFFEE))
+	assert_lt(stream.get_length(), 0.6, "La machine a cafe ne doit pas trainer")
+
+
+func test_reprendre_le_travail_repose_la_tasse() -> void:
+	var game := _add_game_playing()
+	_pause(game)
+	Sfx.played.clear()
+	_button(game, "Pause/Boutons/Reprendre").pressed.emit()
+	assert_eq(Sfx.played, [SoundBank.COFFEE_DONE] as Array[String], "Back to work repose la tasse, sans clic en plus")
+	_pause(game)
+	Sfx.played.clear()
+	game._unhandled_input(_pressed("ui_cancel"))
+	assert_eq(Sfx.played, [SoundBank.COFFEE_DONE] as Array[String], "Echap repose aussi la tasse")
+
+
+func _navigate(action: String) -> void:
+	Input.parse_input_event(_pressed(action))
+	Input.flush_buffered_events()
+
+
+func test_circuler_entre_les_options_au_clavier_fait_un_petit_bruit() -> void:
+	var game := _add_game()
+	await wait_frames(2)
+	assert_eq(game.get_viewport().gui_get_focus_owner(), _button(game, "MenuPrincipal/Boutons/Jouer"))
+	Sfx.played.clear()
+	_navigate("ui_right")
+	assert_eq(game.get_viewport().gui_get_focus_owner(), _button(game, "MenuPrincipal/Boutons/Choisir"), "La fleche doit passer a l'option suivante")
+	assert_eq(Sfx.played, [SoundBank.FOCUS] as Array[String], "Changer d'option doit faire un petit bruit")
+
+
+func test_le_focus_place_par_le_jeu_ne_fait_pas_de_bruit() -> void:
+	Sfx.played.clear()
+	var game := _add_game_playing()
+	await wait_frames(2)
+	_pause(game)
+	await wait_frames(2)
+	assert_eq(game.get_viewport().gui_get_focus_owner(), _button(game, "Pause/Boutons/Reprendre"))
+	assert_does_not_have(Sfx.played, SoundBank.FOCUS, "Le focus donne a l'ouverture ne doit pas sonner")
+
+
+func test_survoler_une_option_fait_un_petit_bruit() -> void:
+	var game := _add_game()
+	Sfx.played.clear()
+	_button(game, "MenuPrincipal/Boutons/Choisir").mouse_entered.emit()
+	assert_eq(Sfx.played, [SoundBank.FOCUS] as Array[String], "Survoler une option doit faire un petit bruit")
+
+
+func test_survoler_une_option_inactive_ne_fait_rien() -> void:
+	var game := _add_game()
+	_open_selector(game)
+	Sfx.played.clear()
+	_level_button(game, 2).mouse_entered.emit()
+	assert_eq(Sfx.played.size(), 0, "Un niveau verrouille ne doit pas sonner")
+
+
+func test_changer_de_photo_fait_le_declic_d_un_appareil_photo() -> void:
+	var game := _add_game()
+	_photo_button(game).pressed.emit()
+	Sfx.played.clear()
+	_icon_button(game, "mug").pressed.emit()
+	assert_eq(Sfx.played, [SoundBank.PHOTO_SNAP] as Array[String], "Changer de photo doit faire clic-clac, sans clic en plus")

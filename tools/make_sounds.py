@@ -11,6 +11,7 @@ import math
 import random
 import struct
 import wave
+import zlib
 from pathlib import Path
 
 RATE = 44100
@@ -277,7 +278,26 @@ def s_shredder(mix, rng):
 
 
 def s_coffee(mix, rng):
-    noise(mix, rng, a=0.1, hold=0.6, dur=0.4, kind="highpass", f=2500, vol=0.14)
+    noise(mix, rng, a=0.05, hold=0.15, dur=0.25, kind="highpass", f=2500, vol=0.14)
+
+
+def s_coffee_done(mix, rng):
+    # Tasse reposee sur sa soucoupe : petit choc sourd et tintement de porcelaine
+    tone(mix, 300, 200, dur=0.05, vol=0.15)
+    tone(mix, 2400, at=0.005, dur=0.12, vol=0.08)
+    tone(mix, 3600, at=0.005, dur=0.08, vol=0.05)
+
+
+def s_photo_snap(mix, rng):
+    # Nouvelle photo de badge : declic d'appareil photo (obturateur qui s'ouvre puis se ferme)
+    noise(mix, rng, dur=0.02, kind="highpass", f=3000, vol=0.35)
+    noise(mix, rng, at=0.07, dur=0.04, f=1500, q=1.5, vol=0.3)
+    tone(mix, 3000, 4500, at=0.09, dur=0.15, vol=0.025)
+
+
+def s_focus(mix, rng):
+    # Passer d'une option a l'autre : un tic plus discret que le clic
+    tone(mix, 1800, 1500, dur=0.025, vol=0.07)
 
 
 SOUNDS = {
@@ -303,6 +323,9 @@ SOUNDS = {
     "click": s_click,
     "shredder": s_shredder,
     "coffee": s_coffee,
+    "coffee_done": s_coffee_done,
+    "focus": s_focus,
+    "photo_snap": s_photo_snap,
 }
 for _key in DTMF:
     SOUNDS["keypad_" + _key] = dtmf(_key)
@@ -320,9 +343,10 @@ def write_wav(path, samples):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for index, (name, recipe) in enumerate(sorted(SOUNDS.items())):
+    for name, recipe in sorted(SOUNDS.items()):
         mix = Mix()
-        recipe(mix, random.Random(1000 + index))
+        # Une graine par nom : ajouter un son ne change pas les autres
+        recipe(mix, random.Random(zlib.crc32(name.encode())))
         mix.add(0.0, [0.0] * int(0.02 * RATE))  # silence de fin pour ne rien couper
         write_wav(OUT / f"{name}.wav", mix.samples)
         print(f"{name}.wav  {len(mix.samples) / RATE:.2f} s")

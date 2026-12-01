@@ -13,6 +13,8 @@ func _ready() -> void:
 	if _icon_id == "":
 		set_look(EmployeeProfile.DEFAULT_ICON)
 	_visual.frame_changed.connect(_on_visual_frame_changed)
+	# Passer a la marche repart de l'image 0 sans changement d'image signale : le premier pas sonne ici
+	_visual.animation_changed.connect(_on_visual_frame_changed)
 	_refresh_display()
 
 

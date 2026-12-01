@@ -167,3 +167,14 @@ func test_entre_deux_pas_pas_de_bruit() -> void:
 	Sfx.played.clear()
 	visual.frame = 2
 	assert_eq(Sfx.played.size(), 0, "Entre deux pas, aucun bruit")
+
+
+func test_le_premier_pas_sonne_des_qu_on_se_met_a_marcher() -> void:
+	var player := _add_player()
+	await wait_physics_frames(2)
+	Sfx.played.clear()
+	Input.action_press("move_right")
+	await wait_physics_frames(1)
+	Input.action_release("move_right")
+	assert_eq(Sfx.played.count(SoundBank.STEP), 1, "Le premier pas doit sonner tout de suite, une seule fois")
+	assert_eq(player.get_node("Visuel").animation, PlayerLook.WALK)

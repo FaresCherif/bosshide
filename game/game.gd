@@ -28,6 +28,8 @@ const BADGE_PIVOT := Vector2(220, -64)
 const BADGE_SWING := 0.035
 const LED_RED := Color(0.85, 0.15, 0.2, 1)
 const LED_GREEN := Color(0.25, 0.85, 0.4, 1)
+# Touches qui font passer d'une option a l'autre (petit bruit de focus)
+const NAVIGATION_ACTIONS := ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_focus_prev"]
 
 # Reglable pour que les tests n'attendent pas le bip
 var clock_in_delay := CLOCK_IN_DELAY
@@ -35,6 +37,8 @@ var _clocking_in := false
 var _sequence := LevelSequence.new(LEVELS)
 var _profile := EmployeeProfile.new()
 var _sound := SoundSettings.new()
+# Image ou une touche de navigation a ete pressee : le focus qui change alors vient du joueur
+var _navigation_frame := -1
 var _level: Node = null
 var _screen := Screen.MENU
 
@@ -80,6 +84,7 @@ func _ready() -> void:
 	get_tree().node_added.connect(_add_click)
 	for button in find_children("*", "BaseButton", true, false):
 		_add_click(button)
+	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	_badge_photo.icon_id = _profile.icon_id()
 	_play_button.pressed.connect(_on_jouer_pressed)
 	_select_button.pressed.connect(_on_choisir_pressed)
@@ -129,17 +134,39 @@ func _unhandled_input(event: InputEvent) -> void:
 				_show_selector()
 
 
-# Clock in et Shred it ont leur propre son
+# Chaque bouton fait un petit bruit au survol et un clic quand on l'appuie ; Clock in, Shred it,
+# Back to work et les photos du badge ont leur propre son a la place du clic
 func _add_click(node: Node) -> void:
-	if not (node is BaseButton) or not is_ancestor_of(node) or node in [_play_button, _shred_confirm_button]:
+	if not (node is BaseButton) or not is_ancestor_of(node) or node.has_meta(&"sfx"):
 		return
 	var button := node as BaseButton
-	if not button.pressed.is_connected(_play_click):
+	button.set_meta(&"sfx", true)
+	button.mouse_entered.connect(_on_button_hovered.bind(button))
+	var own_sound := button in [_play_button, _shred_confirm_button, _resume_button] or button.get_parent() == _picker_icons
+	if not own_sound:
 		button.pressed.connect(_play_click)
 
 
 func _play_click() -> void:
 	Sfx.play(SoundBank.CLICK)
+
+
+func _on_button_hovered(button: BaseButton) -> void:
+	if not button.disabled:
+		Sfx.play(SoundBank.FOCUS)
+
+
+func _input(event: InputEvent) -> void:
+	for action: String in NAVIGATION_ACTIONS:
+		if event.is_action_pressed(action, true):
+			_navigation_frame = Engine.get_process_frames()
+			return
+
+
+# Seul le focus deplace par le joueur sonne, pas celui que le jeu donne en ouvrant un ecran
+func _on_focus_changed(_control: Control) -> void:
+	if Engine.get_process_frames() == _navigation_frame:
+		Sfx.play(SoundBank.FOCUS)
 
 
 # Les deux curseurs (haut-parleur du menu, pause cafe) reglent le meme volume, sauvegarde a part
@@ -196,6 +223,7 @@ func _close_photo_picker() -> void:
 
 
 func _choose_icon(id: String) -> void:
+	Sfx.play(SoundBank.PHOTO_SNAP)
 	if _profile.select(id):
 		_badge_photo.icon_id = id
 		_save()
@@ -420,7 +448,9 @@ func _on_level_pause_requested() -> void:
 	_resume_button.call_deferred("grab_focus")
 
 
+# Fin de la pause : la tasse est reposee
 func _resume() -> void:
+	Sfx.play(SoundBank.COFFEE_DONE)
 	_level.process_mode = Node.PROCESS_MODE_INHERIT
 	_set_screen(Screen.LEVEL)
 

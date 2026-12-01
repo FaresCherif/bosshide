@@ -28,6 +28,9 @@ const CLOCK_IN := "clock_in"
 const CLICK := "click"
 const SHREDDER := "shredder"
 const COFFEE := "coffee"
+const COFFEE_DONE := "coffee_done"
+const FOCUS := "focus"
+const PHOTO_SNAP := "photo_snap"
 const KEYPAD_PREFIX := "keypad_"
 # Touches du digicode qui ont leur tonalite (la touche ok joue le bon ou le mauvais code)
 const KEYPAD_KEYS := ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "back"]
@@ -35,7 +38,7 @@ const KEYPAD_KEYS := ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "back"]
 const IDS := [
 	STEP, SEARCH_DRAWER, TYPE_KEYS, BUSTED, HEARTBEAT, KEY_GRAB, DOOR_UNLOCK, LIGHTS_ON,
 	CODE_WRONG, CODE_RIGHT, POSTIT_PEEL, QUIZ_BUBBLE, QUIZ_RIGHT, QUIZ_WRONG, RUSH_STEP,
-	SUCCESS, PAPER_UNROLL, STAMP, CLOCK_IN, CLICK, SHREDDER, COFFEE,
+	SUCCESS, PAPER_UNROLL, STAMP, CLOCK_IN, CLICK, SHREDDER, COFFEE, COFFEE_DONE, FOCUS, PHOTO_SNAP,
 	"keypad_0", "keypad_1", "keypad_2", "keypad_3", "keypad_4", "keypad_5", "keypad_6",
 	"keypad_7", "keypad_8", "keypad_9", "keypad_back",
 ]
