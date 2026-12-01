@@ -877,9 +877,11 @@ func test_shred_it_lance_le_moteur_de_la_broyeuse() -> void:
 
 func test_les_autres_boutons_font_un_clic() -> void:
 	var game := _add_game()
+	_open_selector(game)
 	Sfx.played.clear()
-	_button(game, "MenuPrincipal/Boutons/Choisir").pressed.emit()
-	assert_eq(Sfx.played, [SoundBank.CLICK] as Array[String], "Pick a mission doit cliquer")
+	_button(game, "Selecteur/Retour").pressed.emit()
+	assert_eq(Sfx.played, [SoundBank.CLICK] as Array[String], "Back to lobby doit cliquer")
+	_open_selector(game)
 	Sfx.played.clear()
 	_level_button(game, 1).pressed.emit()
 	assert_has(Sfx.played, SoundBank.CLICK, "Un post-it de niveau doit cliquer")
@@ -1003,3 +1005,19 @@ func test_changer_de_photo_fait_le_declic_d_un_appareil_photo() -> void:
 	Sfx.played.clear()
 	_icon_button(game, "mug").pressed.emit()
 	assert_eq(Sfx.played, [SoundBank.PHOTO_SNAP] as Array[String], "Changer de photo doit faire clic-clac, sans clic en plus")
+
+
+func test_choisir_un_menu_depuis_l_ecran_de_menu_fait_la_pointeuse() -> void:
+	for path in ["Boutons/Choisir", "Boutons/Broyeuse", "Badge/BoutonPhoto"]:
+		var game := _add_game()
+		Sfx.played.clear()
+		_button(game, "MenuPrincipal/" + path).pressed.emit()
+		assert_eq(Sfx.played, [SoundBank.CLOCK_IN] as Array[String], path + " doit faire le bruit de la pointeuse")
+
+
+func test_resign_fait_aussi_la_pointeuse() -> void:
+	# Appuyer sur Resign quitterait les tests : on verifie seulement son branchement
+	var game := _add_game()
+	var resign := _button(game, "MenuPrincipal/Boutons/Quitter")
+	assert_true(resign.pressed.is_connected(game._play_clock_in), "Resign doit faire le bruit de la pointeuse")
+	assert_false(resign.pressed.is_connected(game._play_click), "Resign ne doit pas cliquer en plus")

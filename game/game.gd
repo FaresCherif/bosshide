@@ -134,21 +134,27 @@ func _unhandled_input(event: InputEvent) -> void:
 				_show_selector()
 
 
-# Chaque bouton fait un petit bruit au survol et un clic quand on l'appuie ; Clock in, Shred it,
-# Back to work et les photos du badge ont leur propre son a la place du clic
+# Chaque bouton fait un petit bruit au survol et un clic quand on l'appuie ; les boutons de l'ecran
+# de menu passent la carte dans la pointeuse, Shred it, Back to work et les photos du badge ont
+# leur propre son a la place du clic
 func _add_click(node: Node) -> void:
 	if not (node is BaseButton) or not is_ancestor_of(node) or node.has_meta(&"sfx"):
 		return
 	var button := node as BaseButton
 	button.set_meta(&"sfx", true)
 	button.mouse_entered.connect(_on_button_hovered.bind(button))
-	var own_sound := button in [_play_button, _shred_confirm_button, _resume_button] or button.get_parent() == _picker_icons
-	if not own_sound:
+	if button in _menu_buttons():
+		button.pressed.connect(_play_clock_in)
+	elif not (button in [_shred_confirm_button, _resume_button] or button.get_parent() == _picker_icons):
 		button.pressed.connect(_play_click)
 
 
 func _play_click() -> void:
 	Sfx.play(SoundBank.CLICK)
+
+
+func _play_clock_in() -> void:
+	Sfx.play(SoundBank.CLOCK_IN)
 
 
 func _on_button_hovered(button: BaseButton) -> void:
@@ -257,8 +263,13 @@ func _save() -> void:
 	SaveData.save(_sequence, _profile)
 
 
+# Les choix de l'ecran de menu : objets du mur et photo du badge
+func _menu_buttons() -> Array[BaseButton]:
+	return [_play_button, _select_button, _shred_button, _quit_button, _photo_button]
+
+
 func _set_menu_enabled(enabled: bool) -> void:
-	for button in [_play_button, _select_button, _shred_button, _quit_button, _photo_button]:
+	for button in _menu_buttons():
 		button.disabled = not enabled
 	_menu_volume.editable = enabled
 
@@ -380,7 +391,6 @@ func _on_jouer_pressed() -> void:
 	if _clocking_in:
 		return
 	_clocking_in = true
-	Sfx.play(SoundBank.CLOCK_IN)
 	_set_menu_enabled(false)
 	_badge_led.color = LED_GREEN
 	_access_granted.visible = true
