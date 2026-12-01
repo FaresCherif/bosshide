@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+const STEP_PITCH_JITTER := 0.08
+
 var _work := PlayerWork.new()
 var _look := PlayerLook.new()
 var _icon_id := ""
@@ -10,6 +12,7 @@ var _icon_id := ""
 func _ready() -> void:
 	if _icon_id == "":
 		set_look(EmployeeProfile.DEFAULT_ICON)
+	_visual.frame_changed.connect(_on_visual_frame_changed)
 	_refresh_display()
 
 
@@ -63,6 +66,12 @@ func set_look(icon_id: String) -> void:
 # Appele par le niveau quand il fige le joueur : pas de marche sur place
 func stand_still() -> void:
 	_refresh_display()
+
+
+# Les pas sur la moquette, un peu differents a chaque fois
+func _on_visual_frame_changed() -> void:
+	if PlayerLook.is_step_frame(_visual.animation, _visual.frame):
+		Sfx.play(SoundBank.STEP, STEP_PITCH_JITTER)
 
 
 func _refresh_display(direction: float = 0.0) -> void:

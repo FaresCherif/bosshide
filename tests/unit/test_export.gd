@@ -4,7 +4,7 @@ extends GutTest
 # avec un canevas fixe, les tests et GUT exclus du jeu exporte.
 
 const PRESETS_PATH := "res://export_presets.cfg"
-const EXCLUDED := ["tests/*", "addons/gut/*", ".gutconfig.json"]
+const EXCLUDED := ["tests/*", "addons/gut/*", ".gutconfig.json", "tools/*"]
 
 var _config: ConfigFile
 
@@ -77,3 +77,7 @@ func test_godot_ignore_le_dossier_des_builds() -> void:
 	for preset_name in ["Windows Desktop", "Web"]:
 		var filter: String = _config.get_value(_section(preset_name), "exclude_filter", "")
 		assert_string_contains(filter, "builds/*", "%s ne doit pas exporter les anciens builds" % preset_name)
+
+
+func test_godot_ignore_le_generateur_de_sons() -> void:
+	assert_true(FileAccess.file_exists("res://tools/.gdignore"), "tools/ (generateur de sons en Python) doit etre cache a Godot")

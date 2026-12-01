@@ -31,6 +31,8 @@ func open() -> void:
 		return
 	$Visuel.open = true
 	_shape.set_deferred("disabled", true)
+	# La piece noire s'eclaire
+	Sfx.play(SoundBank.LIGHTS_ON)
 	var fade := create_tween()
 	fade.tween_property(_cover, "modulate:a", 0.0, COVER_FADE)
 	fade.tween_callback(_cover.hide)

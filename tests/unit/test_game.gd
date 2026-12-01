@@ -6,10 +6,14 @@ const GAME_SCENE_PATH := "res://Game.tscn"
 # Chaque partie demarre sans sauvegarde (le hook GUT la detourne vers un fichier de test)
 func before_each() -> void:
 	SaveData.erase()
+	SoundSettings.erase()
 
 
 func after_all() -> void:
 	SaveData.erase()
+	SoundSettings.erase()
+	AudioServer.set_bus_volume_db(0, 0.0)
+	AudioServer.set_bus_mute(0, false)
 
 
 # Clock in demarre le niveau tout de suite : le delai du badge a son propre test
@@ -837,3 +841,100 @@ func test_resign_n_existe_pas_sur_le_web() -> void:
 func test_resign_reste_visible_hors_du_web() -> void:
 	var game := _add_game()
 	assert_true(_button(game, "MenuPrincipal/Boutons/Quitter").visible, "Hors du web, Resign doit etre affiche")
+
+
+func _menu_volume(game: Node) -> HSlider:
+	return game.get_node("Interface/MenuPrincipal/HautParleur/Volume")
+
+
+func _pause_volume(game: Node) -> HSlider:
+	return game.get_node("Interface/Pause/Son/Volume")
+
+
+func test_clock_in_fait_le_bruit_de_la_pointeuse() -> void:
+	var game := _add_game()
+	Sfx.played.clear()
+	_button(game, "MenuPrincipal/Boutons/Jouer").pressed.emit()
+	assert_has(Sfx.played, SoundBank.CLOCK_IN, "La carte doit passer dans la pointeuse")
+	assert_does_not_have(Sfx.played, SoundBank.CLICK, "Clock in n'a pas besoin du clic")
+
+
+func test_la_pause_fait_couler_le_cafe() -> void:
+	var game := _add_game_playing()
+	Sfx.played.clear()
+	_pause(game)
+	assert_has(Sfx.played, SoundBank.COFFEE)
+
+
+func test_shred_it_lance_le_moteur_de_la_broyeuse() -> void:
+	var game := _add_game()
+	_shred_button(game).pressed.emit()
+	Sfx.played.clear()
+	_shred_dialog(game).get_node("Broyer").pressed.emit()
+	assert_has(Sfx.played, SoundBank.SHREDDER)
+	assert_does_not_have(Sfx.played, SoundBank.CLICK, "Shred it n'a pas besoin du clic")
+
+
+func test_les_autres_boutons_font_un_clic() -> void:
+	var game := _add_game()
+	Sfx.played.clear()
+	_button(game, "MenuPrincipal/Boutons/Choisir").pressed.emit()
+	assert_eq(Sfx.played, [SoundBank.CLICK] as Array[String], "Pick a mission doit cliquer")
+	Sfx.played.clear()
+	_level_button(game, 1).pressed.emit()
+	assert_has(Sfx.played, SoundBank.CLICK, "Un post-it de niveau doit cliquer")
+	Sfx.played.clear()
+	_level(game).get_node("Interface/MessageGameOver").find_children("*", "Button", true, false)[0].pressed.emit()
+	assert_has(Sfx.played, SoundBank.CLICK, "Les boutons du niveau doivent cliquer")
+
+
+func test_le_menu_a_un_haut_parleur_au_mur() -> void:
+	var game := _add_game()
+	assert_true(game.get_node("Interface/MenuPrincipal/HautParleur") is PaSpeaker, "Le volume se regle sur un haut-parleur du mur")
+	assert_eq(_menu_volume(game).value, SoundSettings.DEFAULT_VOLUME, "Le volume par defaut")
+	assert_eq(_pause_volume(game).value, SoundSettings.DEFAULT_VOLUME, "Le volume par defaut")
+
+
+func test_le_curseur_de_la_pause_est_sous_ses_boutons() -> void:
+	var game := _add_game()
+	var menu_button := _button(game, "Pause/Boutons/Menu")
+	var slider := _pause_volume(game)
+	assert_eq(menu_button.get_node(menu_button.focus_neighbor_bottom), slider, "Bas depuis Go home early doit aller au volume")
+	assert_eq(slider.get_node(slider.focus_neighbor_top), menu_button, "Haut depuis le volume doit revenir a Go home early")
+
+
+func test_le_curseur_du_menu_regle_le_volume_partout() -> void:
+	var game := _add_game()
+	Sfx.played.clear()
+	_menu_volume(game).value = 0.3
+	assert_almost_eq(_pause_volume(game).value, 0.3, 0.001, "Les deux curseurs doivent rester d'accord")
+	assert_almost_eq(AudioServer.get_bus_volume_db(0), linear_to_db(0.3), 0.01, "Le volume doit s'appliquer au bus")
+	assert_false(AudioServer.is_bus_mute(0))
+	assert_has(Sfx.played, SoundBank.CLICK, "Chaque reglage fait un clic pour entendre le niveau")
+
+
+func test_le_curseur_de_la_pause_coupe_le_son_a_zero() -> void:
+	var game := _add_game_playing()
+	_pause(game)
+	_pause_volume(game).value = 0.0
+	assert_eq(_menu_volume(game).value, 0.0, "Les deux curseurs doivent rester d'accord")
+	assert_true(AudioServer.is_bus_mute(0), "A zero le son doit etre coupe")
+	_pause_volume(game).value = 0.5
+	assert_false(AudioServer.is_bus_mute(0), "Le son doit revenir")
+
+
+func test_le_volume_est_relu_au_lancement() -> void:
+	var game := _add_game()
+	_menu_volume(game).value = 0.4
+	var next_game := _add_game()
+	assert_almost_eq(_menu_volume(next_game).value, 0.4, 0.001, "Le volume doit etre sauvegarde")
+	assert_almost_eq(_pause_volume(next_game).value, 0.4, 0.001, "Le volume doit etre sauvegarde")
+
+
+func test_broyer_son_dossier_garde_le_volume() -> void:
+	var game := _add_game()
+	_menu_volume(game).value = 0.25
+	_shred_button(game).pressed.emit()
+	_shred_dialog(game).get_node("Broyer").pressed.emit()
+	var next_game := _add_game()
+	assert_almost_eq(_menu_volume(next_game).value, 0.25, 0.001, "Broyer son dossier ne doit pas toucher au volume")

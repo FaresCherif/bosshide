@@ -190,8 +190,11 @@ func _has_code() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	var time_left_before := _score.time_left(time_limit)
 	_score.update(delta)
 	_refresh_chrono()
+	if _progress.can_move() and time_limit > 0.0 and LevelScore.warning_tick(time_left_before, _score.time_left(time_limit)):
+		Sfx.play(SoundBank.HEARTBEAT)
 	if _progress.can_move() and _score.is_time_up(time_limit):
 		_fail(HrWarning.Spotter.TIME_UP)
 	_update_quiz_reaction(delta)
@@ -243,14 +246,20 @@ func _press_work() -> void:
 		InteractionHint.Action.TYPE_CODE:
 			_set_keypad_open(true)
 		InteractionHint.Action.READ_CODE:
+			if not _door_code.is_code_shown():
+				Sfx.play(SoundBank.POSTIT_PEEL)
 			_door_code.read()
 			_refresh_post_it()
 		InteractionHint.Action.OPEN_DOOR:
+			Sfx.play(SoundBank.DOOR_UNLOCK)
 			_door_key.open_door()
 			_refresh_door_key()
 		_:
 			var desk := _desk_under_player()
+			var was_working: bool = _player.is_working()
 			_player.press_work(desk != null, desk != null and desk.searching)
+			if _player.is_working() and not was_working:
+				Sfx.play(SoundBank.work_sound(desk.searching))
 			_refresh_desks()
 
 
@@ -259,6 +268,7 @@ func _grab_key() -> void:
 	if not InteractionHint.can_grab_key(_interaction_state()):
 		return
 	_door_key.take_key()
+	Sfx.play(SoundBank.KEY_GRAB)
 	_announce_key_taken()
 	_refresh_door_key()
 	_refresh_key_prompt()
@@ -348,14 +358,20 @@ func _keypad_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var digit := _digit_of(event)
 		if digit >= 0:
-			_keypad_keys.flash(str(digit))
+			_press_keypad_key(str(digit))
 			_door_code.type_digit(digit)
 			_keypad_error.visible = false
 		elif event.keycode == KEY_BACKSPACE:
-			_keypad_keys.flash("back")
+			_press_keypad_key("back")
 			_door_code.erase()
 	_refresh_keypad()
 	get_viewport().set_input_as_handled()
+
+
+# La touche dessinee s'enfonce et sonne sa tonalite de telephone
+func _press_keypad_key(key: String) -> void:
+	_keypad_keys.flash(key)
+	Sfx.play(SoundBank.keypad_sound(key))
 
 
 # Chiffre d'une touche, ou -1 : rangee du haut par position (AZERTY compris) ou pave numerique
@@ -370,10 +386,12 @@ func _digit_of(event: InputEventKey) -> int:
 func _submit_code() -> void:
 	match _door_code.submit():
 		DoorCode.Result.WRONG:
+			Sfx.play(SoundBank.CODE_WRONG)
 			_score.add_wrong_code()
 			_attract_patrols(_code_door.position.x, 1.0)
 			_keypad_error.visible = true
 		DoorCode.Result.RIGHT:
+			Sfx.play(SoundBank.CODE_RIGHT)
 			_code_door.open()
 			_player.set_busy(false)
 
@@ -414,6 +432,7 @@ func _on_collegue_body_entered(body: Node2D) -> void:
 	if body != _player or not _progress.can_move() or not _quiz.start():
 		return
 	_player.set_busy(true)
+	Sfx.play(SoundBank.QUIZ_BUBBLE)
 	var question := _quiz.question()
 	_quiz_question.text = question["text"]
 	for i in QUIZ_CHOICES:
@@ -486,6 +505,7 @@ func _quiz_input(event: InputEvent) -> void:
 			_score.add_wrong_answer()
 			_attract_patrols(_colleague.position.x, ManagerPatrol.RUSH_FACTOR)
 		if result != ColleagueQuiz.Result.IGNORED:
+			Sfx.play(SoundBank.QUIZ_RIGHT if result == ColleagueQuiz.Result.RIGHT else SoundBank.QUIZ_WRONG)
 			_start_quiz_reaction(choice, result)
 	get_viewport().set_input_as_handled()
 
@@ -573,6 +593,7 @@ func _on_arrivee_body_entered(body: Node2D) -> void:
 	if _progress.can_continue():
 		_next_button.call_deferred("grab_focus")
 		UiFx.pop_in(_success_sign)
+		Sfx.play(SoundBank.SUCCESS)
 		_print_receipt()
 		succeeded.emit(_score.score())
 
@@ -582,6 +603,7 @@ func _on_arrivee_body_entered(body: Node2D) -> void:
 func _print_receipt() -> void:
 	var lines: Array[Control] = [_success_title, _success_details, _success_rank, _success_record, $Interface/MessageSucces/Pied]
 	_success_paper.unroll(lines)
+	Sfx.play(SoundBank.PAPER_UNROLL)
 	_success_stamp.modulate.a = 0.0
 	var tween := _success_stamp.create_tween()
 	tween.tween_interval(ToiletPaper.UNROLL_DURATION)
@@ -611,6 +633,7 @@ func _fail(cause: HrWarning.Spotter) -> void:
 	_fill_hr_warning()
 	_game_over_message.visible = _progress.is_game_over()
 	if _progress.is_game_over():
+		Sfx.play(SoundBank.BUSTED)
 		_game_over_replay_button.call_deferred("grab_focus")
 		UiFx.stamp(_game_over_stamp, STAMP_ANGLE)
 		UiFx.shake(_game_over_sheet)

@@ -41,6 +41,12 @@ func is_running_out(limit: float) -> bool:
 	return limit > 0.0 and time_left(limit) <= TIME_WARNING
 
 
+# Vrai quand le temps restant passe une nouvelle seconde entiere des dernieres secondes :
+# un battement de coeur par seconde, de 10 a 1 (a zero, c'est le game over qui sonne)
+static func warning_tick(previous_left: float, current_left: float) -> bool:
+	return current_left > 0.0 and current_left <= TIME_WARNING and ceilf(current_left) < ceilf(previous_left)
+
+
 # Avec une limite, le chrono compte a rebours
 func chrono_seconds(limit: float) -> float:
 	return time_left(limit) if limit > 0.0 else _elapsed

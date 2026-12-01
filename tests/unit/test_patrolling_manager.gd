@@ -157,3 +157,33 @@ func test_le_patrouilleur_voit_par_une_porte_ouverte() -> void:
 	var body := _add_body_at(manager.position.x - 75.0)
 	await wait_physics_frames(5)
 	assert_signal_emitted_with_parameters(manager, "body_spotted", [body])
+
+
+func _walk_to_step_frame(manager: Node2D) -> void:
+	var visual: AnimatedSprite2D = manager.get_node("Visuel")
+	visual.frame = 1
+	Sfx.played.clear()
+	visual.frame = 0
+
+
+func test_le_manager_attire_fait_des_pas_presses() -> void:
+	var manager := _add_manager()
+	manager.attract(manager.position.x - 500.0, ManagerPatrol.RUSH_FACTOR)
+	manager._physics_process(0.1)
+	_walk_to_step_frame(manager)
+	assert_has(Sfx.played, SoundBank.RUSH_STEP, "Le manager attire doit faire entendre ses pas")
+
+
+func test_le_manager_qui_patrouille_marche_sans_bruit() -> void:
+	var manager := _add_manager()
+	manager._physics_process(0.1)
+	_walk_to_step_frame(manager)
+	assert_does_not_have(Sfx.played, SoundBank.RUSH_STEP, "La patrouille normale doit rester silencieuse")
+
+
+func test_le_manager_qui_attend_au_digicode_ne_fait_pas_de_pas() -> void:
+	var manager := _add_manager()
+	manager.attract(manager.position.x, 1.0)
+	manager._physics_process(0.1)
+	_walk_to_step_frame(manager)
+	assert_does_not_have(Sfx.played, SoundBank.RUSH_STEP, "Arrete, le manager ne fait pas de pas")

@@ -150,3 +150,20 @@ func test_a_une_armoire_le_joueur_fouille() -> void:
 	player.press_work(true)
 	player.press_work(true)
 	assert_eq(sprite.animation, PlayerLook.WORK, "A son bureau, le joueur doit taper au clavier")
+
+
+func test_chaque_pas_fait_un_bruit_de_moquette() -> void:
+	var visual: AnimatedSprite2D = _add_player().get_node("Visuel")
+	visual.play(PlayerLook.WALK)
+	visual.frame = 1
+	Sfx.played.clear()
+	visual.frame = 4
+	assert_eq(Sfx.played, [SoundBank.STEP] as Array[String], "Le pied qui touche le sol doit faire un bruit de pas")
+
+
+func test_entre_deux_pas_pas_de_bruit() -> void:
+	var visual: AnimatedSprite2D = _add_player().get_node("Visuel")
+	visual.play(PlayerLook.WALK)
+	Sfx.played.clear()
+	visual.frame = 2
+	assert_eq(Sfx.played.size(), 0, "Entre deux pas, aucun bruit")

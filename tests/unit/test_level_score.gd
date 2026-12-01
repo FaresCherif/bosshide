@@ -110,3 +110,31 @@ func test_l_alerte_s_allume_dans_les_dernieres_secondes() -> void:
 	score.update(0.2)
 	assert_true(score.is_running_out(100.0), "Alerte dans les dernieres secondes")
 	assert_false(LevelScore.new().is_running_out(0.0), "Pas d'alerte sans limite")
+
+
+func test_le_coeur_bat_quand_on_passe_sous_les_dix_secondes() -> void:
+	assert_true(LevelScore.warning_tick(10.02, 9.99), "Le coeur doit battre en passant sous 10 s")
+
+
+func test_le_coeur_bat_a_chaque_nouvelle_seconde() -> void:
+	assert_true(LevelScore.warning_tick(5.01, 4.98), "Le coeur doit battre a chaque seconde")
+	assert_false(LevelScore.warning_tick(4.7, 4.6), "Pas de battement au milieu d'une seconde")
+
+
+func test_le_coeur_ne_bat_pas_avant_les_dernieres_secondes() -> void:
+	assert_false(LevelScore.warning_tick(15.01, 14.98), "Pas de battement avant les dix dernieres secondes")
+
+
+func test_le_coeur_ne_bat_plus_a_zero() -> void:
+	assert_false(LevelScore.warning_tick(0.02, 0.0), "A zero, c'est le game over qui sonne")
+
+
+func test_dix_battements_pendant_les_dix_dernieres_secondes() -> void:
+	var beats := 0
+	var left := 12.0
+	while left > 0.0:
+		var next := maxf(0.0, left - 1.0 / 60.0)
+		if LevelScore.warning_tick(left, next):
+			beats += 1
+		left = next
+	assert_eq(beats, 10, "Un battement par seconde des dix dernieres")

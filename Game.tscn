@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://game/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://ui/cork_board.gd" id="2_cork"]
@@ -9,6 +9,7 @@
 [ext_resource type="FontFile" path="res://assets/fonts/PermanentMarker-Regular.ttf" id="7_marker"]
 [ext_resource type="Script" path="res://ui/wall_device_button.gd" id="8_device"]
 [ext_resource type="Script" path="res://ui/glow_button.gd" id="9_glow"]
+[ext_resource type="Script" path="res://ui/pa_speaker.gd" id="10_speaker"]
 
 [sub_resource type="StyleBoxFlat" id="GrantedBorder"]
 content_margin_left = 14.0
@@ -314,6 +315,29 @@ text = "OUT OF ORDER DURING WORK HOURS"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="HautParleur" type="Control" parent="Interface/MenuPrincipal"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+grow_horizontal = 0
+offset_left = -214.0
+offset_top = 446.0
+offset_right = -46.0
+offset_bottom = 550.0
+script = ExtResource("10_speaker")
+
+[node name="Volume" type="HSlider" parent="Interface/MenuPrincipal/HautParleur"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 72.0
+offset_right = 154.0
+offset_bottom = 94.0
+mouse_default_cursor_shape = 2
+max_value = 1.0
+step = 0.05
+value = 0.8
+
 [node name="Badge" type="Control" parent="Interface/MenuPrincipal"]
 anchors_preset = 5
 anchor_left = 0.5
@@ -488,6 +512,7 @@ alignment = 1
 
 [node name="Jouer" type="Button" parent="Interface/MenuPrincipal/Boutons"]
 layout_mode = 2
+focus_neighbor_bottom = NodePath("../../HautParleur/Volume")
 custom_minimum_size = Vector2(150, 116)
 theme_type_variation = &"TimeClockButton"
 focus_neighbor_top = NodePath("../../Badge/BoutonPhoto")
@@ -497,6 +522,7 @@ device = "time_clock"
 
 [node name="Choisir" type="Button" parent="Interface/MenuPrincipal/Boutons"]
 layout_mode = 2
+focus_neighbor_bottom = NodePath("../../HautParleur/Volume")
 custom_minimum_size = Vector2(176, 116)
 theme_type_variation = &"ClipboardButton"
 focus_neighbor_top = NodePath("../../Badge/BoutonPhoto")
@@ -506,6 +532,7 @@ device = "clipboard"
 
 [node name="Broyeuse" type="Button" parent="Interface/MenuPrincipal/Boutons"]
 layout_mode = 2
+focus_neighbor_bottom = NodePath("../../HautParleur/Volume")
 custom_minimum_size = Vector2(150, 116)
 theme_type_variation = &"ShredderButton"
 focus_neighbor_top = NodePath("../../Badge/BoutonPhoto")
@@ -515,6 +542,7 @@ device = "shredder"
 
 [node name="Quitter" type="Button" parent="Interface/MenuPrincipal/Boutons"]
 layout_mode = 2
+focus_neighbor_bottom = NodePath("../../HautParleur/Volume")
 custom_minimum_size = Vector2(150, 116)
 theme_type_variation = &"AlarmButton"
 focus_neighbor_top = NodePath("../../Badge/BoutonPhoto")
@@ -800,7 +828,7 @@ anchor_bottom = 0.5
 offset_left = -250.0
 offset_top = -220.0
 offset_right = 250.0
-offset_bottom = 150.0
+offset_bottom = 196.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -862,4 +890,35 @@ text = "Change mission"
 
 [node name="Menu" type="Button" parent="Interface/Pause/Boutons"]
 layout_mode = 2
+focus_neighbor_bottom = NodePath("../../Son/Volume")
 text = "Go home early"
+
+[node name="Son" type="HBoxContainer" parent="Interface/Pause"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -170.0
+offset_top = 132.0
+offset_right = 170.0
+offset_bottom = 168.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 14
+
+[node name="Titre" type="Label" parent="Interface/Pause/Son"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Volume"
+vertical_alignment = 1
+
+[node name="Volume" type="HSlider" parent="Interface/Pause/Son"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+focus_neighbor_top = NodePath("../../Boutons/Menu")
+max_value = 1.0
+step = 0.05
+value = 0.8

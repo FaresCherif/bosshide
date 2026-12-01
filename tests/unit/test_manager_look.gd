@@ -46,3 +46,9 @@ func test_les_images_de_la_collegue_existent() -> void:
 func test_les_personnages_ont_l_echelle_du_joueur() -> void:
 	var texture: Texture2D = load(ManagerLook.watch_path(ManagerLook.BACK))
 	assert_almost_eq(texture.get_size(), Vector2(180, 220) * PlayerLook.TEXTURE_SCALE, Vector2.ONE * 1.0, "Les images doivent etre a l'echelle du joueur")
+
+
+func test_seul_le_manager_attire_fait_des_pas_presses() -> void:
+	assert_true(ManagerLook.is_rush_step(true, ManagerLook.WALK, PlayerLook.STEP_FRAMES[0]), "Attire et en marche : pas presses")
+	assert_false(ManagerLook.is_rush_step(false, ManagerLook.WALK, PlayerLook.STEP_FRAMES[0]), "En patrouille : silence")
+	assert_false(ManagerLook.is_rush_step(true, ManagerLook.IDLE, 0), "Arrete au digicode : silence")

@@ -3,6 +3,7 @@ extends Node2D
 signal body_spotted(body: Node2D)
 
 const VISION_LENGTH := 150.0
+const STEP_PITCH_JITTER := 0.1
 
 @export var left_limit := -300.0
 @export var right_limit := 300.0
@@ -21,6 +22,7 @@ var _patrol: ManagerPatrol
 func _ready() -> void:
 	_patrol = ManagerPatrol.new(left_limit, right_limit, speed)
 	_body_visual.sprite_frames = _walk_frames()
+	_body_visual.frame_changed.connect(_on_visual_frame_changed)
 	_refresh_display()
 
 
@@ -38,6 +40,11 @@ func attract(target_x: float, speed_factor := 1.0) -> void:
 
 func is_attracted() -> bool:
 	return _patrol.is_attracted()
+
+
+func _on_visual_frame_changed() -> void:
+	if ManagerLook.is_rush_step(_patrol.is_attracted(), _body_visual.animation, _body_visual.frame):
+		Sfx.play(SoundBank.RUSH_STEP, STEP_PITCH_JITTER)
 
 
 # Images du manager (ManagerLook) : immobile et marche de profil, cadence selon sa vitesse

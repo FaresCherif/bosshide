@@ -43,6 +43,12 @@ static func patrol_animation(speed: float) -> String:
 	return WALK if speed > 0.0 else IDLE
 
 
+# Le manager attire fait entendre ses pas presses, meme depuis la piece noire ;
+# en patrouille normale, il marche sans bruit
+static func is_rush_step(attracted: bool, animation_name: String, frame: int) -> bool:
+	return attracted and PlayerLook.is_step_frame(animation_name, frame)
+
+
 # Plus le manager va vite, plus ses pas sont rapides
 static func walk_speed_scale(speed: float) -> float:
 	return speed / ManagerPatrol.SPEED if speed > 0.0 else 1.0

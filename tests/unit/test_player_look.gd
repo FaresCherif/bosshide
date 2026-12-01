@@ -64,3 +64,17 @@ func test_la_fouille_a_toutes_ses_images() -> void:
 	var paths: Dictionary = PlayerLook.frame_paths("plant")
 	assert_eq(paths[PlayerLook.SEARCH].size(), PlayerLook.SEARCH_FRAMES, "La fouille doit avoir toutes ses images")
 	assert_eq(paths[PlayerLook.SEARCH][1], "res://assets/characters/player/plant/search_1.svg", "La fouille doit venir du dossier de la photo")
+
+
+func _step_frames(animation: String, count: int) -> Array:
+	return range(count).filter(func(frame: int) -> bool: return PlayerLook.is_step_frame(animation, frame))
+
+
+func test_la_marche_fait_deux_pas_par_cycle() -> void:
+	assert_eq(_step_frames(PlayerLook.WALK, PlayerLook.WALK_FRAMES).size(), 2, "Un pied puis l'autre touche la moquette")
+
+
+func test_seule_la_marche_fait_des_pas() -> void:
+	assert_eq(_step_frames(PlayerLook.IDLE, 1).size(), 0, "A l'arret, pas de bruit de pas")
+	assert_eq(_step_frames(PlayerLook.WORK, PlayerLook.WORK_FRAMES).size(), 0, "Au clavier, pas de bruit de pas")
+	assert_eq(_step_frames(PlayerLook.SEARCH, PlayerLook.SEARCH_FRAMES).size(), 0, "En fouillant, pas de bruit de pas")

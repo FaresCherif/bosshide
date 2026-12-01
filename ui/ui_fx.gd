@@ -34,6 +34,7 @@ static func stamp(control: Control, angle: float) -> Tween:
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_property(control, "rotation", angle, STAMP_DURATION)
 	tween.tween_property(control, "modulate:a", 1.0, STAMP_DURATION * 0.5)
+	tween.chain().tween_callback(Sfx.play.bind(SoundBank.STAMP))
 	return tween
 
 

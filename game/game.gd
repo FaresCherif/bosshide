@@ -34,6 +34,7 @@ var clock_in_delay := CLOCK_IN_DELAY
 var _clocking_in := false
 var _sequence := LevelSequence.new(LEVELS)
 var _profile := EmployeeProfile.new()
+var _sound := SoundSettings.new()
 var _level: Node = null
 var _screen := Screen.MENU
 
@@ -64,10 +65,21 @@ var _screen := Screen.MENU
 @onready var _resume_button: Button = $Interface/Pause/Boutons/Reprendre
 @onready var _pause_select_button: Button = $Interface/Pause/Boutons/Selection
 @onready var _pause_menu_button: Button = $Interface/Pause/Boutons/Menu
+@onready var _speaker: PaSpeaker = $Interface/MenuPrincipal/HautParleur
+@onready var _menu_volume: HSlider = $Interface/MenuPrincipal/HautParleur/Volume
+@onready var _pause_volume: HSlider = $Interface/Pause/Son/Volume
 
 
 func _ready() -> void:
 	SaveData.load_into(_sequence, _profile)
+	_sound.load_from()
+	for slider in [_menu_volume, _pause_volume]:
+		slider.value_changed.connect(_on_volume_changed)
+	_show_volume()
+	# Chaque bouton du jeu clique, y compris ceux crees ensuite (post-its, niveaux)
+	get_tree().node_added.connect(_add_click)
+	for button in find_children("*", "BaseButton", true, false):
+		_add_click(button)
 	_badge_photo.icon_id = _profile.icon_id()
 	_play_button.pressed.connect(_on_jouer_pressed)
 	_select_button.pressed.connect(_on_choisir_pressed)
@@ -115,6 +127,35 @@ func _unhandled_input(event: InputEvent) -> void:
 				_load_current_level()
 			elif event.is_action_pressed("ui_cancel"):
 				_show_selector()
+
+
+# Clock in et Shred it ont leur propre son
+func _add_click(node: Node) -> void:
+	if not (node is BaseButton) or not is_ancestor_of(node) or node in [_play_button, _shred_confirm_button]:
+		return
+	var button := node as BaseButton
+	if not button.pressed.is_connected(_play_click):
+		button.pressed.connect(_play_click)
+
+
+func _play_click() -> void:
+	Sfx.play(SoundBank.CLICK)
+
+
+# Les deux curseurs (haut-parleur du menu, pause cafe) reglent le meme volume, sauvegarde a part
+func _on_volume_changed(value: float) -> void:
+	_sound.set_volume(value)
+	_show_volume()
+	_sound.save()
+	Sfx.play(SoundBank.CLICK)
+
+
+func _show_volume() -> void:
+	for slider in [_menu_volume, _pause_volume]:
+		slider.set_value_no_signal(_sound.volume())
+	_speaker.level = _sound.volume()
+	AudioServer.set_bus_volume_db(0, _sound.volume_db())
+	AudioServer.set_bus_mute(0, _sound.is_muted())
 
 
 # Choix d'icone : post-it avec la photo dessinee et son nom
@@ -176,6 +217,7 @@ func _close_shred_dialog() -> void:
 
 # Efface la sauvegarde et toute la progression, photo comprise
 func _shred_file() -> void:
+	Sfx.play(SoundBank.SHREDDER)
 	SaveData.erase()
 	_sequence.reset_progress()
 	_profile.reset()
@@ -190,6 +232,7 @@ func _save() -> void:
 func _set_menu_enabled(enabled: bool) -> void:
 	for button in [_play_button, _select_button, _shred_button, _quit_button, _photo_button]:
 		button.disabled = not enabled
+	_menu_volume.editable = enabled
 
 
 # Post-it de niveau : bouton ligne, punaise au coin, tampon LOCKED si verrouille
@@ -309,6 +352,7 @@ func _on_jouer_pressed() -> void:
 	if _clocking_in:
 		return
 	_clocking_in = true
+	Sfx.play(SoundBank.CLOCK_IN)
 	_set_menu_enabled(false)
 	_badge_led.color = LED_GREEN
 	_access_granted.visible = true
@@ -370,6 +414,7 @@ func _on_level_menu_requested() -> void:
 # Le niveau reste charge mais fige : joueur, managers et chrono s'arretent
 func _on_level_pause_requested() -> void:
 	_level.process_mode = Node.PROCESS_MODE_DISABLED
+	Sfx.play(SoundBank.COFFEE)
 	_set_screen(Screen.PAUSE)
 	UiFx.pop_in(_pause_title)
 	_resume_button.call_deferred("grab_focus")
