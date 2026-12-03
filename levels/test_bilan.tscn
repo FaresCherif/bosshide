@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://levels/test_bilan.gd" id="1_bilan"]
+[ext_resource type="PackedScene" path="res://Game.tscn" id="2_game"]
+
+[node name="TestBilan" type="Node"]
+script = ExtResource("1_bilan")
+
+[node name="Jeu" parent="." instance=ExtResource("2_game")]

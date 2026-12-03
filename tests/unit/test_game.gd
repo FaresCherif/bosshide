@@ -92,9 +92,9 @@ func test_apres_le_dernier_niveau_l_ecran_de_fin_affiche_le_total() -> void:
 	var game := _add_game_playing()
 	_finish_all_levels(game, 300)
 
-	var end_screen: Label = game.get_node("Interface/FinDuJeu")
+	var end_screen: Control = game.get_node("Interface/FinDuJeu")
 	assert_true(end_screen.visible, "L'ecran de fin doit s'afficher")
-	assert_string_contains(end_screen.text, str(300 * Game.LEVELS.size()), "Le total doit s'afficher")
+	assert_string_contains(end_screen.get_node("Diplome/Total").text, str(300 * Game.LEVELS.size()), "Le total doit s'afficher")
 	assert_null(_level(game), "Aucun niveau ne doit rester charge")
 
 
@@ -225,7 +225,7 @@ func test_echap_sur_l_ecran_de_fin_ouvre_le_selecteur() -> void:
 func test_l_ecran_de_fin_mentionne_echap() -> void:
 	var game := _add_game_playing()
 	_finish_all_levels(game, 300)
-	assert_string_contains(game.get_node("Interface/FinDuJeu").text, "Esc")
+	assert_string_contains(game.get_node("Interface/FinDuJeu/Aide").text, "Esc")
 
 
 func test_le_selecteur_affiche_le_meilleur_score_des_niveaux_reussis() -> void:
@@ -435,9 +435,9 @@ func test_la_pause_est_une_pause_cafe() -> void:
 func test_l_ecran_final_est_un_bilan_annuel() -> void:
 	var game := _add_game_playing()
 	_finish_all_levels(game, 300)
-	var text: String = game.get_node("Interface/FinDuJeu").text
-	assert_string_contains(text, "Annual review: %d points." % (300 * Game.LEVELS.size()))
-	assert_string_contains(text, "Your reward: more work.")
+	var diploma: Control = game.get_node("Interface/FinDuJeu/Diplome")
+	assert_string_contains(diploma.get_node("Total").text, "Annual review: %d points." % (300 * Game.LEVELS.size()))
+	assert_string_contains(diploma.get_node("Recompense").text, "Your reward: more work.")
 
 
 func test_le_fond_moquette_cache_le_vide_hors_des_niveaux() -> void:
@@ -1021,3 +1021,99 @@ func test_resign_fait_aussi_la_pointeuse() -> void:
 	var resign := _button(game, "MenuPrincipal/Boutons/Quitter")
 	assert_true(resign.pressed.is_connected(game._play_clock_in), "Resign doit faire le bruit de la pointeuse")
 	assert_false(resign.pressed.is_connected(game._play_click), "Resign ne doit pas cliquer en plus")
+
+
+
+# Ecran de fin : diplome encadre « Employee of the Year »
+func _end_screen(game: Node) -> Control:
+	return game.get_node("Interface/FinDuJeu")
+
+
+func test_l_ecran_de_fin_est_un_diplome() -> void:
+	var game := _add_game_playing()
+	_finish_all_levels(game, 300)
+	var diploma: Control = _end_screen(game).get_node("Diplome")
+	assert_true(diploma is AnnualDiploma, "Le diplome doit etre dessine par AnnualDiploma")
+	assert_eq(diploma.get_node("Titre").text, LevelResult.ANNUAL_TITLE)
+	assert_eq(diploma.get_node("Signature").text, "- The Boss")
+	assert_eq(diploma.get_node("Sceau").text, LevelResult.ANNUAL_SEAL)
+
+
+func test_le_diplome_porte_la_photo_du_badge() -> void:
+	var game := _add_game()
+	game._choose_icon("mug")
+	_button(game, "MenuPrincipal/Boutons/Jouer").pressed.emit()
+	_finish_all_levels(game, 300)
+	var photo: IdPhoto = _end_screen(game).get_node("Diplome/Photo")
+	assert_eq(photo.icon_id, "mug", "La photo du badge doit etre sur le diplome")
+	assert_true(photo.clip_contents, "La silhouette ne doit pas deborder de la photo")
+
+
+func test_le_diplome_a_deux_boutons_et_play_again_a_le_focus() -> void:
+	var game := _add_game_playing()
+	_finish_all_levels(game, 300)
+	await wait_frames(2)
+	var replay := _button(game, "FinDuJeu/Boutons/Rejouer")
+	assert_eq(replay.text, "Play again")
+	assert_eq(_button(game, "FinDuJeu/Boutons/Selection").text, "Mission list")
+	assert_eq(game.get_viewport().gui_get_focus_owner(), replay, "Play again doit avoir le focus")
+
+
+func test_play_again_revient_au_premier_niveau() -> void:
+	var game := _add_game_playing()
+	_finish_all_levels(game, 300)
+	_button(game, "FinDuJeu/Boutons/Rejouer").pressed.emit()
+	assert_false(_end_screen(game).visible, "L'ecran de fin doit se cacher")
+	assert_eq(_level(game).scene_file_path, Game.LEVELS[0], "Le jeu doit reprendre au niveau 1")
+
+
+func test_mission_list_ouvre_le_selecteur() -> void:
+	var game := _add_game_playing()
+	_finish_all_levels(game, 300)
+	_button(game, "FinDuJeu/Boutons/Selection").pressed.emit()
+	assert_false(_end_screen(game).visible, "L'ecran de fin doit se cacher")
+	assert_true(_screen(game, "Selecteur").visible, "Le selecteur doit s'ouvrir")
+
+
+func test_le_premier_bilan_est_un_record() -> void:
+	var game := _add_game_playing()
+	_finish_all_levels(game, 300)
+	var total := 300 * Game.LEVELS.size()
+	assert_eq(_end_screen(game).get_node("Diplome/Record").text, "New record! Best: %d" % total)
+
+
+func test_un_bilan_plus_faible_garde_le_record_sans_new_record() -> void:
+	var game := _add_game_playing()
+	_finish_all_levels(game, 300)
+	game._unhandled_input(_pressed("restart"))
+	_finish_all_levels(game, 100)
+	var best := 300 * Game.LEVELS.size()
+	assert_string_contains(_end_screen(game).get_node("Diplome/Total").text, str(100 * Game.LEVELS.size()))
+	assert_eq(_end_screen(game).get_node("Diplome/Record").text, "Best: %d" % best, "Le record doit rester sans New record")
+
+
+func test_le_meilleur_total_est_sauvegarde() -> void:
+	var game := _add_game_playing()
+	_finish_all_levels(game, 300)
+	var sequence := LevelSequence.new(Game.LEVELS)
+	SaveData.load_into(sequence, EmployeeProfile.new())
+	assert_eq(sequence.best_total(), 300 * Game.LEVELS.size(), "Le meilleur total doit etre dans la sauvegarde")
+
+
+func test_le_diplome_tient_dans_l_ecran() -> void:
+	var game := _add_game_in_viewport()
+	game.clock_in_delay = 0.0
+	_button(game, "MenuPrincipal/Boutons/Jouer").pressed.emit()
+	_finish_all_levels(game, 300)
+	await wait_seconds(1.5)
+	_assert_inside_screen(_end_screen(game))
+
+
+func test_shred_it_efface_le_meilleur_total() -> void:
+	var game := _add_game_playing()
+	_finish_all_levels(game, 300)
+	_button(game, "FinDuJeu/Boutons/Selection").pressed.emit()
+	_show_main_menu(game)
+	_shred_button(game).pressed.emit()
+	_shred_dialog(game).get_node("Broyer").pressed.emit()
+	assert_eq(game._sequence.best_total(), 0, "Le broyeur doit effacer le meilleur total")

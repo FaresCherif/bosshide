@@ -1,0 +1,192 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://ui/annual_review.gd" id="1_review"]
+[ext_resource type="Script" path="res://ui/annual_diploma.gd" id="2_diploma"]
+[ext_resource type="Script" path="res://ui/id_photo.gd" id="3_photo"]
+[ext_resource type="FontFile" path="res://assets/fonts/PermanentMarker-Regular.ttf" id="4_marker"]
+
+[node name="AnnualReview" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_review")
+
+[node name="Mur" type="ColorRect" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+grow_horizontal = 2
+offset_bottom = 560.0
+mouse_filter = 2
+color = Color(0.78, 0.76, 0.68, 1)
+
+[node name="Plinthe" type="ColorRect" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+grow_horizontal = 2
+offset_top = 560.0
+offset_bottom = 572.0
+mouse_filter = 2
+color = Color(0.5, 0.45, 0.38, 1)
+
+[node name="Diplome" type="Control" parent="."]
+layout_mode = 0
+offset_left = 236.0
+offset_top = 56.0
+offset_right = 816.0
+offset_bottom = 556.0
+rotation = -0.015
+mouse_filter = 2
+script = ExtResource("2_diploma")
+
+[node name="Titre" type="Label" parent="Diplome"]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 46.0
+offset_right = 530.0
+offset_bottom = 110.0
+theme_type_variation = &"TitleLabel"
+theme_override_colors/font_color = Color(0.86, 0.64, 0.2, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 44
+text = "Employee of the Year"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SousTitre" type="Label" parent="Diplome"]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 108.0
+offset_right = 530.0
+offset_bottom = 142.0
+theme_override_colors/font_color = Color(0.42, 0.3, 0.16, 1)
+theme_override_fonts/font = ExtResource("4_marker")
+theme_override_font_sizes/font_size = 20
+text = "Certificate of Achievement"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Photo" type="Control" parent="Diplome"]
+layout_mode = 0
+offset_left = 62.0
+offset_top = 158.0
+offset_right = 172.0
+offset_bottom = 288.0
+clip_contents = true
+mouse_filter = 2
+script = ExtResource("3_photo")
+
+[node name="Mention" type="Label" parent="Diplome"]
+layout_mode = 0
+offset_left = 192.0
+offset_top = 152.0
+offset_right = 530.0
+offset_bottom = 236.0
+theme_override_colors/font_color = Color(0.42, 0.3, 0.16, 1)
+theme_override_font_sizes/font_size = 22
+text = "This certifies that the employee pictured here was present (somewhere) all year."
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Total" type="Label" parent="Diplome"]
+layout_mode = 0
+offset_left = 192.0
+offset_top = 238.0
+offset_right = 530.0
+offset_bottom = 274.0
+theme_override_font_sizes/font_size = 26
+text = "Annual review: 0 points."
+vertical_alignment = 1
+
+[node name="Record" type="Label" parent="Diplome"]
+layout_mode = 0
+offset_left = 192.0
+offset_top = 272.0
+offset_right = 530.0
+offset_bottom = 302.0
+theme_override_font_sizes/font_size = 22
+text = "Best: 0"
+vertical_alignment = 1
+
+[node name="Recompense" type="Label" parent="Diplome"]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 318.0
+offset_right = 530.0
+offset_bottom = 358.0
+theme_override_font_sizes/font_size = 30
+text = "Your reward: more work."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Signature" type="Label" parent="Diplome"]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 388.0
+offset_right = 540.0
+offset_bottom = 428.0
+theme_override_colors/font_color = Color(0.15, 0.2, 0.45, 1)
+theme_override_fonts/font = ExtResource("4_marker")
+theme_override_font_sizes/font_size = 26
+text = "- The Boss"
+horizontal_alignment = 1
+vertical_alignment = 2
+
+[node name="Fonction" type="Label" parent="Diplome"]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 432.0
+offset_right = 540.0
+offset_bottom = 458.0
+theme_override_colors/font_color = Color(0.42, 0.3, 0.16, 1)
+theme_override_font_sizes/font_size = 18
+text = "Management"
+horizontal_alignment = 1
+
+[node name="Sceau" type="Label" parent="Diplome"]
+layout_mode = 0
+offset_left = 70.0
+offset_top = 388.0
+offset_right = 270.0
+offset_bottom = 444.0
+theme_type_variation = &"StampLabel"
+theme_override_font_sizes/font_size = 30
+text = "CERTIFIED"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Boutons" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 864.0
+offset_top = 230.0
+offset_right = 1084.0
+offset_bottom = 400.0
+theme_override_constants/separation = 20
+
+[node name="Rejouer" type="Button" parent="Boutons"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+text = "Play again"
+
+[node name="Selection" type="Button" parent="Boutons"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+text = "Mission list"
+
+[node name="Aide" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -48.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"HudLabel"
+theme_override_font_sizes/font_size = 22
+text = "R: play again - Esc: mission list"
+horizontal_alignment = 1
+vertical_alignment = 1

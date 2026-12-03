@@ -77,3 +77,21 @@ static func rank(score: int) -> String:
 
 static func rank_line(score: int) -> String:
 	return "Rank: %s" % rank(score)
+
+
+# Bilan annuel, a la fin des 10 niveaux : un diplome encadre signe par le patron
+const ANNUAL_TITLE := "Employee of the Year"
+const ANNUAL_SUBTITLE := "Certificate of Achievement"
+const ANNUAL_MENTION := "This certifies that the employee pictured here was present (somewhere) all year."
+const ANNUAL_REWARD := "Your reward: more work."
+const ANNUAL_SEAL := "CERTIFIED"
+
+
+static func annual_total_line(total: int) -> String:
+	return "Annual review: %d points." % total
+
+
+static func best_total_line(best: int, is_new: bool) -> String:
+	if is_new:
+		return "New record! Best: %d" % best
+	return "Best: %d" % best

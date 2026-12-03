@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://game/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://ui/cork_board.gd" id="2_cork"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://ui/wall_device_button.gd" id="8_device"]
 [ext_resource type="Script" path="res://ui/glow_button.gd" id="9_glow"]
 [ext_resource type="Script" path="res://ui/pa_speaker.gd" id="10_speaker"]
+[ext_resource type="PackedScene" path="res://ui/annual_review.tscn" id="11_review"]
 
 [sub_resource type="StyleBoxFlat" id="GrantedBorder"]
 content_margin_left = 14.0
@@ -99,18 +100,8 @@ theme_override_font_sizes/font_size = 28
 text = "Level 1/1"
 horizontal_alignment = 1
 
-[node name="FinDuJeu" type="Label" parent="Interface"]
+[node name="FinDuJeu" parent="Interface" instance=ExtResource("11_review")]
 visible = false
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_type_variation = &"HudLabel"
-theme_override_font_sizes/font_size = 40
-text = "Annual review"
-horizontal_alignment = 1
-vertical_alignment = 1
 
 [node name="MenuPrincipal" type="Control" parent="Interface"]
 anchors_preset = 15

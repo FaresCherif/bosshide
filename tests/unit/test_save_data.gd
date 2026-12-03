@@ -45,6 +45,27 @@ func test_aller_retour_complet() -> void:
 	assert_eq(loaded[1].icon_id(), "mug", "L'icone doit etre relue")
 
 
+func test_le_meilleur_total_est_sauve() -> void:
+	var sequence := LevelSequence.new(PATHS)
+	for score in [500, 600, 700]:
+		sequence.record_score(score)
+		sequence.advance()
+	sequence.record_total()
+	SaveData.save(sequence, EmployeeProfile.new(), FILE)
+	assert_eq(_loaded()[0].best_total(), 1800, "Le meilleur total doit etre relu")
+
+
+func test_sans_meilleur_total_dans_le_fichier_il_vaut_zero() -> void:
+	_write_raw("[progress]
+unlocked=2
+")
+	assert_eq(_loaded()[0].best_total(), 0, "Un ancien fichier sans meilleur total donne 0")
+	_write_raw("[progress]
+best_total=\"beaucoup\"
+")
+	assert_eq(_loaded()[0].best_total(), 0, "Un meilleur total faux doit etre ignore")
+
+
 func test_les_scores_de_la_partie_ne_sont_pas_sauves() -> void:
 	var sequence := LevelSequence.new(PATHS)
 	sequence.record_score(500)

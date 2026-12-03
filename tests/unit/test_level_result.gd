@@ -68,3 +68,18 @@ func test_le_tirage_reste_dans_la_liste_et_varie() -> void:
 
 func test_le_tampon_dit_qu_il_n_y_a_pas_de_preuve() -> void:
 	assert_eq(LevelResult.APPROVAL_STAMP, "NO EVIDENCE")
+
+
+func test_la_ligne_du_total_annuel() -> void:
+	assert_eq(LevelResult.annual_total_line(7840), "Annual review: 7840 points.")
+
+
+func test_la_ligne_du_meilleur_total() -> void:
+	assert_eq(LevelResult.best_total_line(8120, false), "Best: 8120")
+	assert_eq(LevelResult.best_total_line(8120, true), "New record! Best: 8120")
+
+
+func test_les_textes_du_diplome() -> void:
+	assert_eq(LevelResult.ANNUAL_TITLE, "Employee of the Year")
+	assert_eq(LevelResult.ANNUAL_REWARD, "Your reward: more work.")
+	assert_eq(LevelResult.ANNUAL_SEAL, "CERTIFIED")

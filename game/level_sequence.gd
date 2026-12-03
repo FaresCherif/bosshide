@@ -7,6 +7,8 @@ var _scores := {}
 # Deblocages et meilleurs scores : SaveData les sauvegarde
 var _unlocked := 1
 var _best_scores := {}
+# Meilleur total affiche sur le bilan annuel, a la fin des 10 niveaux
+var _best_total := 0
 
 
 func _init(paths: Array) -> void:
@@ -77,6 +79,20 @@ func total_score() -> int:
 	return total
 
 
+# A la fin de la partie : garde le total s'il bat le record. Renvoie vrai si c'est un nouveau
+# record (un premier total non nul, ou un total plus fort que le record).
+func record_total() -> bool:
+	var total := total_score()
+	if total <= _best_total:
+		return false
+	_best_total = total
+	return true
+
+
+func best_total() -> int:
+	return _best_total
+
+
 func advance() -> void:
 	_index = mini(_index + 1, _paths.size())
 
@@ -89,8 +105,9 @@ func restart_all() -> void:
 
 # Remet les deblocages et meilleurs scores lus dans la sauvegarde, en ignorant les valeurs
 # fausses. Un niveau qui a un meilleur score a ete reussi, donc le suivant est debloque.
-func restore(unlocked: int, best_scores: Dictionary) -> void:
+func restore(unlocked: int, best_scores: Dictionary, best_total: Variant = 0) -> void:
 	_best_scores.clear()
+	_best_total = best_total if best_total is int and best_total >= 0 else 0
 	_unlocked = clampi(unlocked, 1, _paths.size())
 	for number: Variant in best_scores:
 		var score: Variant = best_scores[number]
@@ -112,3 +129,4 @@ func reset_progress() -> void:
 	restart_all()
 	_unlocked = 1
 	_best_scores.clear()
+	_best_total = 0

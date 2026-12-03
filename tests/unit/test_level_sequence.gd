@@ -217,3 +217,70 @@ func test_remettre_a_zero_la_progression() -> void:
 	assert_false(sequence.has_best_score(1), "Les meilleurs scores doivent etre effaces")
 	assert_eq(sequence.total_score(), 0, "Les scores de la partie doivent etre effaces")
 	assert_eq(sequence.level_number(), 1, "Le niveau courant doit revenir au premier")
+
+
+func _finish_with(sequence: LevelSequence, scores: Array) -> void:
+	sequence.restart_all()
+	for score: int in scores:
+		sequence.record_score(score)
+		sequence.advance()
+
+
+func test_le_premier_total_est_un_record() -> void:
+	var sequence := LevelSequence.new(PATHS)
+	_finish_with(sequence, [500, 600, 700])
+	assert_true(sequence.record_total(), "Le premier total doit etre un record")
+	assert_eq(sequence.best_total(), 1800, "Le record doit valoir le total")
+
+
+func test_battre_le_meilleur_total_est_un_record() -> void:
+	var sequence := LevelSequence.new(PATHS)
+	_finish_with(sequence, [500, 600, 700])
+	sequence.record_total()
+	_finish_with(sequence, [900, 900, 900])
+	assert_true(sequence.record_total(), "Un total plus fort doit etre un record")
+	assert_eq(sequence.best_total(), 2700)
+
+
+func test_un_total_plus_faible_ou_egal_garde_le_record() -> void:
+	var sequence := LevelSequence.new(PATHS)
+	_finish_with(sequence, [500, 600, 700])
+	sequence.record_total()
+	_finish_with(sequence, [100, 100, 100])
+	assert_false(sequence.record_total(), "Un total plus faible n'est pas un record")
+	_finish_with(sequence, [500, 600, 700])
+	assert_false(sequence.record_total(), "Egaler le record n'est pas un record")
+	assert_eq(sequence.best_total(), 1800, "Le record doit rester le meme")
+
+
+func test_un_total_nul_n_est_pas_un_record() -> void:
+	var sequence := LevelSequence.new(PATHS)
+	_finish_with(sequence, [0, 0, 0])
+	assert_false(sequence.record_total(), "Un total de 0 n'est pas un record")
+	assert_eq(sequence.best_total(), 0)
+
+
+func test_remettre_a_zero_efface_le_meilleur_total() -> void:
+	var sequence := LevelSequence.new(PATHS)
+	_finish_with(sequence, [500, 600, 700])
+	sequence.record_total()
+	sequence.reset_progress()
+	assert_eq(sequence.best_total(), 0, "Le broyeur doit effacer le meilleur total")
+
+
+func test_recommencer_garde_le_meilleur_total() -> void:
+	var sequence := LevelSequence.new(PATHS)
+	_finish_with(sequence, [500, 600, 700])
+	sequence.record_total()
+	sequence.restart_all()
+	assert_eq(sequence.best_total(), 1800, "Rejouer depuis le niveau 1 garde le record")
+
+
+func test_restaurer_le_meilleur_total() -> void:
+	var sequence := LevelSequence.new(PATHS)
+	sequence.restore(1, {}, 4200)
+	assert_eq(sequence.best_total(), 4200, "Le meilleur total doit etre restaure")
+	sequence.restore(1, {}, -5)
+	assert_eq(sequence.best_total(), 0, "Un total negatif doit etre ignore")
+	sequence.restore(1, {}, "abc")
+	assert_eq(sequence.best_total(), 0, "Un total qui n'est pas un entier doit etre ignore")

@@ -20,7 +20,6 @@ const LEVELS := [
 const LEVEL_NODE_NAME := "Niveau"
 # Angle de chaque post-it du selecteur : toujours le meme pour un niveau donne
 const TILTS := [-0.05, 0.035, -0.02, 0.045, -0.03, 0.025, -0.04, 0.015, -0.025, 0.04]
-const END_TEXT := "Annual review: %d points.\nYour reward: more work.\nR: play again - Esc: level select"
 
 # Badge du menu : le niveau demarre apres le bip de la pointeuse
 const CLOCK_IN_DELAY := 0.5
@@ -44,7 +43,7 @@ var _screen := Screen.MENU
 
 @onready var _background: ColorRect = $Interface/Fond
 @onready var _level_label: Label = $Interface/Niveau
-@onready var _end_screen: Label = $Interface/FinDuJeu
+@onready var _end_screen: AnnualReview = $Interface/FinDuJeu
 @onready var _menu: Control = $Interface/MenuPrincipal
 @onready var _play_button: Button = $Interface/MenuPrincipal/Boutons/Jouer
 @onready var _select_button: Button = $Interface/MenuPrincipal/Boutons/Choisir
@@ -98,6 +97,8 @@ func _ready() -> void:
 	_keep_button.pressed.connect(_close_photo_picker)
 	_shred_button.pressed.connect(_open_shred_dialog)
 	_shred_confirm_button.pressed.connect(_shred_file)
+	_end_screen.replay_requested.connect(_replay_all)
+	_end_screen.selector_requested.connect(_show_selector)
 	_shred_cancel_button.pressed.connect(_close_shred_dialog)
 	for icon in EmployeeProfile.ICONS:
 		_picker_icons.add_child(_new_icon_choice(icon["id"], icon["name"]))
@@ -128,8 +129,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_resume()
 		Screen.END:
 			if event.is_action_pressed("restart"):
-				_sequence.restart_all()
-				_load_current_level()
+				_replay_all()
 			elif event.is_action_pressed("ui_cancel"):
 				_show_selector()
 
@@ -359,8 +359,7 @@ func _level_button_text(number: int, unlocked: bool) -> String:
 func _load_current_level() -> void:
 	_unload_level()
 	if _sequence.is_finished():
-		_set_screen(Screen.END)
-		_end_screen.text = END_TEXT % _sequence.total_score()
+		_show_annual_review()
 		return
 	_set_screen(Screen.LEVEL)
 	var scene: PackedScene = load(_sequence.current_path())
@@ -375,6 +374,20 @@ func _load_current_level() -> void:
 	_level.configure(_sequence.level_number(), _sequence.is_last())
 	_level.set_employee_icon(_profile.icon_id())
 	_level_label.text = "Level %d/%d" % [_sequence.level_number(), _sequence.level_count()]
+
+
+# Fin des niveaux : le total de la partie est compare au record, sauvegarde, puis affiche sur le diplome
+func _show_annual_review() -> void:
+	var is_new := _sequence.record_total()
+	_save()
+	_set_screen(Screen.END)
+	_end_screen.show_review(_sequence.total_score(), _sequence.best_total(), is_new, _profile.icon_id())
+
+
+# Rejoue toute l'annee depuis le niveau 1 (R ou Play again sur le diplome)
+func _replay_all() -> void:
+	_sequence.restart_all()
+	_load_current_level()
 
 
 # Le niveau est retire tout de suite pour que le suivant puisse prendre son nom
