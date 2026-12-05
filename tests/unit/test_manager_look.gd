@@ -52,3 +52,13 @@ func test_seul_le_manager_attire_fait_des_pas_presses() -> void:
 	assert_true(ManagerLook.is_rush_step(true, ManagerLook.WALK, PlayerLook.STEP_FRAMES[0]), "Attire et en marche : pas presses")
 	assert_false(ManagerLook.is_rush_step(false, ManagerLook.WALK, PlayerLook.STEP_FRAMES[0]), "En patrouille : silence")
 	assert_false(ManagerLook.is_rush_step(true, ManagerLook.IDLE, 0), "Arrete au digicode : silence")
+
+
+# Poses de la collegue : celles des niveaux, plus ses expressions et gestes de la scene de fin
+func test_les_poses_de_la_collegue_existent() -> void:
+	assert_eq(ManagerLook.COLLEAGUE_POSES.get("idle"), ManagerLook.COLLEAGUE_IDLE, "La pose des niveaux reste la meme")
+	assert_eq(ManagerLook.COLLEAGUE_POSES.get("ask"), ManagerLook.COLLEAGUE_ASK, "La question des niveaux reste la meme")
+	for pose: String in ["happy", "dreamy", "sneaky", "embarrassed", "proud", "point"]:
+		assert_true(ManagerLook.COLLEAGUE_POSES.has(pose), "La collegue doit avoir la pose %s" % pose)
+	for path: String in ManagerLook.COLLEAGUE_POSES.values():
+		assert_true(ResourceLoader.exists(path), "Image manquante : %s" % path)

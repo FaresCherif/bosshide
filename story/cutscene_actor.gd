@@ -4,7 +4,8 @@ extends Node2D
 # Personnage d'une scene animee (affichage seulement) : les memes images que dans les niveaux
 # (PlayerLook, ManagerLook), une pose a la fois, et une marche d'un x a un autre.
 # Un employe (PLAYER) prend l'apparence d'une photo de badge (look) : le joueur, ou un collegue.
-# Tete marque le haut du crane, ou la scene accroche les bulles.
+# Tete marque le haut du crane, ou la scene accroche les bulles. Le joueur a aussi ses reactions
+# (PlayerLook.REACTIONS) et la collegue ses expressions (ManagerLook.COLLEAGUE_POSES).
 
 enum Kind { PLAYER, BOSS, MANAGER, COLLEAGUE }
 
@@ -50,6 +51,10 @@ func pose() -> String:
 	return _pose
 
 
+func has_pose(pose_name: String) -> bool:
+	return _visual.sprite_frames.has_animation(pose_name)
+
+
 func facing_left() -> bool:
 	return _visual.flip_h
 
@@ -92,6 +97,7 @@ func _build() -> void:
 	match kind:
 		Kind.PLAYER:
 			paths = PlayerLook.frame_paths(_icon_id)
+			paths.merge(PlayerLook.reaction_paths(_icon_id))
 			fps = PlayerLook.FPS
 		Kind.BOSS:
 			for frame: String in ManagerLook.FRONT_FRAMES + [ManagerLook.SMILE, ManagerLook.BACK]:
@@ -100,7 +106,8 @@ func _build() -> void:
 			paths = ManagerLook.patrol_paths()
 			fps = {ManagerLook.WALK: ManagerLook.WALK_FPS}
 		Kind.COLLEAGUE:
-			paths = {IDLE: [ManagerLook.COLLEAGUE_IDLE], "ask": [ManagerLook.COLLEAGUE_ASK]}
+			for pose_name: String in ManagerLook.COLLEAGUE_POSES:
+				paths[pose_name] = [ManagerLook.COLLEAGUE_POSES[pose_name]]
 	for animation: String in paths:
 		frames.add_animation(animation)
 		frames.set_animation_speed(animation, fps.get(animation, 1.0))

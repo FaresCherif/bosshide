@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3 uid="uid://kmfmivvslxlh"]
 
 [ext_resource type="Script" path="res://story/cutscene.gd" id="1_cutscene"]
 [ext_resource type="PackedScene" path="res://level/office_backdrop.tscn" id="2_backdrop"]
 [ext_resource type="PackedScene" path="res://story/cutscene_actor.tscn" id="3_actor"]
 [ext_resource type="PackedScene" path="res://level/toilet_door.tscn" id="4_toilet"]
 [ext_resource type="Script" path="res://ui/speech_bubble.gd" id="5_bubble"]
+[ext_resource type="PackedScene" path="res://level/tutorial_sign.tscn" id="6_sign"]
 
 [node name="Fin" type="Node2D"]
 script = ExtResource("1_cutscene")
@@ -28,6 +29,11 @@ offset_bottom = 72.0
 mouse_filter = 2
 color = Color(0.52, 0.52, 0.54, 1)
 
+[node name="Reservations" parent="." instance=ExtResource("6_sign")]
+position = Vector2(90, 0)
+text = "QUIET ROOM
+BOOKINGS ONLY"
+
 [node name="Acteurs" type="Node2D" parent="."]
 
 [node name="Porte" type="Node2D" parent="Acteurs"]
@@ -39,22 +45,12 @@ occupied = true
 [node name="Tete" type="Marker2D" parent="Acteurs/Porte"]
 position = Vector2(-8, -122)
 
-[node name="Boss" parent="Acteurs" instance=ExtResource("3_actor")]
+[node name="Collegue" parent="Acteurs" instance=ExtResource("3_actor")]
 position = Vector2(110, 0)
-kind = 1
-start_pose = "front_left"
-
-[node name="Manager" parent="Acteurs" instance=ExtResource("3_actor")]
-position = Vector2(-460, 0)
-kind = 2
-start_pose = "idle"
+kind = 3
 
 [node name="Joueur" parent="Acteurs" instance=ExtResource("3_actor")]
-visible = false
-position = Vector2(200, 0)
-kind = 0
-start_pose = "idle"
-
+position = Vector2(-460, 0)
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(0, -144)

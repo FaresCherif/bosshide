@@ -78,3 +78,14 @@ func test_seule_la_marche_fait_des_pas() -> void:
 	assert_eq(_step_frames(PlayerLook.IDLE, 1).size(), 0, "A l'arret, pas de bruit de pas")
 	assert_eq(_step_frames(PlayerLook.WORK, PlayerLook.WORK_FRAMES).size(), 0, "Au clavier, pas de bruit de pas")
 	assert_eq(_step_frames(PlayerLook.SEARCH, PlayerLook.SEARCH_FRAMES).size(), 0, "En fouillant, pas de bruit de pas")
+
+
+# Reactions du joueur dans la scene de fin : une image par reaction, dans le dossier de chaque photo
+func test_chaque_photo_du_badge_a_ses_reactions() -> void:
+	assert_eq(PlayerLook.REACTIONS, ["suspicious", "shocked", "embarrassed", "happy", "panicked", "camera"])
+	for icon in EmployeeProfile.ICONS:
+		var paths: Dictionary = PlayerLook.reaction_paths(icon["id"])
+		assert_eq(paths.size(), PlayerLook.REACTIONS.size(), "Une image par reaction : %s" % icon["id"])
+		for reaction: String in PlayerLook.REACTIONS:
+			assert_eq(paths.get(reaction), [PlayerLook.folder(icon["id"]) + "react_%s.svg" % reaction])
+			assert_true(ResourceLoader.exists(paths.get(reaction, [""])[0]), "Image manquante : %s/%s" % [icon["id"], reaction])

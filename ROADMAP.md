@@ -60,7 +60,7 @@ Progression indicative, à ajuster en jouant :
 
 - [x] P1 – Niveaux 1 à 10 jouables du début à la fin (managers réglables par niveau, affiches de tutoriel, limite de temps aux niveaux 9–10)
 - [ ] P2 – Courbe de difficulté validée par des tests manuels
-- [x] P2 – Scènes de scénario : une petite animation dans le décor du jeu pour l'introduction (lundi 9 h, le patron interdit les pauses toilettes, l'employé se lève) et pour la fin (vendredi 16 h 59, le patron devant les toilettes occupées, sans preuve), jouées à chaque fois ; Entrée passe à l'étape suivante, Échap passe la scène
+- [x] P2 – Scènes de scénario : une petite animation dans le décor du jeu pour l'introduction (lundi 9 h, discours « grande famille » du patron toxique, l'employé s'enferme aux toilettes pour ne rien faire) et pour la fin (vendredi 9 h, les toilettes sont déjà prises : inspirés par le joueur, les collègues ont mis en place des réservations), jouées à chaque fois ; Entrée passe à l'étape suivante, Échap passe la scène
 
 ### M4 – Habillage
 

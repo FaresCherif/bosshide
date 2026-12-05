@@ -13,6 +13,8 @@ const WALK_FRAMES := 8
 const WORK_FRAMES := 4
 const SEARCH_FRAMES := 4
 const FPS := {IDLE: 1.0, WALK: 14.0, WORK: 10.0, SEARCH: 5.0}
+# Reactions du joueur dans les scenes animees (react_<nom>.svg) : de profil, sauf camera (de face)
+const REACTIONS := ["suspicious", "shocked", "embarrassed", "happy", "panicked", "camera"]
 # Images de la marche ou un pied touche le sol : un bruit de pas chacune
 const STEP_FRAMES := [0, 4]
 # Les images sont exportees a l'echelle 0.84 du cadre 180x220 de la Fabrique et affichees a 0.56 :
@@ -39,6 +41,15 @@ static func folder(icon_id: String) -> String:
 static func frame_paths(icon_id: String) -> Dictionary:
 	var dir := folder(icon_id)
 	return {IDLE: [dir + "idle.svg"], WALK: _numbered(dir + "walk", WALK_FRAMES), WORK: _numbered(dir + "work", WORK_FRAMES), SEARCH: _numbered(dir + "search", SEARCH_FRAMES)}
+
+
+# Une image par reaction, dans le dossier de la photo
+static func reaction_paths(icon_id: String) -> Dictionary:
+	var dir := folder(icon_id)
+	var paths := {}
+	for reaction: String in REACTIONS:
+		paths[reaction] = [dir + "react_%s.svg" % reaction]
+	return paths
 
 
 static func _numbered(prefix: String, count: int) -> Array[String]:

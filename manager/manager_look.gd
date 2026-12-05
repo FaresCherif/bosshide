@@ -10,6 +10,19 @@ const BOSS_ROOT := "res://assets/characters/boss/"
 const PATROL_ROOT := "res://assets/characters/manager/"
 const COLLEAGUE_IDLE := "res://assets/characters/colleague/idle.svg"
 const COLLEAGUE_ASK := "res://assets/characters/colleague/ask.svg"
+const COLLEAGUE_ROOT := "res://assets/characters/colleague/"
+# Poses de la collegue : celles des niveaux (idle, ask), puis ses expressions et gestes de la scene de fin
+# (proud : la main sur la hanche ; point : le doigt pointe vers le joueur)
+const COLLEAGUE_POSES := {
+	"idle": COLLEAGUE_IDLE,
+	"ask": COLLEAGUE_ASK,
+	"happy": COLLEAGUE_ROOT + "happy.svg",
+	"dreamy": COLLEAGUE_ROOT + "dreamy.svg",
+	"sneaky": COLLEAGUE_ROOT + "sneaky.svg",
+	"embarrassed": COLLEAGUE_ROOT + "embarrassed.svg",
+	"proud": COLLEAGUE_ROOT + "proud.svg",
+	"point": COLLEAGUE_ROOT + "point.svg",
+}
 # Une image de face par tiers (ManagerWatch.current_sector : -1 gauche, 0 centre, 1 droite)
 const FRONT_FRAMES := ["front_left", "front_center", "front_right"]
 const BACK := "back"

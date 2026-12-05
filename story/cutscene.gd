@@ -117,13 +117,17 @@ func _start_beat(index: int) -> void:
 	_index = index
 	var beat: Dictionary = _beats[index]
 	_remaining = CutsceneBeats.duration(beat)
+	# Ceux qui ecoutent reagissent pendant l'etape
+	var faces: Dictionary = beat.get("faces", {})
+	for actor: String in faces:
+		_set_face(actor, faces[actor])
 	match beat["action"]:
 		"caption":
 			_caption.text = beat["text"]
 			_caption.visible = true
 		"say", "think":
 			if beat.has("frame"):
-				(actor_node(beat["actor"]) as CutsceneActor).set_pose(beat["frame"])
+				_set_face(beat["actor"], beat["frame"])
 			_show_bubble(beat)
 		"look", "pose":
 			(actor_node(beat["actor"]) as CutsceneActor).set_pose(beat["frame"], beat.get("facing_left", false))
@@ -174,6 +178,12 @@ func _finish_beat() -> void:
 				_camera.position.x = beat["camera_x"]
 		"camera":
 			_camera.position.x = beat["to_x"]
+
+
+# Change l'image d'un acteur sans changer le sens de son regard
+func _set_face(actor: String, frame: String) -> void:
+	var node := actor_node(actor) as CutsceneActor
+	node.set_pose(frame, node.facing_left())
 
 
 func _pan_camera(x: float, duration: float) -> void:

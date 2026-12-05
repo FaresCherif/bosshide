@@ -4,7 +4,8 @@ extends RefCounted
 # Etapes des scenes animees (intro avant le niveau 1, fin avant le bilan annuel), en donnees.
 # Chaque etape est un dictionnaire avec une action ; Cutscene la joue avec les acteurs de sa scene.
 #   caption : legende en haut de l'ecran (text)
-#   say / think : bulle de dialogue / nuage de pensee au-dessus d'un acteur (actor, text, frame facultatif)
+#   say / think : bulle de dialogue / nuage de pensee au-dessus d'un acteur (actor, text, frame facultatif :
+#     l'image de celui qui parle)
 #   look / pose : change l'image d'un acteur (actor, frame, facing_left facultatif)
 #   walk : un acteur marche de from_x a to_x (camera_x facultatif : la camera suit), duree selon WALK_SPEEDS
 #   camera : panoramique jusqu'a to_x
@@ -12,12 +13,15 @@ extends RefCounted
 #   show / hide : fait apparaitre (x facultatif) ou disparaitre un acteur
 #   title : carton titre (text, subtitle facultatif), garde jusqu'a la fin de la scene
 #   wait : un temps
+# Toute etape peut avoir faces (facultatif) : {acteur: image}, le visage de ceux qui ecoutent pendant l'etape.
 
 const INTRO := "intro"
 const ENDING := "ending"
 
 # Nom des noeuds sous Acteurs dans les scenes
-const ACTOR_NODES := {"player": "Joueur", "boss": "Boss", "manager": "Manager", "door": "Porte"}
+const ACTOR_NODES := {
+	"player": "Joueur", "boss": "Boss", "manager": "Manager", "colleague": "Collegue", "door": "Porte",
+}
 # Vitesse de marche dans les scenes (px/s)
 const WALK_SPEEDS := {"player": 260.0, "manager": 160.0}
 
@@ -64,18 +68,36 @@ const INTRO_BEATS := [
 	{"action": "title", "text": "BossHide", "subtitle": "Do nothing. Don't get caught.", "duration": 2.6},
 ]
 
-# Vendredi soir : le joueur est aux toilettes depuis lundi, le patron ne peut rien prouver
+# Dernier jour, des le matin : les toilettes sont deja prises. A force de voir le joueur ressortir
+# detendu chaque soir, les collegues ont mis en place un systeme de reservation.
 const ENDING_BEATS := [
-	{"action": "caption", "text": "Friday, 4:59 p.m.", "duration": 2.2},
-	{"action": "walk", "actor": "manager", "from_x": -460.0, "to_x": 20.0},
-	{"action": "say", "actor": "manager", "text": "Boss, someone's been in there since Monday.", "duration": 3.2},
-	{"action": "say", "actor": "boss", "frame": "front_right", "text": "I know it's you.", "duration": 2.4},
-	{"action": "say", "actor": "door", "text": "...Nope.", "duration": 1.8},
-	{"action": "say", "actor": "boss", "frame": "front_center", "text": "No proof. There's never any proof.", "duration": 3.0},
-	{"action": "door", "occupied": false, "duration": 0.8},
-	{"action": "show", "actor": "player", "x": 200.0, "duration": 0.4},
-	{"action": "walk", "actor": "player", "from_x": 200.0, "to_x": -460.0},
-	{"action": "say", "actor": "boss", "frame": "front_left", "text": "...", "duration": 2.0},
+	{"action": "caption", "text": "Friday, 9:00 a.m.", "duration": 2.0},
+	{"action": "walk", "actor": "player", "from_x": -460.0, "to_x": -20.0},
+	{"action": "say", "actor": "player", "text": "Hello?", "duration": 1.2},
+	{"action": "say", "actor": "door", "text": "Occupied. Do you have a reservation?", "duration": 2.4,
+		"faces": {"player": "suspicious"}},
+	{"action": "say", "actor": "player", "frame": "shocked", "text": "A what?", "duration": 1.2,
+		"faces": {"colleague": "happy"}},
+	{"action": "say", "actor": "colleague", "frame": "point", "text": "It's all thanks to you.", "duration": 1.8,
+		"faces": {"player": "embarrassed"}},
+	{"action": "say", "actor": "colleague", "frame": "dreamy", "text": "Every day, you walked in at nine... and walked out at five. Glowing.", "duration": 3.4,
+		"faces": {"player": "happy"}},
+	{"action": "say", "actor": "colleague", "frame": "sneaky", "text": "So we held a meeting.", "duration": 1.8},
+	{"action": "say", "actor": "door", "text": "Best meeting this company ever had.", "duration": 2.2,
+		"faces": {"player": "suspicious", "colleague": "dreamy"}},
+	{"action": "say", "actor": "colleague", "frame": "proud", "text": "The only one that didn't end with planning another meeting.", "duration": 3.0},
+	{"action": "say", "actor": "colleague", "frame": "idle", "text": "Now it's fifteen-minute slots. Bring your own paper.", "duration": 3.0,
+		"faces": {"player": "shocked"}},
+	{"action": "say", "actor": "player", "frame": "embarrassed", "text": "When's the next free one?", "duration": 1.8,
+		"faces": {"colleague": "happy"}},
+	{"action": "say", "actor": "door", "text": "March. Tuesday, 10:15.", "duration": 2.2,
+		"faces": {"player": "panicked", "colleague": "sneaky"}},
+	{"action": "say", "actor": "colleague", "frame": "embarrassed", "text": "The Boss booked every Monday.", "duration": 2.2,
+		"faces": {"player": "shocked"}},
+	# Le joueur se tourne vers la camera, la collegue savoure son mug
+	{"action": "think", "actor": "player", "frame": "camera", "text": "What have I done.", "duration": 2.0,
+		"faces": {"colleague": "dreamy"}},
+	{"action": "walk", "actor": "player", "from_x": -20.0, "to_x": -460.0},
 	{"action": "caption", "text": "Your annual review is ready.", "duration": 2.4},
 ]
 
@@ -121,6 +143,12 @@ static func is_valid(beat: Dictionary) -> bool:
 		return false
 	if action in TEXT_ACTIONS and str(beat["text"]).strip_edges() == "":
 		return false
+	if beat.has("faces"):
+		if not beat["faces"] is Dictionary:
+			return false
+		for actor: Variant in beat["faces"]:
+			if not ACTOR_NODES.has(actor):
+				return false
 	return duration(beat) > 0.0
 
 

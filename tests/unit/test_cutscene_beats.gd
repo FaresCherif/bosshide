@@ -40,18 +40,53 @@ func test_l_intro_finit_par_le_titre_du_jeu() -> void:
 	assert_eq(last["text"], "BossHide")
 
 
-func test_la_fin_libere_la_porte_avant_la_derniere_legende() -> void:
+# Le dernier jour, des le matin, les toilettes sont deja prises : personne n'en sort
+func test_la_fin_garde_les_toilettes_occupees_jusqu_a_la_derniere_legende() -> void:
 	var beats := CutsceneBeats.beats(CutsceneBeats.ENDING)
-	var door := -1
-	for i in beats.size():
-		if beats[i]["action"] == "door" and beats[i]["occupied"] == false:
-			door = i
-	assert_gt(door, -1, "La porte doit se liberer")
+	assert_eq(beats.front()["action"], "caption", "La fin commence par une legende")
+	assert_string_contains(beats.front()["text"], "Friday", "C'est le dernier jour")
+	assert_string_contains(beats.front()["text"], "a.m.", "Le joueur arrive le matin, pour y passer la journee")
+	assert_false(beats.any(func(beat: Dictionary) -> bool: return beat["action"] == "door"), "Le voyant reste OCCUPIED")
 	assert_eq(beats.back()["action"], "caption", "La fin se termine sur une legende")
-	assert_lt(door, beats.size() - 1, "La porte se libere avant la derniere legende")
+
+
+# Le joueur arrive, discute avec les deux collegues, puis repart en se demandant ce qu'il a fait
+func test_le_joueur_se_demande_ce_qu_il_a_fait_avant_de_repartir() -> void:
+	var beats := CutsceneBeats.beats(CutsceneBeats.ENDING)
+	var last_walk := -1
+	for i in beats.size():
+		if beats[i]["action"] == "walk" and beats[i]["actor"] == "player":
+			last_walk = i
+	assert_gt(last_walk, 0, "Le joueur repart a pied")
+	var thought: Dictionary = beats[last_walk - 1]
+	assert_eq(thought["action"], "think", "Il pense avant de repartir")
+	assert_eq(thought["text"], "What have I done.")
 
 
 func test_l_etape_suivante() -> void:
 	assert_eq(CutsceneBeats.next_index(-1, 3), 0, "On commence a la premiere etape")
 	assert_eq(CutsceneBeats.next_index(1, 3), 2)
 	assert_eq(CutsceneBeats.next_index(2, 3), -1, "Apres la derniere, il n'y a plus rien")
+
+
+# faces : le visage de ceux qui ecoutent pendant l'etape
+func test_les_visages_de_ceux_qui_ecoutent_sont_valides() -> void:
+	var beat := {"action": "say", "actor": "door", "text": "March.", "duration": 1.0, "faces": {"player": "shocked", "colleague": "sneaky"}}
+	assert_true(CutsceneBeats.is_valid(beat), "Des visages pour des acteurs connus")
+	beat["faces"] = {"stagiaire": "shocked"}
+	assert_false(CutsceneBeats.is_valid(beat), "Un acteur inconnu dans faces")
+	beat["faces"] = "shocked"
+	assert_false(CutsceneBeats.is_valid(beat), "faces doit etre un dictionnaire")
+
+
+# Dans la fin, le joueur et la collegue changent souvent d'expression
+func test_dans_la_fin_les_visages_changent_souvent() -> void:
+	var changes := {"player": 0, "colleague": 0}
+	for beat: Dictionary in CutsceneBeats.beats(CutsceneBeats.ENDING):
+		if beat.has("frame") and changes.has(beat["actor"]):
+			changes[beat["actor"]] += 1
+		for actor: String in beat.get("faces", {}):
+			if changes.has(actor):
+				changes[actor] += 1
+	assert_gte(changes["player"], 4, "Le joueur doit changer de visage")
+	assert_gte(changes["colleague"], 4, "La collegue doit changer de visage")

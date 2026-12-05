@@ -109,15 +109,44 @@ func test_la_photo_du_badge_habille_le_joueur_et_son_bureau() -> void:
 	assert_eq(cutscene.get_node("Bureau/Photo").icon_id, "mug", "La photo du bureau suit le badge")
 
 
-func test_la_porte_de_la_fin_se_libere() -> void:
+# Le dernier jour, les toilettes sont deja prises : le joueur arrive, la porte reste OCCUPIED
+func test_dans_la_fin_les_toilettes_sont_deja_prises() -> void:
 	var cutscene := _add("res://story/ending.tscn")
 	var door: ToiletDoorVisual = cutscene.get_node("Acteurs/Porte/Visuel")
-	assert_true(door.occupied, "Au debut de la fin, le joueur est aux toilettes")
-	assert_false(cutscene.actor_node("player").visible, "Le joueur est cache dans les toilettes")
+	var player := cutscene.actor_node("player")
+	assert_true(door.occupied, "Les toilettes sont deja occupees quand le joueur arrive")
+	assert_true(player.visible, "Le joueur arrive de l'open space")
 	while not cutscene.is_done():
 		cutscene.next_beat()
-	assert_false(door.occupied, "La porte doit se liberer")
-	assert_true(cutscene.actor_node("player").visible, "Le joueur sort des toilettes")
+	assert_true(door.occupied, "Le voyant reste OCCUPIED")
+	assert_true(player.visible, "Le joueur n'est pas entre")
+	assert_lt(player.position.x, cutscene.actor_node("colleague").position.x, "Le joueur est reparti vers la gauche")
+
+
+# Deux collegues parlent : celui enferme repond a travers la porte, la collegue au mug explique
+func test_dans_la_fin_deux_collegues_parlent() -> void:
+	var cutscene := _add("res://story/ending.tscn")
+	var colleague := cutscene.actor_node("colleague") as CutsceneActor
+	assert_eq(colleague.kind, CutsceneActor.Kind.COLLEAGUE, "La collegue au mug attend devant la porte")
+	var speakers := {}
+	for beat: Dictionary in CutsceneBeats.beats(CutsceneBeats.ENDING):
+		if beat["action"] == "say":
+			speakers[beat["actor"]] = true
+	assert_true(speakers.has("door"), "Le collegue enferme repond a travers la porte")
+	assert_true(speakers.has("colleague"), "La collegue explique le systeme de reservation")
+
+
+# La feuille du systeme de reservation est scotchee au mur, au-dessus de la porte
+func test_une_feuille_de_reservation_est_scotchee_pres_de_la_porte() -> void:
+	var cutscene := _add("res://story/ending.tscn")
+	var sign := cutscene.get_node_or_null("Reservations") as TutorialSign
+	assert_not_null(sign, "La fin doit avoir la feuille de reservation")
+	if sign:
+		assert_string_contains(sign.text, "BOOKINGS ONLY")
+		var door := cutscene.get_node("Acteurs/Porte") as Node2D
+		assert_almost_eq(sign.position.x, door.position.x, 150.0, "La feuille est pres de la porte")
+		var wall: ColorRect = cutscene.get_node("Mur")
+		assert_lt(sign.position.x + 120.0, wall.position.x, "La feuille n'est pas cachee par le mur de beton")
 
 
 func test_le_titre_de_l_intro_reste_affiche() -> void:
@@ -177,12 +206,21 @@ func test_seul_le_bureau_du_joueur_porte_la_plaque_you() -> void:
 		assert_eq(desk.plate_text, "", "Le bureau d'un collegue n'a pas de plaque YOU")
 
 
-# Dans la fin, le joueur ne traverse pas le mur : il repart vers la gauche
-func test_dans_la_fin_le_joueur_repart_vers_la_gauche() -> void:
+# Dans la fin, le joueur arrive jusqu'a la porte sans la passer, puis repart vers la gauche
+func test_dans_la_fin_le_joueur_arrive_puis_repart_vers_la_gauche() -> void:
 	var beats := CutsceneBeats.beats(CutsceneBeats.ENDING)
 	var walks := beats.filter(func(beat: Dictionary) -> bool: return beat["action"] == "walk" and beat["actor"] == "player")
-	assert_eq(walks.size(), 1)
-	assert_lt(float(walks[0]["to_x"]), float(walks[0]["from_x"]), "Le joueur sort des toilettes vers la gauche")
+	assert_eq(walks.size(), 2, "Une marche pour arriver, une pour repartir")
+	if walks.size() != 2:
+		return
+	assert_gt(float(walks[0]["to_x"]), float(walks[0]["from_x"]), "Le joueur arrive par la gauche")
+	assert_lt(float(walks[1]["to_x"]), float(walks[1]["from_x"]), "Le joueur repart vers la gauche")
+	var cutscene := _add("res://story/ending.tscn")
+	var door_left: float = (cutscene.get_node("Acteurs/Porte/Visuel") as Control).get_global_rect().position.x
+	var colleague_x := cutscene.actor_node("colleague").position.x
+	for walk: Dictionary in walks:
+		assert_lt(maxf(walk["from_x"], walk["to_x"]), door_left, "Le joueur ne passe pas la porte")
+		assert_lt(maxf(walk["from_x"], walk["to_x"]), colleague_x, "Le joueur s'arrete avant la collegue")
 
 
 # A la fin de l'intro, le joueur est entre dans les toilettes : cache, porte OCCUPIED
@@ -227,3 +265,56 @@ func test_le_joueur_reflechit_avant_de_dire_synergy() -> void:
 	assert_eq(beats[synergy - 1]["action"], "think", "Le joueur pense juste avant de repondre")
 	assert_eq(beats[synergy - 1]["actor"], "player")
 	assert_eq(beats[synergy - 1]["text"], "...", "Il cherche quoi dire")
+
+
+func _beat_index(beats: Array, text: String) -> int:
+	for i in beats.size():
+		if beats[i].get("text") == text:
+			return i
+	return -1
+
+
+# Chaque visage nomme dans les etapes existe chez son acteur : une faute de frappe ne passe pas en silence
+func test_chaque_visage_des_etapes_existe() -> void:
+	for path: String in SCENES:
+		var cutscene := _add(path)
+		for beat: Dictionary in CutsceneBeats.beats(SCENES[path]):
+			var faces: Dictionary = beat.get("faces", {}).duplicate()
+			if beat.has("frame"):
+				faces[beat["actor"]] = beat["frame"]
+			for actor: String in faces:
+				var node := cutscene.actor_node(actor) as CutsceneActor
+				assert_true(node.has_pose(faces[actor]), "%s : %s n'a pas l'image %s" % [path, actor, faces[actor]])
+
+
+# Pendant que la porte annonce mars, ceux qui ecoutent reagissent, et le joueur garde son sens
+func test_ceux_qui_ecoutent_reagissent_a_mars() -> void:
+	var cutscene := _add("res://story/ending.tscn")
+	var beats := CutsceneBeats.beats(CutsceneBeats.ENDING)
+	var march := _beat_index(beats, "March. Tuesday, 10:15.")
+	assert_gt(march, 0)
+	while cutscene.current_index() < march - 1:
+		cutscene.next_beat()
+	var player: CutsceneActor = cutscene.actor_node("player")
+	player.set_pose(player.pose(), true)
+	cutscene.next_beat()
+	assert_eq(player.pose(), "panicked", "Le joueur panique")
+	assert_true(player.facing_left(), "Une reaction garde le sens du regard")
+	assert_eq((cutscene.actor_node("colleague") as CutsceneActor).pose(), "sneaky", "La collegue sourit en coin")
+
+
+# Sur What have I done., le joueur se tourne vers la camera
+func test_le_joueur_regarde_la_camera_quand_il_se_demande_ce_qu_il_a_fait() -> void:
+	var cutscene := _add("res://story/ending.tscn")
+	var done := _beat_index(CutsceneBeats.beats(CutsceneBeats.ENDING), "What have I done.")
+	while cutscene.current_index() < done:
+		cutscene.next_beat()
+	assert_eq((cutscene.actor_node("player") as CutsceneActor).pose(), "camera")
+
+
+func test_la_photo_du_badge_habille_les_reactions() -> void:
+	var cutscene := _add("res://story/ending.tscn")
+	cutscene.set_employee_icon("mug")
+	var player: CutsceneActor = cutscene.actor_node("player")
+	player.set_pose("shocked")
+	assert_eq(player.texture_path(), "res://assets/characters/player/mug/react_shocked.svg")
