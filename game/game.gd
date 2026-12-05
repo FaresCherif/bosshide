@@ -3,7 +3,7 @@ extends Node
 
 # Menu principal, selecteur de niveau, puis niveaux charges un par un avec leurs scores
 
-enum Screen { MENU, PHOTO, SHRED, SELECTOR, LEVEL, PAUSE, END }
+enum Screen { MENU, PHOTO, SHRED, SELECTOR, LEVEL, PAUSE, STORY, END }
 
 const LEVELS := [
 	"res://levels/level_01.tscn",
@@ -18,6 +18,10 @@ const LEVELS := [
 	"res://levels/level_10.tscn",
 ]
 const LEVEL_NODE_NAME := "Niveau"
+# Scenes animees : l'intro apres Clock in, avant le niveau 1, et la fin avant le bilan annuel
+const INTRO_SCENE := "res://story/intro.tscn"
+const ENDING_SCENE := "res://story/ending.tscn"
+const STORY_NODE_NAME := "Cinematique"
 # Angle de chaque post-it du selecteur : toujours le meme pour un niveau donne
 const TILTS := [-0.05, 0.035, -0.02, 0.045, -0.03, 0.025, -0.04, 0.015, -0.025, 0.04]
 
@@ -32,6 +36,8 @@ const NAVIGATION_ACTIONS := ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focu
 
 # Reglable pour que les tests n'attendent pas le bip
 var clock_in_delay := CLOCK_IN_DELAY
+# Faux pour aller droit au niveau 1 et au bilan, sans l'intro ni la fin (tests, scene de test du bilan)
+var story_enabled := true
 var _clocking_in := false
 var _sequence := LevelSequence.new(LEVELS)
 var _profile := EmployeeProfile.new()
@@ -39,6 +45,7 @@ var _sound := SoundSettings.new()
 # Image ou une touche de navigation a ete pressee : le focus qui change alors vient du joueur
 var _navigation_frame := -1
 var _level: Node = null
+var _story: Cutscene = null
 var _screen := Screen.MENU
 
 @onready var _background: ColorRect = $Interface/Fond
@@ -359,7 +366,10 @@ func _level_button_text(number: int, unlocked: bool) -> String:
 func _load_current_level() -> void:
 	_unload_level()
 	if _sequence.is_finished():
-		_show_annual_review()
+		if story_enabled:
+			_play_story(ENDING_SCENE, _show_annual_review)
+		else:
+			_show_annual_review()
 		return
 	_set_screen(Screen.LEVEL)
 	var scene: PackedScene = load(_sequence.current_path())
@@ -390,6 +400,33 @@ func _replay_all() -> void:
 	_load_current_level()
 
 
+# Joue une scene animee, puis then. Le signal est differe : la scene n'est pas retiree
+# pendant qu'elle traite une touche.
+func _play_story(path: String, then: Callable) -> void:
+	_unload_level()
+	_unload_story()
+	_set_screen(Screen.STORY)
+	var scene: PackedScene = load(path)
+	_story = scene.instantiate()
+	_story.name = STORY_NODE_NAME
+	_story.finished.connect(_on_story_finished.bind(then), CONNECT_DEFERRED)
+	add_child(_story)
+	_story.set_employee_icon(_profile.icon_id())
+
+
+func _on_story_finished(then: Callable) -> void:
+	_unload_story()
+	then.call()
+
+
+func _unload_story() -> void:
+	if _story == null:
+		return
+	remove_child(_story)
+	_story.queue_free()
+	_story = null
+
+
 # Le niveau est retire tout de suite pour que le suivant puisse prendre son nom
 func _unload_level() -> void:
 	if _level == null:
@@ -416,7 +453,16 @@ func _on_jouer_pressed() -> void:
 	tween.tween_callback(_start_first_level)
 
 
+# Clock in : l'intro, puis le niveau 1. Les autres chemins vers le niveau 1 (selecteur, R ou
+# Play again sur le diplome) n'ont pas d'intro.
 func _start_first_level() -> void:
+	if story_enabled:
+		_play_story(INTRO_SCENE, _start_level_one)
+	else:
+		_start_level_one()
+
+
+func _start_level_one() -> void:
 	_sequence.select(1)
 	_load_current_level()
 

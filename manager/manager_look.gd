@@ -13,6 +13,8 @@ const COLLEAGUE_ASK := "res://assets/characters/colleague/ask.svg"
 # Une image de face par tiers (ManagerWatch.current_sector : -1 gauche, 0 centre, 1 droite)
 const FRONT_FRAMES := ["front_left", "front_center", "front_right"]
 const BACK := "back"
+# Sourire satisfait, seulement dans l'intro (il cite le joueur en exemple)
+const SMILE := "front_smile"
 const IDLE := "idle"
 const WALK := "walk"
 const WALK_FRAMES := 8

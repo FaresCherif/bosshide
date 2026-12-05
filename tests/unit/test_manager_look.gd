@@ -15,7 +15,7 @@ func test_de_face_les_yeux_suivent_le_tiers_surveille() -> void:
 
 
 func test_les_images_du_boss_existent() -> void:
-	for frame in ManagerLook.FRONT_FRAMES + [ManagerLook.BACK]:
+	for frame in ManagerLook.FRONT_FRAMES + [ManagerLook.SMILE, ManagerLook.BACK]:
 		assert_true(ResourceLoader.exists(ManagerLook.watch_path(frame)), "Image manquante : %s" % frame)
 
 

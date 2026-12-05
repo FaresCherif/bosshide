@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://story/cutscene_actor.gd" id="1_actor"]
+
+[node name="Acteur" type="Node2D"]
+script = ExtResource("1_actor")
+
+[node name="Visuel" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, 32)
+scale = Vector2(0.666667, 0.666667)
+centered = false
+offset = Vector2(-75.6, -178.08)
+
+[node name="Tete" type="Marker2D" parent="."]
+position = Vector2(0, -64)

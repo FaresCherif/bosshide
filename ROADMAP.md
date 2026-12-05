@@ -60,7 +60,7 @@ Progression indicative, à ajuster en jouant :
 
 - [x] P1 – Niveaux 1 à 10 jouables du début à la fin (managers réglables par niveau, affiches de tutoriel, limite de temps aux niveaux 9–10)
 - [ ] P2 – Courbe de difficulté validée par des tests manuels
-- [ ] P2 – Scènes de scénario : une introduction qui pose l'histoire (l'employé qui veut passer son après-midi aux toilettes), des scènes entre certains niveaux qui expliquent pourquoi le patron ajoute de nouveaux obstacles, et une fin. Chaque scène peut être passée.
+- [x] P2 – Scènes de scénario : une petite animation dans le décor du jeu pour l'introduction (lundi 9 h, le patron interdit les pauses toilettes, l'employé se lève) et pour la fin (vendredi 16 h 59, le patron devant les toilettes occupées, sans preuve), jouées à chaque fois ; Entrée passe à l'étape suivante, Échap passe la scène
 
 ### M4 – Habillage
 
@@ -97,4 +97,4 @@ Idées non planifiées, à piocher quand un jalon se libère :
 
 - **Score** : bonus pour les tâches optionnelles ?
 - **Graphismes** : personnages générés par la Fabrique à collègues (décidé). Images SVG générées par `export-bosshide.js` (décidé), un personnage à thème pour chacune des quatre photos d'objets du badge (décidé).
-- **Scènes de scénario** : quel format (texte seul, dialogues entre personnages, images fixes, petite animation dans le décor du jeu) ? Entre quels niveaux ? Qui écrit les textes ? Peut-on les revoir depuis le menu ?
+- **Scènes de scénario** : petite animation dans le décor du jeu, intro et fin seulement, jouées à chaque fois, textes écrits par Claude (décidé). Des scènes entre les niveaux restent possibles plus tard.

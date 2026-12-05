@@ -10,6 +10,12 @@ const DESK_COLOR := Color(0.15, 0.3, 0.7, 1)
 const TOP_Y := 52.0
 const INK := Color(0.1, 0.1, 0.12, 1)
 
+# Texte de la plaque sur la facade ; vide pour le bureau d'un collegue (pas de plaque)
+@export var plate_text := "YOU":
+	set(value):
+		plate_text = value
+		queue_redraw()
+
 
 func _ready() -> void:
 	resized.connect(queue_redraw)
@@ -36,6 +42,8 @@ func _draw() -> void:
 	draw_line(Vector2(67, 36), Vector2(69, 31), Color(1, 1, 1, 0.6), 1.5)
 	draw_line(Vector2(71, 36), Vector2(70, 30), Color(1, 1, 1, 0.6), 1.5)
 	# Plaque YOU sur la facade
+	if plate_text == "":
+		return
 	var plate := Rect2(size.x / 2.0 - 16, TOP_Y + 14, 32, 14)
 	draw_rect(plate, Color(0.85, 0.75, 0.35, 1))
-	draw_string(get_theme_default_font(), Vector2(plate.position.x, plate.end.y - 3), "YOU", HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 11, INK)
+	draw_string(get_theme_default_font(), Vector2(plate.position.x, plate.end.y - 3), plate_text, HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 11, INK)

@@ -16,11 +16,13 @@ func after_all() -> void:
 	AudioServer.set_bus_mute(0, false)
 
 
-# Clock in demarre le niveau tout de suite : le delai du badge a son propre test
+# Clock in demarre le niveau tout de suite : le delai du badge et les scenes animees
+# (intro, fin) ont leurs propres tests
 func _add_game() -> Node:
 	var scene: PackedScene = load(GAME_SCENE_PATH)
 	var game: Node = add_child_autofree(scene.instantiate())
 	game.clock_in_delay = 0.0
+	game.story_enabled = false
 	return game
 
 
@@ -471,7 +473,9 @@ func test_les_menus_tiennent_dans_l_ecran() -> void:
 
 func _add_game_in_viewport() -> Node:
 	var scene: PackedScene = load(GAME_SCENE_PATH)
-	return _add_in_game_viewport(scene.instantiate())
+	var game: Node = _add_in_game_viewport(scene.instantiate())
+	game.story_enabled = false
+	return game
 
 
 func test_la_selection_est_un_tableau_en_liege() -> void:
@@ -1117,3 +1121,87 @@ func test_shred_it_efface_le_meilleur_total() -> void:
 	_shred_button(game).pressed.emit()
 	_shred_dialog(game).get_node("Broyer").pressed.emit()
 	assert_eq(game._sequence.best_total(), 0, "Le broyeur doit effacer le meilleur total")
+
+
+# Scenes animees : l'intro apres Clock in, la fin avant le bilan annuel
+func _add_game_with_story() -> Node:
+	var game := _add_game()
+	game.story_enabled = true
+	return game
+
+
+func _story(game: Node) -> Cutscene:
+	return game.get_node_or_null(Game.STORY_NODE_NAME)
+
+
+func test_clock_in_joue_l_intro_avant_le_niveau_1() -> void:
+	var game := _add_game_with_story()
+	_button(game, "MenuPrincipal/Boutons/Jouer").pressed.emit()
+	assert_not_null(_story(game), "L'intro doit se jouer")
+	assert_eq(_story(game).scene_file_path, Game.INTRO_SCENE)
+	assert_null(_level(game), "Le niveau 1 attend la fin de l'intro")
+	assert_false(_screen(game, "MenuPrincipal").visible, "Le menu doit se cacher")
+	assert_false(_screen(game, "Fond").visible, "Le fond cache la scene")
+
+
+func test_la_fin_de_l_intro_lance_le_niveau_1() -> void:
+	var game := _add_game_with_story()
+	_button(game, "MenuPrincipal/Boutons/Jouer").pressed.emit()
+	_story(game).finished.emit()
+	await wait_frames(1)
+	assert_null(_story(game), "L'intro doit etre retiree")
+	assert_eq(_level(game).scene_file_path, Game.LEVELS[0], "Le niveau 1 doit demarrer")
+
+
+func test_echap_pendant_l_intro_lance_le_niveau_1() -> void:
+	var game := _add_game_with_story()
+	_button(game, "MenuPrincipal/Boutons/Jouer").pressed.emit()
+	_story(game)._unhandled_input(_pressed("ui_cancel"))
+	await wait_frames(1)
+	assert_null(_story(game), "Echap doit passer l'intro")
+	assert_not_null(_level(game), "Le niveau 1 doit demarrer")
+
+
+func test_l_intro_porte_la_photo_du_badge() -> void:
+	var game := _add_game_with_story()
+	game._choose_icon("mug")
+	_button(game, "MenuPrincipal/Boutons/Jouer").pressed.emit()
+	assert_string_contains(_story(game).actor_node("player").texture_path(), "/player/mug/", "Le joueur de l'intro a la photo du badge")
+
+
+func test_le_niveau_1_du_selecteur_n_a_pas_d_intro() -> void:
+	var game := _add_game_with_story()
+	_open_selector(game)
+	_level_button(game, 1).pressed.emit()
+	assert_null(_story(game), "Pas d'intro depuis le selecteur")
+	assert_eq(_level(game).scene_file_path, Game.LEVELS[0])
+
+
+func _finish_all_levels_with_story(game: Node, score: int) -> void:
+	_button(game, "MenuPrincipal/Boutons/Jouer").pressed.emit()
+	_story(game).skip()
+	await wait_frames(1)
+	_finish_all_levels(game, score)
+
+
+func test_apres_le_dernier_niveau_la_fin_passe_avant_le_diplome() -> void:
+	var game := _add_game_with_story()
+	await _finish_all_levels_with_story(game, 300)
+	assert_not_null(_story(game), "La fin doit se jouer")
+	assert_eq(_story(game).scene_file_path, Game.ENDING_SCENE)
+	assert_false(_end_screen(game).visible, "Le diplome attend la fin de la scene")
+	_story(game).skip()
+	await wait_frames(1)
+	assert_null(_story(game), "La fin doit etre retiree")
+	assert_true(_end_screen(game).visible, "Le diplome doit s'afficher")
+	assert_string_contains(_end_screen(game).get_node("Diplome/Total").text, str(300 * Game.LEVELS.size()))
+
+
+func test_r_sur_le_diplome_relance_le_niveau_1_sans_intro() -> void:
+	var game := _add_game_with_story()
+	await _finish_all_levels_with_story(game, 300)
+	_story(game).skip()
+	await wait_frames(1)
+	game._unhandled_input(_pressed("restart"))
+	assert_null(_story(game), "Pas d'intro en rejouant depuis le diplome")
+	assert_eq(_level(game).scene_file_path, Game.LEVELS[0])
