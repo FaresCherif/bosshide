@@ -28,15 +28,20 @@ Tests use GUT 9.4.0 (`addons/gut/`), configured by `.gutconfig.json`. It picks u
 # Run all tests headless (exit code 0 = success)
 .\run_tests.ps1
 
-# Run one file, or only the tests in it whose name contains a string
-$godot = "F:\informatique\Godot_v4.3-stable_mono_win64\Godot_v4.3-stable_mono_win64_console.exe"
-& $godot --headless --path . -s "res://addons/gut/gut_cmdln.gd" -gtest=res://tests/unit/test_scene.gd
-& $godot --headless --path . -s "res://addons/gut/gut_cmdln.gd" -gtest=res://tests/unit/test_scene.gd -gunit_test_name=instantiates
+# Run only some files of tests/unit/ (name with or without .gd), or only the tests in them whose name contains a string
+.\run_tests.ps1 test_game test_level
+.\run_tests.ps1 test_scene -Name instantiates
+# Add -Import after adding a new class_name or addon
+.\run_tests.ps1 test_new_feature -Import
 ```
+
+From the bash tool: `powershell -NoProfile -ExecutionPolicy Bypass -File run_tests.ps1 test_game test_level`. A targeted run takes about 40 s (16 s of it is Godot Mono starting), the full suite about 3 min.
+
+Don't call `gut_cmdln.gd` with `-gtest` directly: `.gutconfig.json` always adds its `dirs`, so the whole suite runs anyway (and an unknown file is silently ignored). With test files, `run_tests.ps1` passes `-gconfig=` to skip the config and gives back the pre-run hook itself (`-gpre_run_script`, so the player's save is never touched), `-gexit` and the log level; it stops with an error if a file doesn't exist (`tests/unit/test_run_tests_script.gd` checks this).
 
 `run_tests.ps1` uses the path above unless `GODOT_BIN` is set. Use the `_console.exe` binary so that output and exit codes reach the shell.
 
-The script runs `--import` first because it registers `class_name`s such as `GutTest`. When calling Godot directly after a fresh clone or after adding an addon or a new `class_name`, run this first:
+The script runs `--import` first for the full suite (or with `-Import`) because it registers `class_name`s such as `GutTest`. When calling Godot directly after a fresh clone or after adding an addon or a new `class_name`, run this first:
 
 ```powershell
 & $godot --headless --path . --import
@@ -77,6 +82,8 @@ In headless tests, events sent with `Input.parse_input_event` stay buffered unti
 - Never weaken or delete a test to make it pass. If a test looks wrong, or you are stuck, stop and ask the user.
 
 ## Cycle
+
+The project skills in `.claude/skills/` hold the details of these steps: `suite` (the whole cycle, with `related_tests.py` to pick the tests to run), `capture-scene` (screenshots to check a screen before showing it), `cutscene` (story scenes and game texts), `fabrique-pose` (character images), `add-sfx` (sounds), `record-gameplay` and `tiktok-sketch` (videos).
 
 For each new feature:
 
