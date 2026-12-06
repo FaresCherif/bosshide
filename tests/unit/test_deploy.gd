@@ -59,5 +59,6 @@ func test_le_workflow_pousse_les_dossiers_exportes_sur_les_deux_canaux() -> void
 func test_le_run_joint_les_dossiers_exportes_sans_zip() -> void:
 	assert_string_contains(_workflow, "path: %s" % _export_dir("Windows Desktop"), "Le build Windows doit etre joint au run")
 	assert_string_contains(_workflow, "path: %s" % _export_dir("Web"), "Le build Web doit etre joint au run")
-	assert_does_not_have(_workflow, "builds/*.zip", "Les zips ne sont plus crees")
+	# assert_does_not_have appelle has(), qui n'existe pas sur une String : l'assertion ne tournait pas
+	assert_false(_workflow.contains("builds/*.zip"), "Les zips ne sont plus crees")
 	assert_false(FileAccess.get_file_as_string("res://export.ps1").contains("Compress-Archive"), "export.ps1 ne doit plus creer de zip")
