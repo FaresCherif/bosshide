@@ -1343,3 +1343,52 @@ func test_changer_une_touche_en_pause_met_a_jour_les_textes_du_niveau() -> void:
 	_remap(game, "restart", 0, KEY_T)
 	var help: Label = _level(game).get_node("Interface/MessageGameOver/Aide")
 	assert_string_starts_with(help.text, "T:", "L'aide du game over doit nommer la nouvelle touche")
+
+
+func test_rejouer_en_pause_relance_la_mission() -> void:
+	var game := _add_game_playing()
+	var frozen := _level(game)
+	_pause(game)
+	Sfx.played.clear()
+	game._unhandled_input(_pressed("restart"))
+	var level := _level(game)
+	assert_ne(level, frozen, "La mission doit etre rechargee")
+	assert_eq(level.scene_file_path, Game.LEVELS[0], "C'est la meme mission")
+	assert_eq(level.process_mode, Node.PROCESS_MODE_INHERIT, "La nouvelle mission n'est pas figee")
+	assert_false(game.get_node("Interface/Pause").visible, "La pause doit se fermer")
+	assert_eq(Sfx.played, [SoundBank.COFFEE_DONE] as Array[String], "La tasse est reposee")
+
+
+func test_la_touche_rejouer_choisie_relance_la_mission_en_pause() -> void:
+	# Le jeu relit les touches sauvegardees a son lancement
+	var bindings := KeyBindings.new()
+	bindings.assign("restart", 0, KEY_T)
+	bindings.save()
+	var game := _add_game_playing()
+	var frozen := _level(game)
+	_pause(game)
+	game._unhandled_input(_key_press(KEY_T))
+	assert_ne(_level(game), frozen, "T doit relancer la mission")
+
+
+func test_la_pause_indique_la_touche_pour_rejouer() -> void:
+	var game := _add_game_playing()
+	_pause(game)
+	var help: Label = game.get_node("Interface/Pause/Aide")
+	assert_true(help is KeyHintLabel, "L'aide de la pause doit suivre les touches")
+	assert_eq(help.text, "R: redo the mission - Esc: back to work")
+	_button(game, "Pause/Boutons/Touches").pressed.emit()
+	_remap(game, "restart", 0, KEY_T)
+	assert_eq(help.text, "T: redo the mission - Esc: back to work", "L'aide suit la nouvelle touche")
+
+
+func test_l_aide_de_la_pause_tient_sur_la_fiche() -> void:
+	var game := _add_game_in_viewport()
+	game.clock_in_delay = 0.0
+	_button(game, "MenuPrincipal/Boutons/Jouer").pressed.emit()
+	_pause(game)
+	await wait_frames(3)
+	var sheet: Rect2 = game.get_node("Interface/Pause/Fiche").get_global_rect()
+	assert_true(Rect2(0, 0, 1152, 648).encloses(sheet), "La fiche de la pause doit tenir dans l'ecran")
+	for path in ["Titre", "Boutons", "Son", "Aide"]:
+		assert_true(sheet.encloses(game.get_node("Interface/Pause/" + path).get_global_rect()), path + " doit rester sur la fiche")

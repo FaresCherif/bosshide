@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://game/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://ui/cork_board.gd" id="2_cork"]
@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://ui/pa_speaker.gd" id="10_speaker"]
 [ext_resource type="PackedScene" path="res://ui/annual_review.tscn" id="11_review"]
 [ext_resource type="PackedScene" path="res://ui/key_form.tscn" id="12_keys"]
+[ext_resource type="Script" path="res://ui/key_hint_label.gd" id="13_key_hint"]
 
 [sub_resource type="StyleBoxFlat" id="GrantedBorder"]
 content_margin_left = 14.0
@@ -833,7 +834,7 @@ anchor_bottom = 0.5
 offset_left = -250.0
 offset_top = -220.0
 offset_right = 250.0
-offset_bottom = 252.0
+offset_bottom = 290.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -931,6 +932,25 @@ focus_neighbor_top = NodePath("../../Boutons/Menu")
 max_value = 1.0
 step = 0.05
 value = 0.8
+
+[node name="Aide" type="Label" parent="Interface/Pause"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = 244.0
+offset_right = 240.0
+offset_bottom = 276.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.45, 0.42, 0.36, 1)
+theme_override_font_sizes/font_size = 18
+text = "{restart}: redo the mission - Esc: back to work"
+horizontal_alignment = 1
+vertical_alignment = 1
+script = ExtResource("13_key_hint")
 
 [node name="Touches" parent="Interface" instance=ExtResource("12_keys")]
 visible = false

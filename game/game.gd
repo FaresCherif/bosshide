@@ -151,6 +151,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.is_action_pressed("ui_cancel"):
 				get_viewport().set_input_as_handled()
 				_resume()
+			elif event.is_action_pressed("restart"):
+				get_viewport().set_input_as_handled()
+				_restart_from_pause()
 		Screen.END:
 			if event.is_action_pressed("restart"):
 				_replay_all()
@@ -565,6 +568,12 @@ func _resume() -> void:
 	Sfx.play(SoundBank.COFFEE_DONE)
 	_level.process_mode = Node.PROCESS_MODE_INHERIT
 	_set_screen(Screen.LEVEL)
+
+
+# La touche rejouer en pause : la tasse est reposee et la mission repart de zero
+func _restart_from_pause() -> void:
+	Sfx.play(SoundBank.COFFEE_DONE)
+	_load_current_level()
 
 
 func _on_reprendre_pressed() -> void:
