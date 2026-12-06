@@ -12,9 +12,16 @@ const CAMERA_ZOOM := 1.5
 const CARPET_MARGIN := 0
 
 
-# Limite basse de la camera : juste sous le sol, pour ne pas montrer de grand vide
-static func camera_bottom(floor_rect: Rect2) -> int:
-	return int(floor_rect.end.y) + CARPET_MARGIN
+# Montee de la camera quand le joueur est dans le couloir 2 : on voit son sol, et le haut du
+# couloir 1 au premier plan
+const CAMERA_LANE_2_RISE := 56
+
+
+# Limite basse de la camera : juste sous le sol, pour ne pas montrer de grand vide ; plus haut
+# dans le couloir 2
+static func camera_bottom(floor_rect: Rect2, lane := LaneRules.Lane.LANE_1) -> int:
+	var bottom := int(floor_rect.end.y) + CARPET_MARGIN
+	return bottom - CAMERA_LANE_2_RISE if lane == LaneRules.Lane.LANE_2 else bottom
 
 
 static func wall_rect(center: Vector2, size: Vector2) -> Rect2:

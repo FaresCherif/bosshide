@@ -7,7 +7,8 @@ extends Node2D
 
 const GROUP := "corridors_2"
 const END_SIZE := Vector2(20, 120)
-const PROMPT_Y := -150.0
+# Distance aux bouts du couloir ou s'arrete un manager du couloir 2 (les cartons et un peu d'air)
+const END_MARGIN := Corridor2Visual.BOX_SIZE.x + 20.0
 
 @export var length := 600.0
 @export var passages := PackedFloat32Array([60.0])
@@ -33,7 +34,7 @@ func _add_end(end_name: String, x: float) -> void:
 	body.name = end_name
 	body.collision_layer = LaneRules.bit(LaneRules.CORRIDOR_END_LAYER)
 	body.collision_mask = 0
-	body.position = Vector2(x, -13)
+	body.position = Vector2(x, LaneRules.LANE_2_Y - 13.0)
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	rect.size = END_SIZE
@@ -55,13 +56,14 @@ func span() -> Vector2:
 	return Vector2(global_position.x, global_position.x + length)
 
 
-# Touche dessinee au-dessus de l'ouverture la plus proche de x, ou cachee
-func show_prompt(x: float, text: String) -> void:
+# Touche dessinee au-dessus de l'ouverture la plus proche de x, a la hauteur y (au-dessus de la tete
+# du joueur dans son couloir), ou cachee
+func show_prompt(x: float, text: String, y := LaneRules.PROMPT_Y) -> void:
 	var nearest := _nearest_passage(x)
 	var was_hidden := not _prompt.visible or _prompt.text != text
 	_prompt.text = text
 	_prompt.size = Vector2(maxf(_prompt.custom_minimum_size.x, _prompt.get_minimum_size().x), _prompt.size.y)
-	_prompt.position = Vector2(nearest - global_position.x - _prompt.size.x / 2.0, PROMPT_Y)
+	_prompt.position = Vector2(nearest - global_position.x - _prompt.size.x / 2.0, y)
 	_prompt.pivot_offset = _prompt.size / 2.0
 	_prompt.visible = true
 	if was_hidden:

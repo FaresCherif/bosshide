@@ -114,16 +114,16 @@ func test_le_joueur_demarre_a_son_bureau() -> void:
 # Contenu attendu de chaque niveau : managers fixes, patrouilleurs, obstacles optionnels, affiche,
 # couloir du fond avec trousseau et placard de menage, limite de temps
 const EXPECTED := [
-	{"watching": 1, "patrolling": 0, "nodes": [], "sign": true, "closet": false, "timed": false},
-	{"watching": 2, "patrolling": 0, "nodes": [], "sign": false, "closet": false, "timed": false},
-	{"watching": 1, "patrolling": 0, "nodes": ["Cle", "Porte"], "sign": true, "closet": false, "timed": false},
-	{"watching": 0, "patrolling": 1, "nodes": [], "sign": true, "closet": true, "timed": false},
-	{"watching": 1, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode"], "sign": true, "closet": true, "timed": false},
-	{"watching": 1, "patrolling": 1, "nodes": ["Collegue"], "sign": true, "closet": true, "timed": false},
-	{"watching": 1, "patrolling": 1, "nodes": ["Cle", "Porte"], "sign": false, "closet": true, "timed": false},
-	{"watching": 2, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode", "Collegue"], "sign": false, "closet": true, "timed": false},
-	{"watching": 2, "patrolling": 1, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": true, "closet": true, "timed": true},
-	{"watching": 2, "patrolling": 2, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": false, "closet": true, "timed": true},
+	{"watching": 1, "patrolling": 0, "nodes": [], "sign": true, "closet": false, "patrolling_lane_2": 0, "timed": false},
+	{"watching": 2, "patrolling": 0, "nodes": [], "sign": false, "closet": false, "patrolling_lane_2": 0, "timed": false},
+	{"watching": 1, "patrolling": 0, "nodes": ["Cle", "Porte"], "sign": true, "closet": false, "patrolling_lane_2": 0, "timed": false},
+	{"watching": 0, "patrolling": 1, "nodes": [], "sign": true, "closet": true, "patrolling_lane_2": 0, "timed": false},
+	{"watching": 1, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode"], "sign": true, "closet": true, "patrolling_lane_2": 0, "timed": false},
+	{"watching": 1, "patrolling": 1, "nodes": ["Collegue"], "sign": true, "closet": true, "patrolling_lane_2": 0, "timed": false},
+	{"watching": 1, "patrolling": 1, "nodes": ["Cle", "Porte"], "sign": false, "closet": true, "patrolling_lane_2": 1, "timed": false},
+	{"watching": 2, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode", "Collegue"], "sign": false, "closet": true, "patrolling_lane_2": 1, "timed": false},
+	{"watching": 2, "patrolling": 1, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": true, "closet": true, "patrolling_lane_2": 1, "timed": true},
+	{"watching": 2, "patrolling": 2, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": false, "closet": true, "patrolling_lane_2": 1, "timed": true},
 ]
 const OPTIONAL_NODES := ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"]
 const DESK_HALF_WIDTH := 40.0
@@ -135,8 +135,21 @@ func _in_group(level: Node, group: String) -> Array:
 		func(node: Node) -> bool: return node.is_in_group(group))
 
 
-func _desks_x(level: Node) -> Array:
-	return _in_group(level, "desks").map(func(desk: Node2D) -> float: return desk.global_position.x)
+# Armoires d'un couloir (le bureau du joueur est dans le couloir 1)
+func _desks_x(level: Node, lane := LaneRules.Lane.LANE_1) -> Array:
+	return _in_group(level, "desks").filter(func(desk: Node) -> bool: return desk.lane == lane).map(
+		func(desk: Node2D) -> float: return desk.global_position.x)
+
+
+func _patrols(level: Node, lane: LaneRules.Lane) -> Array:
+	return _in_group(level, "patrolling_managers").filter(func(patrol: Node) -> bool: return patrol.lane == lane)
+
+
+# Couloirs que voit un manager : le Boss voit les deux, une patrouille seulement le sien
+func _watched_lanes(manager: Node) -> Array:
+	if manager.is_in_group("patrolling_managers"):
+		return [manager.lane]
+	return [LaneRules.Lane.LANE_1, LaneRules.Lane.LANE_2]
 
 
 func test_le_jeu_compte_dix_niveaux() -> void:
@@ -150,7 +163,8 @@ func test_chaque_niveau_introduit_ses_mecaniques() -> void:
 		var level := _instantiate(path)
 		var expected: Dictionary = EXPECTED[i]
 		var patrols := _in_group(level, "patrolling_managers").size()
-		assert_eq(patrols, expected["patrolling"], "Nombre de patrouilleurs : %s" % path)
+		assert_eq(_patrols(level, LaneRules.Lane.LANE_1).size(), expected["patrolling"], "Nombre de patrouilleurs du couloir 1 : %s" % path)
+		assert_eq(_patrols(level, LaneRules.Lane.LANE_2).size(), expected["patrolling_lane_2"], "Nombre de patrouilleurs du couloir 2 : %s" % path)
 		assert_eq(_in_group(level, "managers").size() - patrols, expected["watching"], "Nombre de managers fixes : %s" % path)
 		for name: String in OPTIONAL_NODES:
 			assert_eq(level.has_node(name), name in expected["nodes"], "%s present ou absent comme prevu : %s" % [name, path])
@@ -202,9 +216,9 @@ func test_chaque_patrouilleur_a_un_bureau_sur_sa_ronde() -> void:
 		var level := _instantiate(path)
 		for manager: Node2D in _in_group(level, "patrolling_managers"):
 			assert_lt(manager.left_limit, manager.right_limit, "Limites dans l'ordre : %s" % path)
-			var covered := _desks_x(level).filter(
+			var covered := _desks_x(level, manager.lane).filter(
 				func(x: float) -> bool: return x >= manager.left_limit and x <= manager.right_limit)
-			assert_gt(covered.size(), 0, "Un bureau doit etre sur la ronde de %s : %s" % [manager.name, path])
+			assert_gt(covered.size(), 0, "Une armoire de son couloir doit etre sur la ronde de %s : %s" % [manager.name, path])
 
 
 func test_les_managers_fixes_d_un_niveau_ne_sont_pas_synchrones() -> void:
@@ -266,6 +280,8 @@ func test_les_zones_des_managers_ne_se_chevauchent_pas() -> void:
 		var managers := _in_group(_instantiate(path), "managers")
 		for a in managers.size():
 			for b in range(a + 1, managers.size()):
+				if not LaneRules.watched_lanes_overlap(_watched_lanes(managers[a]), _watched_lanes(managers[b])):
+					continue
 				var span_a := _watched_span(managers[a])
 				var span_b := _watched_span(managers[b])
 				assert_true(span_a.y <= span_b.x or span_b.y <= span_a.x, "%s et %s se chevauchent : %s" % [managers[a].name, managers[b].name, path])
@@ -279,6 +295,12 @@ func test_les_managers_fixes_balaient_sans_pause_au_dessus_d_un_bureau_central()
 			var span := _watched_span(manager)
 			var desks := _desks_x(level).filter(func(x: float) -> bool: return x > span.x and x < span.y)
 			assert_eq(desks, [manager.position.x], "Un seul bureau, au milieu de la zone de %s : %s" % [manager.name, path])
+			# Si un couloir 2 traverse sa zone, une armoire du couloir 2 y abrite aussi le joueur
+			var crossed := _corridors(level).any(func(corridor: Corridor2) -> bool:
+				var corridor_span := _corridor_span(corridor)
+				return corridor_span.x < span.y and corridor_span.y > span.x)
+			var back_desks := _desks_x(level, LaneRules.Lane.LANE_2).filter(func(x: float) -> bool: return x > span.x and x < span.y)
+			assert_eq(back_desks.size(), 1 if crossed else 0, "Une armoire du couloir 2 sous %s si un couloir 2 traverse sa zone : %s" % [manager.name, path])
 
 
 func _all_level_paths() -> Array:
@@ -387,7 +409,7 @@ func test_les_couloirs_du_fond_restent_dans_une_piece() -> void:
 func test_les_passages_sont_dans_leur_couloir_et_bien_visibles() -> void:
 	for path: String in Game.LEVELS:
 		var level := _instantiate(path)
-		var desks: Array = _desks_x(level)
+		var desks: Array = _desks_x(level) + _desks_x(level, LaneRules.Lane.LANE_2)
 		desks.append(level.get_node("Player").position.x)
 		for corridor: Corridor2 in _corridors(level):
 			var span := _corridor_span(corridor)
@@ -424,3 +446,23 @@ func test_l_affiche_du_niveau_4_presente_le_couloir_du_fond() -> void:
 		func(node: Node) -> bool: return node is TutorialSign).map(func(sign: TutorialSign) -> String: return sign.displayed_text())
 	assert_true(texts.any(func(text: String) -> bool: return text.contains(KeyBindings.label("move_up")) and text.contains("partition")),
 		"Une affiche du niveau 4 dit comment passer derriere la cloison")
+
+
+func test_ce_qui_est_dans_le_couloir_2_est_a_sa_hauteur_et_dans_un_couloir() -> void:
+	var margin := Corridor2.END_MARGIN
+	for path: String in Game.LEVELS:
+		var level := _instantiate(path)
+		for name in ["Placard", "CleConcierge"]:
+			if level.has_node(name):
+				assert_eq(level.get_node(name).position.y, LaneRules.LANE_2_Y, "%s a la hauteur du couloir 2 : %s" % [name, path])
+		for desk: Node2D in _in_group(level, "desks"):
+			assert_eq(desk.position.y, LaneRules.lane_y(desk.lane), "%s a la hauteur de son couloir : %s" % [desk.name, path])
+			if desk.lane == LaneRules.Lane.LANE_2:
+				assert_true(_in_a_corridor(level, desk.global_position.x, margin, margin), "%s dans un couloir 2, loin des cartons : %s" % [desk.name, path])
+		for patrol: Node2D in _in_group(level, "patrolling_managers"):
+			assert_eq(patrol.position.y, LaneRules.lane_y(patrol.lane), "%s a la hauteur de son couloir : %s" % [patrol.name, path])
+			if patrol.lane == LaneRules.Lane.LANE_2:
+				var same_corridor := _corridors(level).any(func(corridor: Corridor2) -> bool:
+					var span := _corridor_span(corridor)
+					return patrol.left_limit >= span.x + margin and patrol.right_limit <= span.y - margin)
+				assert_true(same_corridor, "La ronde de %s reste dans un couloir 2 : %s" % [patrol.name, path])

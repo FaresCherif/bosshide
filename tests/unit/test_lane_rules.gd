@@ -52,3 +52,36 @@ func test_le_boss_statique_est_derriere_le_couloir_2() -> void:
 	assert_lt(LaneRules.BACKGROUND_Z_INDEX, corridor.get_node("Fond").z_index, "Le Boss est derriere le fond du couloir 2")
 	var boss: Node = autofree(load("res://manager/manager.tscn").instantiate())
 	assert_eq(boss.get_node("Visuel").z_index, LaneRules.BACKGROUND_Z_INDEX, "Le Boss statique est a l'arriere-plan")
+
+
+func test_le_couloir_2_est_plus_haut_que_le_couloir_1() -> void:
+	assert_eq(LaneRules.lane_y(LaneRules.Lane.LANE_1), 0.0, "Le couloir 1 est la ligne de toujours")
+	assert_eq(LaneRules.lane_y(LaneRules.Lane.LANE_2), LaneRules.LANE_2_Y)
+	assert_lt(LaneRules.LANE_2_Y + 32.0, -44.0, "Les pieds du couloir 2 depassent la cloison basse : il a son propre sol")
+
+
+func test_le_sol_du_couloir_2_et_le_boss_au_fond() -> void:
+	assert_lt(LaneRules.LANE_2_FLOOR_TOP, LaneRules.LANE_2_Y + 32.0, "La moquette du couloir 2 commence derriere ses pieds")
+	assert_lte(LaneRules.BOSS_FEET_Y, LaneRules.LANE_2_FLOOR_TOP, "Le Boss se tient au fond, derriere le couloir 2")
+
+
+func test_la_touche_du_passage_montre_ou_l_on_va() -> void:
+	assert_lt(LaneRules.prompt_y(LaneRules.Lane.LANE_1), -90.0, "Dans le couloir 1, au-dessus de la tete")
+	var lane_2_prompt := LaneRules.prompt_y(LaneRules.Lane.LANE_2)
+	assert_gt(lane_2_prompt, LaneRules.LANE_2_Y + 32.0, "Dans le couloir 2, sous ses pieds : dans l'ouverture de la cloison")
+	assert_gte(lane_2_prompt, Corridor2Visual.PARTITION_TOP, "Dans l'ouverture, pas au-dessus de la cloison")
+	assert_lt(lane_2_prompt + 30.0, float(LevelBounds.camera_bottom(Rect2(0, 32, 10, 40), LaneRules.Lane.LANE_2)), "Encore a l'ecran une fois la camera montee")
+
+
+func test_une_patrouille_du_couloir_2_attiree_reste_dans_son_couloir() -> void:
+	var span := Vector2(-400, 600)
+	assert_eq(LaneRules.clamp_to_span(100.0, span, 50.0), 100.0, "Dans le couloir, elle va droit au bruit")
+	assert_eq(LaneRules.clamp_to_span(-900.0, span, 50.0), -350.0, "Le bruit a gauche : elle s'arrete au bout gauche")
+	assert_eq(LaneRules.clamp_to_span(2000.0, span, 50.0), 550.0, "Le bruit a droite : elle s'arrete au bout droit")
+
+
+func test_les_zones_surveillees_de_couloirs_differents_peuvent_se_croiser() -> void:
+	var both := [LaneRules.Lane.LANE_1, LaneRules.Lane.LANE_2]
+	assert_true(LaneRules.watched_lanes_overlap([LaneRules.Lane.LANE_1], [LaneRules.Lane.LANE_1]))
+	assert_false(LaneRules.watched_lanes_overlap([LaneRules.Lane.LANE_1], [LaneRules.Lane.LANE_2]), "Deux patrouilles de couloirs differents")
+	assert_true(LaneRules.watched_lanes_overlap(both, [LaneRules.Lane.LANE_2]), "Le Boss voit les deux couloirs")

@@ -78,10 +78,10 @@ length = 390.0
 passages = PackedFloat32Array(70)
 
 [node name="CleConcierge" parent="." instance=ExtResource("94_keys")]
-position = Vector2(-700, 0)
+position = Vector2(-700, -104)
 
 [node name="Placard" parent="." instance=ExtResource("93_closet")]
-position = Vector2(1300, 0)
+position = Vector2(1300, -104)
 
 [node name="Bureaux" type="Node2D" parent="."]
 
@@ -96,6 +96,14 @@ position = Vector2(-450, 0)
 
 [node name="Bureau4" parent="Bureaux" instance=ExtResource("4_desk")]
 position = Vector2(300, 0)
+
+[node name="BureauFond1" parent="Bureaux" instance=ExtResource("4_desk")]
+position = Vector2(300, -104)
+lane = 1
+
+[node name="BureauFond2" parent="Bureaux" instance=ExtResource("4_desk")]
+position = Vector2(-800, -104)
+lane = 1
 
 [node name="Cle" parent="." instance=ExtResource("6_key")]
 position = Vector2(300, 0)
@@ -112,6 +120,12 @@ sector_duration = 1.5
 position = Vector2(-400, 0)
 left_limit = -1000.0
 right_limit = -400.0
+
+[node name="ManagerPatrouilleFond" parent="." instance=ExtResource("5_patrol")]
+position = Vector2(-450, -104)
+left_limit = -1000.0
+right_limit = -450.0
+lane = 1
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector2(-1540, 0)

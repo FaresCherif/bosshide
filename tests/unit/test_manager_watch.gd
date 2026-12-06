@@ -198,11 +198,23 @@ func test_sans_pause_le_manager_ne_se_retourne_jamais() -> void:
 		assert_true(watch.is_arrow_visible(), "La fleche reste visible a %s secondes" % seconds)
 
 
+# Avec 2 s par tiers et 1 s d'arret a chaque bout : arret a gauche (0-1), vers la droite (1-5),
+# arret a droite (5-6), vers la gauche (6-10), puis le cycle recommence
 func test_sans_pause_le_manager_balaie_de_gauche_a_droite_en_boucle() -> void:
-	var expected := [-1, 0, 1, 0, -1, 0, 1, 0, -1]
-	for step in expected.size():
-		var seconds := step * 2.0 + 1.0
-		assert_eq(_sweep_after(seconds).current_sector(), expected[step], "Zone regardee a %s secondes" % seconds)
+	var times := [0.5, 3.0, 5.5, 8.0, 10.5, 13.0, 15.5]
+	var expected := [-1, 0, 1, 0, -1, 0, 1]
+	for i in times.size():
+		assert_eq(_sweep_after(times[i]).current_sector(), expected[i], "Zone regardee a %s secondes" % times[i])
+
+
+func test_le_regard_s_arrete_une_seconde_a_chaque_bout() -> void:
+	assert_eq(ManagerWatch.SIDE_PAUSE, 1.0)
+	for seconds in [0.0, 0.5, 0.99, 10.0, 10.9]:
+		assert_eq(_sweep_after(seconds).look_position(), -1.0, "Arret a gauche a %s secondes" % seconds)
+	for seconds in [5.0, 5.5, 5.99]:
+		assert_eq(_sweep_after(seconds).look_position(), 1.0, "Arret a droite a %s secondes" % seconds)
+	assert_gt(_sweep_after(1.2).look_position(), -1.0, "Apres l'arret, le regard repart")
+	assert_lt(_sweep_after(6.2).look_position(), 1.0, "Il repart aussi de la droite")
 
 
 func test_sans_pause_le_regard_glisse_sans_a_coup() -> void:
@@ -216,11 +228,28 @@ func test_sans_pause_le_regard_glisse_sans_a_coup() -> void:
 
 
 func test_sans_pause_le_regard_est_au_milieu_de_chaque_zone() -> void:
+	var times := [0.5, 3.0, 5.5, 8.0, 10.5]
 	var expected := [-1.0, 0.0, 1.0, 0.0, -1.0]
-	for step in expected.size():
-		assert_almost_eq(_sweep_after(step * 2.0 + 1.0).look_position(), expected[step], 0.001, "Le regard au milieu de la zone %d" % step)
+	for i in times.size():
+		assert_almost_eq(_sweep_after(times[i]).look_position(), expected[i], 0.001, "Le regard au milieu de la zone a %s secondes" % times[i])
 
 
 func test_sans_pause_le_regard_passe_la_limite_quand_la_zone_change() -> void:
-	for step in range(1, 9):
-		assert_almost_eq(absf(_sweep_after(step * 2.0).look_position()), 0.5, 0.001, "Le regard sur une limite a %s secondes" % (step * 2.0))
+	for seconds in [2.0, 4.0, 7.0, 9.0, 12.0, 14.0]:
+		assert_almost_eq(absf(_sweep_after(seconds).look_position()), 0.5, 0.001, "Le regard sur une limite a %s secondes" % seconds)
+
+
+func test_le_regard_couvre_un_tiers_centre_sur_sa_position() -> void:
+	var watch := _sweep_after(1.0)
+	assert_eq(watch.look_center(600.0), -200.0, "Au milieu de la zone gauche")
+	watch = _sweep_after(2.0)
+	assert_almost_eq(watch.look_center(600.0), -100.0, 0.001, "Entre la gauche et le centre")
+
+
+func test_sans_pause_la_detection_glisse_avec_le_regard() -> void:
+	# A 2 s, le regard est entre la gauche et le centre : il voit de -200 a 0
+	var watch := _sweep_after(2.0)
+	assert_true(watch.sees(-150.0, 600.0), "Le regard couvre encore le bord droit de la zone gauche")
+	assert_true(watch.sees(-10.0, 600.0), "Et deja le bord gauche du centre")
+	assert_false(watch.sees(-250.0, 600.0), "Plus le bord gauche de la zone")
+	assert_false(watch.sees(50.0, 600.0), "Pas encore la droite du centre")

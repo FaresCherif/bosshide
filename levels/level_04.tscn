@@ -79,10 +79,10 @@ length = 1600.0
 passages = PackedFloat32Array(100, 1530)
 
 [node name="CleConcierge" parent="." instance=ExtResource("94_keys")]
-position = Vector2(200, 0)
+position = Vector2(200, -104)
 
 [node name="Placard" parent="." instance=ExtResource("93_closet")]
-position = Vector2(640, 0)
+position = Vector2(640, -104)
 
 [node name="AfficheCouloir" parent="." instance=ExtResource("11_sign")]
 position = Vector2(-560, 0)

@@ -3,9 +3,10 @@ extends RefCounted
 
 # Les deux couloirs du niveau : le couloir 1, le plus proche de l'ecran (la ligne de toujours), et le
 # couloir 2, derriere les cloisons basses. Le Boss statique est encore derriere, a l'arriere-plan.
-# Le corps du joueur reste a la meme hauteur : changer de couloir change ses calques de collision
-# (ce qui le voit, ce qui le bloque) et son dessin (plus haut, plus petit). Dans le couloir 2, tout
-# le couloir 1 (cloison, armoires, bureau, cle, post-it, collegue, patrouille) devient transparent.
+# Chaque couloir a son sol, ses armoires, sa patrouille et ses objets. Changer de couloir monte ou
+# descend vraiment le corps du joueur (LANE_2_Y) et change ses calques de collision (ce qui le voit,
+# ce qui le bloque) ; la camera le suit. Dans le couloir 2, tout le couloir 1 (cloison, armoires,
+# bureau, cle, post-it, collegue, patrouille) devient transparent.
 
 enum Lane { LANE_1, LANE_2 }
 
@@ -19,8 +20,17 @@ const CORRIDOR_END_LAYER := 3
 const PASSAGE_REACH := 24.0
 # Largeur d'une ouverture dans la cloison
 const PASSAGE_WIDTH := 56.0
-# Dessin du joueur dans le couloir 2 : plus haut, plus petit, un peu dans l'ombre
-const LANE_2_OFFSET_Y := -56.0
+# Hauteur du corps dans le couloir 2 (0 dans le couloir 1) : ses pieds depassent la cloison basse
+const LANE_2_Y := -104.0
+# Haut de la moquette du couloir 2 (elle descend jusqu'au sol du couloir 1, derriere la cloison)
+const LANE_2_FLOOR_TOP := -88.0
+# Pieds du Boss statique, contre le mur du fond, derriere le couloir 2
+const BOSS_FEET_Y := -88.0
+# Touche d'une ouverture : au-dessus de la tete dans le couloir 1 ; depuis le couloir 2, dans
+# l'ouverture de la cloison, en dessous (la ou l'on va, et loin des affiches au-dessus des tetes)
+const PROMPT_Y := -150.0
+const LANE_2_PROMPT_Y := -40.0
+# Dessin du joueur dans le couloir 2 : plus petit, un peu dans l'ombre
 const LANE_2_SCALE := 0.85
 const LANE_2_TINT := Color(0.78, 0.8, 0.86, 1)
 # Profondeurs : couloir 1 (z 0), cloison basse (z -1), couloir 2 (z -2), fond du couloir 2
@@ -46,6 +56,25 @@ static func mask(lane: Lane) -> int:
 	if lane == Lane.LANE_2:
 		return bit(LANE_1_LAYER) | bit(CORRIDOR_END_LAYER)
 	return bit(LANE_1_LAYER)
+
+
+static func lane_y(lane: Lane) -> float:
+	return LANE_2_Y if lane == Lane.LANE_2 else 0.0
+
+
+# Hauteur de la touche d'une ouverture selon le couloir du joueur
+static func prompt_y(lane: Lane) -> float:
+	return LANE_2_PROMPT_Y if lane == Lane.LANE_2 else PROMPT_Y
+
+
+# Une patrouille du couloir 2 ne quitte pas son couloir (span : debut et fin en x)
+static func clamp_to_span(x: float, span: Vector2, margin: float) -> float:
+	return clampf(x, span.x + margin, span.y - margin)
+
+
+# Deux zones surveillees peuvent se croiser en x si elles ne voient aucun couloir commun
+static func watched_lanes_overlap(a_lanes: Array, b_lanes: Array) -> bool:
+	return a_lanes.any(func(lane: Lane) -> bool: return lane in b_lanes)
 
 
 static func passage_in_reach(x: float, passages_x: Array) -> bool:

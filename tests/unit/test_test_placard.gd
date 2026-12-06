@@ -66,6 +66,35 @@ func test_haut_a_un_passage_mene_au_fond_et_bas_ramene_devant() -> void:
 	assert_eq(player.lane(), LaneRules.Lane.LANE_1, "Bas a une ouverture revient devant")
 
 
+func test_au_fond_le_joueur_et_la_camera_montent_dans_le_couloir_2() -> void:
+	var level: Node = await _add_level()
+	var player: Node2D = level.get_node("Player")
+	var camera: Camera2D = player.get_node("Camera2D")
+	var floor_rect: Rect2 = level.get_node("Sol").get_rect()
+	assert_eq(camera.limit_bottom, LevelBounds.camera_bottom(floor_rect), "Dans le couloir 1, le cadrage de toujours")
+	await _go_back(level)
+	assert_almost_eq(player.position.y, LaneRules.LANE_2_Y, 0.5, "Le corps est sur le sol du couloir 2")
+	assert_eq(camera.limit_bottom, LevelBounds.camera_bottom(floor_rect, LaneRules.Lane.LANE_2), "La camera a suivi le joueur")
+	_press(level, "move_down")
+	await wait_seconds(LaneRules.SWITCH_DURATION + 0.05)
+	assert_almost_eq(player.position.y, 0.0, 0.5, "Revenu au couloir 1")
+	assert_eq(camera.limit_bottom, LevelBounds.camera_bottom(floor_rect), "La camera est redescendue")
+
+
+func test_le_trousseau_et_le_placard_sont_a_la_hauteur_du_couloir_2() -> void:
+	var level: Node = await _add_level()
+	for name in ["Placard", "CleConcierge"]:
+		assert_eq(level.get_node(name).position.y, LaneRules.LANE_2_Y, name)
+
+
+func test_la_touche_du_couloir_2_est_dans_l_ouverture() -> void:
+	var level: Node = await _add_level()
+	await _go_back(level)
+	await wait_physics_frames(2)
+	var prompt: Label = level.get_node("Couloir2/Touche")
+	assert_eq(prompt.position.y, LaneRules.prompt_y(LaneRules.Lane.LANE_2), "La touche Bas est dans l'ouverture, sous le joueur du couloir 2")
+
+
 func test_haut_hors_d_un_passage_ne_fait_rien() -> void:
 	var level: Node = await _add_level()
 	await _move_player(level, -100.0)

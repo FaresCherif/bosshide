@@ -8,6 +8,8 @@ const SECTOR_DURATION := 2.0
 const SCAN_ORDER := [-1, 0, 1, 0, -1]
 # Sans duree de dos : balayage continu, ce cycle se repete sans fin
 const SWEEP_ORDER := [-1, 0, 1, 0]
+# Sans duree de dos : arret du regard a chaque bout (gauche, droite) avant de repartir
+const SIDE_PAUSE := 1.0
 const ARROW_WARNING := 1.0
 
 var _facing_duration: float
@@ -22,7 +24,7 @@ var _time_left: float
 func _init(facing := FACING_DURATION, back := BACK_DURATION, sector := SECTOR_DURATION) -> void:
 	_back_duration = back
 	_sector_duration = sector
-	_facing_duration = SWEEP_ORDER.size() * sector if _is_sweeping() else facing
+	_facing_duration = SWEEP_ORDER.size() * sector + 2.0 * SIDE_PAUSE if _is_sweeping() else facing
 	_time_left = _facing_duration
 
 
@@ -47,9 +49,10 @@ func update(delta: float) -> void:
 
 # Zone regardee a cet instant, valable pendant la phase de face
 func current_sector() -> int:
-	var order: Array = SWEEP_ORDER if _is_sweeping() else SCAN_ORDER
+	if _is_sweeping():
+		return sector_at(look_position(), 3.0)
 	var step := int((_facing_duration - _time_left) / _sector_duration)
-	return order[mini(step, order.size() - 1)]
+	return SCAN_ORDER[mini(step, SCAN_ORDER.size() - 1)]
 
 
 # Zone d'un point selon son decalage horizontal par rapport au manager
@@ -62,8 +65,14 @@ static func sector_at(offset_x: float, zone_width: float) -> int:
 	return 0
 
 
+# Milieu du tiers regarde, en decalage par rapport au manager : il glisse avec le regard
+func look_center(zone_width: float) -> float:
+	return look_position() * zone_width / 3.0
+
+
+# Le regard couvre un tiers de la zone, centre sur sa position : il balaie sans a-coup
 func sees(offset_x: float, zone_width: float) -> bool:
-	return _facing and sector_at(offset_x, zone_width) == current_sector()
+	return _facing and absf(offset_x - look_center(zone_width)) <= zone_width / 6.0
 
 
 # Regard continu entre -1 (gauche) et 1 (droite) : il passe -0.5 et 0.5 quand la zone change
@@ -72,10 +81,18 @@ func look_position() -> float:
 		return -1.0
 	var elapsed := _facing_duration - _time_left
 	if _is_sweeping():
-		# Milieu de la zone de droite ; le cycle boucle, on prend l'ecart le plus court
-		var from_right := absf(elapsed - 2.5 * _sector_duration)
-		from_right = minf(from_right, _facing_duration - from_right)
-		return maxf(-1.0, 1.0 - from_right / _sector_duration)
+		# Arret a gauche, aller vers la droite en deux tiers, arret a droite, retour
+		var travel := 2.0 * _sector_duration
+		if elapsed < SIDE_PAUSE:
+			return -1.0
+		elapsed -= SIDE_PAUSE
+		if elapsed < travel:
+			return -1.0 + 2.0 * elapsed / travel
+		elapsed -= travel
+		if elapsed < SIDE_PAUSE:
+			return 1.0
+		elapsed -= SIDE_PAUSE
+		return 1.0 - 2.0 * minf(elapsed, travel) / travel
 	var time_from_middle := absf(elapsed - _facing_duration / 2.0)
 	return maxf(-1.0, 1.0 - time_from_middle / _sector_duration)
 

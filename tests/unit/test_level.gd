@@ -1845,15 +1845,15 @@ func test_le_manager_attire_ne_voit_pas_a_travers_la_porte_fermee() -> void:
 	assert_false(level._progress.is_game_over(), "La porte fermee cache le joueur au manager")
 
 
-# Le manager et sa bande de vision sont entierement sous le cache noir de la porte
+# Le manager et son cone de vision sont entierement sous le cache noir de la porte
 func _assert_in_dark_room(door: Node2D, patrol: Node2D) -> void:
 	var cover: ColorRect = door.get_node("Cache")
 	var dark_left := door.position.x + cover.position.x
-	var strip: ColorRect = patrol.get_node("ZoneVisuelle")
+	var cone: VisionCone = patrol.get_node("ZoneVisuelle")
 	var sprite: AnimatedSprite2D = patrol.get_node("Visuel")
 	var sprite_half := sprite.sprite_frames.get_frame_texture(sprite.animation, 0).get_width() * sprite.scale.x / 2.0
 	assert_true(cover.visible, "La piece est encore dans le noir")
-	assert_gte(patrol.position.x + strip.position.x, dark_left, "La bande de vision reste dans le noir")
+	assert_gte(patrol.position.x + minf(cone.span().x, cone.apex.x), dark_left, "Le cone de vision reste dans le noir")
 	assert_gte(patrol.position.x - sprite_half, dark_left, "Le manager reste dans le noir")
 
 

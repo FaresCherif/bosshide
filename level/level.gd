@@ -270,7 +270,16 @@ func _switch_lane(wanted: LaneRules.Lane) -> void:
 	if LaneRules.can_switch(_player.lane(), wanted, _passage_in_reach(), _player.is_working(), busy):
 		_player.set_lane(wanted)
 		_fade_lane_1(wanted)
+		_follow_lane_with_camera(wanted)
 		Sfx.play(SoundBank.STEP)
+
+
+# La camera monte avec le joueur dans le couloir 2 (et redescend avec lui) : on voit le sol du
+# couloir ou il marche
+func _follow_lane_with_camera(lane: LaneRules.Lane) -> void:
+	var camera: Camera2D = _player.get_node("Camera2D")
+	var bottom := LevelBounds.camera_bottom(($Sol as Control).get_rect(), lane)
+	create_tween().tween_property(camera, "limit_bottom", bottom, LaneRules.SWITCH_DURATION).set_trans(Tween.TRANS_SINE)
 
 
 # Dans le couloir 2, on voit tout le couloir 1 en transparence : cloison, armoires, bureau du
@@ -286,7 +295,8 @@ func _lane_1_items() -> Array[CanvasItem]:
 	for corridor in _corridors:
 		items.append(corridor.get_node("Cloison"))
 	for node in _desks + _patrolling_managers:
-		items.append(node)
+		if node.lane == LaneRules.Lane.LANE_1:
+			items.append(node)
 	for node in [_key, _post_it, _colleague]:
 		if node != null:
 			items.append(node)
@@ -310,7 +320,7 @@ func _refresh_passage_prompts() -> void:
 	var action := "move_up" if _player.lane() == LaneRules.Lane.LANE_1 else "move_down"
 	for corridor in _corridors:
 		if can_switch and LaneRules.passage_in_reach(_player.position.x, corridor.passages_x()):
-			corridor.show_prompt(_player.position.x, KeyBindings.label(action))
+			corridor.show_prompt(_player.position.x, KeyBindings.label(action), LaneRules.prompt_y(_player.lane()))
 		else:
 			corridor.hide_prompt()
 
@@ -451,8 +461,6 @@ func _rise_text(message: String, node_name: String) -> void:
 	add_child(text)
 	text.reset_size()
 	var head := _player.position + Vector2(0, PlayerLook.FEET_Y - PlayerLook.HEIGHT)
-	if _player.lane() == LaneRules.Lane.LANE_2:
-		head.y += LaneRules.LANE_2_OFFSET_Y
 	text.position = head - Vector2(text.size.x / 2.0, text.size.y + 6.0)
 	var rise := create_tween().set_parallel()
 	rise.tween_property(text, "position:y", text.position.y - KEY_TEXT_RISE, KEY_TEXT_DURATION)
@@ -519,12 +527,24 @@ func _submit_code() -> void:
 			_player.set_busy(false)
 
 
-# Un manager attire ne traverse pas une porte fermee : il s'arrete dans la piece noire
+# Un manager attire ne traverse pas une porte fermee : il s'arrete dans la piece noire. Une
+# patrouille du couloir 2 court au point de son couloir le plus proche du bruit, sans en sortir.
 func _attract_patrols(target_x: float, speed_factor: float) -> void:
 	var closed_doors := LineOfSight.closed_doors_x(_doors)
 	for patrol in _patrolling_managers:
-		var stop := LineOfSight.attraction_stop(patrol.position.x, target_x, closed_doors, _attraction_margin(patrol))
+		var target := target_x
+		var corridor := _corridor_at(patrol.position.x) if patrol.lane == LaneRules.Lane.LANE_2 else null
+		if corridor != null:
+			target = LaneRules.clamp_to_span(target_x, corridor.span(), Corridor2.END_MARGIN)
+		var stop := LineOfSight.attraction_stop(patrol.position.x, target, closed_doors, _attraction_margin(patrol))
 		patrol.attract(stop, speed_factor)
+
+
+func _corridor_at(x: float) -> Corridor2:
+	for corridor: Corridor2 in _corridors:
+		if x >= corridor.span().x and x <= corridor.span().y:
+			return corridor
+	return null
 
 
 # Assez loin de la porte pour que le manager et sa bande de vision restent sous le cache noir

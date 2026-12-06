@@ -2,7 +2,8 @@ extends Node2D
 
 signal body_spotted(body: Node2D)
 
-const ARROW_MAX_ANGLE := deg_to_rad(60.0)
+# Les yeux du Boss, sous le haut de sa tete : le cone de vision part de la
+const EYES_BELOW_HEAD := 20.0
 
 # Reglages par niveau ; start_offset avance le cycle pour desynchroniser plusieurs managers
 @export var facing_duration := ManagerWatch.FACING_DURATION
@@ -16,10 +17,11 @@ var _watch: ManagerWatch
 # Images du boss (ManagerLook) : de face, les yeux sur le tiers regarde, ou de dos
 var _textures := {}
 
+# Regard en deux morceaux : le haut, des yeux aux pieds, derriere le Boss ; le bas, des pieds au
+# sol du couloir 1, par-dessus la moquette du couloir 2 mais derriere tout le reste
 @onready var _body_visual: Sprite2D = $Visuel
-@onready var _zone_visual: ColorRect = $ZoneVisuelle
-@onready var _sector_visual: ColorRect = $SecteurVisuel
-@onready var _arrow: Node2D = $Fleche
+@onready var _sector_visual: VisionCone = $SecteurVisuel
+@onready var _sector_floor_visual: VisionCone = $SecteurVisuelSol
 @onready var _zone: Area2D = $Zone
 @onready var _zone_width: float = $Zone/CollisionShape2D.shape.size.x
 
@@ -30,6 +32,31 @@ func _ready() -> void:
 	_watch = ManagerWatch.new(facing_duration, back_duration, sector_duration)
 	_watch.update(start_offset)
 	_refresh_display()
+
+
+# Hauteur des yeux du Boss
+func eyes() -> Vector2:
+	var head_top := _body_visual.position.y + (_body_visual.offset.y + ManagerLook.HEAD_TOP) * _body_visual.scale.y
+	return Vector2(0, head_top + EYES_BELOW_HEAD)
+
+
+# Sol regarde (de left_x a right_x) par le bas du cone ; le haut s'arrete aux pieds du Boss
+func _place_cone(upper: VisionCone, lower: VisionCone, center: float, width: float) -> void:
+	var apex := eyes()
+	var feet := _body_visual.position.y
+	var t := (feet - apex.y) / (PlayerLook.FEET_Y - apex.y)
+	for cone: VisionCone in [upper, lower]:
+		cone.apex = apex
+	upper.left_x = (center - width / 2.0) * t
+	upper.right_x = (center + width / 2.0) * t
+	upper.floor_y = feet
+	lower.left_x = center - width / 2.0
+	lower.right_x = center + width / 2.0
+	lower.floor_y = PlayerLook.FEET_Y
+	lower.top_y = feet
+
+
+
 
 
 func _physics_process(delta: float) -> void:
@@ -44,9 +71,7 @@ func _physics_process(delta: float) -> void:
 func _refresh_display() -> void:
 	var facing := _watch.is_facing()
 	_body_visual.texture = _textures[ManagerLook.watch_frame(facing, _watch.current_sector())]
-	_zone_visual.visible = facing
-	_sector_visual.visible = facing
-	var sector_width := _sector_visual.size.x
-	_sector_visual.position.x = _watch.current_sector() * sector_width - sector_width / 2.0
-	_arrow.visible = _watch.is_arrow_visible()
-	_arrow.rotation = -_watch.look_position() * ARROW_MAX_ANGLE
+	for cone: VisionCone in [_sector_visual, _sector_floor_visual]:
+		cone.visible = facing
+	# Le cone du tiers regarde glisse avec le regard, comme la detection
+	_place_cone(_sector_visual, _sector_floor_visual, _watch.look_center(_zone_width), _zone_width / 3.0)

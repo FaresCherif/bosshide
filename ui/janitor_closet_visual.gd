@@ -5,9 +5,10 @@ extends Control
 # Placard de menage dans le mur du fond (affichage seulement) : porte etroite grise, petite plaque
 # "JANITOR", seau et serpillere a cote. Discret : il ne ressemble pas a une sortie.
 # occupied : une affichette "CLOSED FOR CLEANING" pend a la poignee (le joueur s'y est enferme).
-# Coordonnees locales : milieu de la porte a x = 0, sol du couloir du fond a y = FLOOR_Y.
+# Coordonnees locales : milieu de la porte a x = 0, le placard est a la hauteur du corps du joueur
+# du couloir 2 ; sa porte s'ouvre dans le mur du fond, au pied duquel FLOOR_Y.
 
-const FLOOR_Y := -24.0
+const FLOOR_Y := LaneRules.BOSS_FEET_Y - LaneRules.LANE_2_Y
 const DOOR_SIZE := Vector2(40, 110)
 const DOOR := Color(0.42, 0.44, 0.46, 1)
 const FRAME := Color(0.3, 0.31, 0.33, 1)

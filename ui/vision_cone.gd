@@ -1,0 +1,63 @@
+@tool
+class_name VisionCone
+extends Node2D
+
+# Cone de vision d'un manager (affichage seulement) : un triangle translucide qui part de ses yeux
+# (apex) et couvre le sol regarde, de left_x a right_x a la hauteur floor_y (coordonnees locales).
+# top_y coupe le haut du cone : seule la bande de top_y a floor_y est dessinee (le Boss dessine le
+# haut de son regard derriere lui et le bas par-dessus la moquette du couloir 2).
+
+@export var apex := Vector2(0, -150):
+	set(value):
+		apex = value
+		queue_redraw()
+@export var left_x := -100.0:
+	set(value):
+		left_x = value
+		queue_redraw()
+@export var right_x := 100.0:
+	set(value):
+		right_x = value
+		queue_redraw()
+@export var floor_y := 32.0:
+	set(value):
+		floor_y = value
+		queue_redraw()
+@export var top_y := -INF:
+	set(value):
+		top_y = value
+		queue_redraw()
+# Lisere plus franc au sol regarde (pas sur le haut du regard du Boss, qui s'arrete a ses pieds)
+@export var floor_line := true:
+	set(value):
+		floor_line = value
+		queue_redraw()
+@export var color := Color(0.9, 0.2, 0.2, 0.25):
+	set(value):
+		color = value
+		queue_redraw()
+
+
+static func polygon(eyes: Vector2, left: float, right: float, ground: float, cut := -INF) -> PackedVector2Array:
+	if cut <= eyes.y:
+		return PackedVector2Array([eyes, Vector2(left, ground), Vector2(right, ground)])
+	# Bande sous la coupe : les bords du triangle a la hauteur cut
+	var t := (cut - eyes.y) / (ground - eyes.y)
+	return PackedVector2Array([
+		eyes.lerp(Vector2(left, ground), t), eyes.lerp(Vector2(right, ground), t),
+		Vector2(right, ground), Vector2(left, ground)])
+
+
+func points() -> PackedVector2Array:
+	return polygon(apex, left_x, right_x, floor_y, top_y)
+
+
+# Bord du sol regarde, de left_x a right_x
+func span() -> Vector2:
+	return Vector2(left_x, right_x)
+
+
+func _draw() -> void:
+	draw_colored_polygon(points(), color)
+	if floor_line:
+		draw_line(Vector2(left_x, floor_y), Vector2(right_x, floor_y), Color(color, minf(1.0, color.a * 3.0)), 3.0)

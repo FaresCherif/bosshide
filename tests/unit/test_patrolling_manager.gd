@@ -33,10 +33,19 @@ func test_la_zone_fait_150_pixels_de_large() -> void:
 	assert_eq(shape.size.x, 150.0, "La zone doit faire 150 pixels de large")
 
 
-func test_la_zone_visuelle_couvre_la_zone_de_detection() -> void:
+func test_le_cone_couvre_la_zone_de_detection() -> void:
 	var manager := _add_manager()
 	var shape: RectangleShape2D = manager.get_node("Zone/CollisionShape2D").shape
-	assert_eq(manager.get_node("ZoneVisuelle").size.x, shape.size.x, "La bande doit avoir la largeur de la zone")
+	var span: Vector2 = manager.get_node("ZoneVisuelle").span()
+	assert_eq(span.y - span.x, shape.size.x, "Le cone doit couvrir la largeur de la zone au sol")
+	assert_eq(manager.get_node("ZoneVisuelle").floor_y, PlayerLook.FEET_Y, "Jusqu'a son sol")
+
+
+func test_le_cone_part_de_ses_yeux_derriere_lui() -> void:
+	var manager := _add_manager()
+	var cone: VisionCone = manager.get_node("ZoneVisuelle")
+	assert_between(cone.apex.y, -64.0, 0.0, "Les yeux sont dans le haut du corps")
+	assert_lt(cone.z_index, 0, "Le cone est dessine derriere le manager")
 
 
 func test_le_manager_demarre_a_sa_limite_droite() -> void:
@@ -53,17 +62,17 @@ func test_le_manager_se_deplace() -> void:
 
 func test_en_allant_a_gauche_la_zone_est_a_gauche() -> void:
 	var manager := _add_manager()
-	var strip: ColorRect = manager.get_node("ZoneVisuelle")
+	var cone: VisionCone = manager.get_node("ZoneVisuelle")
 	assert_eq(manager.get_node("Zone/CollisionShape2D").position.x, -75.0, "La zone doit etre devant le manager")
-	assert_eq(strip.position.x, -150.0, "La bande doit etre devant le manager")
+	assert_eq(cone.span(), Vector2(-150, 0), "Le cone doit etre devant le manager")
 
 
 func test_en_allant_a_droite_la_zone_est_a_droite() -> void:
 	var manager := _add_manager()
-	var strip: ColorRect = manager.get_node("ZoneVisuelle")
+	var cone: VisionCone = manager.get_node("ZoneVisuelle")
 	manager._physics_process(TIME_TO_TURN_RIGHT)
 	assert_eq(manager.get_node("Zone/CollisionShape2D").position.x, 75.0, "La zone doit etre devant le manager")
-	assert_eq(strip.position.x, 0.0, "La bande doit etre devant le manager")
+	assert_eq(cone.span(), Vector2(0, 150), "Le cone doit etre devant le manager")
 
 
 func test_un_corps_devant_le_manager_est_repere() -> void:
@@ -187,3 +196,12 @@ func test_le_manager_qui_attend_au_digicode_ne_fait_pas_de_pas() -> void:
 	manager._physics_process(0.1)
 	_walk_to_step_frame(manager)
 	assert_does_not_have(Sfx.played, SoundBank.RUSH_STEP, "Arrete, le manager ne fait pas de pas")
+
+
+func test_une_patrouille_du_couloir_2_ne_voit_que_ce_couloir() -> void:
+	var manager: Node2D = load("res://manager/patrolling_manager.tscn").instantiate()
+	manager.lane = LaneRules.Lane.LANE_2
+	add_child_autofree(manager)
+	assert_eq(manager.get_node("Zone").collision_mask, LaneRules.layers(LaneRules.Lane.LANE_2), "Elle ne voit que le couloir 2")
+	assert_eq(manager.z_index, LaneRules.LANE_2_Z_INDEX, "Elle est derriere la cloison basse")
+	assert_lt(manager.get_node("Visuel").scale.x, _add_manager().get_node("Visuel").scale.x, "Plus petite, comme le joueur du couloir 2")

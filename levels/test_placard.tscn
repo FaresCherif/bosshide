@@ -57,10 +57,10 @@ position = Vector2(-400, 0)
 passages = PackedFloat32Array(50, 520)
 
 [node name="Placard" parent="." instance=ExtResource("8_closet")]
-position = Vector2(160, 0)
+position = Vector2(160, -104)
 
 [node name="CleConcierge" parent="." instance=ExtResource("9_keys")]
-position = Vector2(-190, 0)
+position = Vector2(-190, -104)
 
 [node name="Affiche" parent="." instance=ExtResource("6_sign")]
 position = Vector2(-300, 0)

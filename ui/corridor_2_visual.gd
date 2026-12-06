@@ -3,7 +3,8 @@ class_name Corridor2Visual
 extends Control
 
 # Couloir 2 (affichage seulement). Deux calques du meme dessin :
-# - FLOOR, derriere le joueur du couloir 2 : moquette vue dans les ouvertures et cartons qui ferment les bouts ;
+# - FLOOR, derriere le joueur du couloir 2 : sa moquette sur toute la longueur (on la voit au-dessus
+#   de la cloison et dans les ouvertures) et les cartons qui ferment les bouts ;
 # - PARTITION, devant lui : la cloison basse de bureau (tissu gris-bleu, liseré alu), coupee aux
 #   ouvertures, transparente quand le joueur est dans le couloir 2.
 # Coordonnees locales : x de 0 a length, sol du couloir 1 a y = 32 (FLOOR_Y).
@@ -12,7 +13,9 @@ enum Part { FLOOR, PARTITION }
 
 const FLOOR_Y := 32.0
 const PARTITION_TOP := -44.0
-const LANE_2_FLOOR_Y := -24.0
+# Ligne des pieds du joueur du couloir 2, et haut de sa moquette (contre le mur du fond)
+const LANE_2_FLOOR_Y := LaneRules.LANE_2_Y + 32.0
+const FLOOR_TOP := LaneRules.LANE_2_FLOOR_TOP
 const FABRIC := Color(0.33, 0.38, 0.46, 1)
 const FABRIC_DARK := Color(0.27, 0.31, 0.38, 1)
 const RAIL := Color(0.7, 0.72, 0.75, 1)
@@ -63,17 +66,18 @@ func _draw() -> void:
 
 
 func _draw_floor() -> void:
-	# Moquette du couloir 2, qui descend vers le couloir 1 dans chaque ouverture
+	# Moquette du couloir 2 sur toute sa longueur, du mur du fond jusqu'au couloir 1
+	draw_rect(Rect2(0, FLOOR_TOP, length, FLOOR_Y - FLOOR_TOP), CARPET)
+	# Plinthe au pied du mur du fond, et bord du sol la ou marche le joueur du couloir 2
+	draw_rect(Rect2(0, FLOOR_TOP - 4, length, 4), INK.lightened(0.15))
+	draw_line(Vector2(0, LANE_2_FLOOR_Y + 2), Vector2(length, LANE_2_FLOOR_Y + 2), CARPET.lightened(0.08), 2.0)
 	for middle: float in passages:
-		var left := middle - LaneRules.PASSAGE_WIDTH / 2.0
-		var right := middle + LaneRules.PASSAGE_WIDTH / 2.0
-		draw_rect(Rect2(left, LANE_2_FLOOR_Y - 6.0, right - left, FLOOR_Y - LANE_2_FLOOR_Y + 6.0), CARPET)
-		# Fleche peinte au sol : on peut passer ici
+		# Fleche peinte au sol dans l'ouverture : on peut passer d'un couloir a l'autre ici
 		var x := middle
-		var color := MARKING
-		draw_line(Vector2(x, LANE_2_FLOOR_Y + 4), Vector2(x, FLOOR_Y - 6), color, 2.0)
-		draw_colored_polygon(PackedVector2Array([Vector2(x - 6, LANE_2_FLOOR_Y + 10), Vector2(x + 6, LANE_2_FLOOR_Y + 10), Vector2(x, LANE_2_FLOOR_Y + 2)]), color)
-		draw_colored_polygon(PackedVector2Array([Vector2(x - 6, FLOOR_Y - 12), Vector2(x + 6, FLOOR_Y - 12), Vector2(x, FLOOR_Y - 4)]), color)
+		var top := PARTITION_TOP + 6.0
+		draw_line(Vector2(x, top + 4), Vector2(x, FLOOR_Y - 6), MARKING, 2.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 6, top + 10), Vector2(x + 6, top + 10), Vector2(x, top + 2)]), MARKING)
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 6, FLOOR_Y - 12), Vector2(x + 6, FLOOR_Y - 12), Vector2(x, FLOOR_Y - 4)]), MARKING)
 	# Cartons empiles aux deux bouts : le couloir s'arrete la
 	for x: float in [0.0, length - BOX_SIZE.x]:
 		_draw_box(Vector2(x, LANE_2_FLOOR_Y - BOX_SIZE.y))
