@@ -3,12 +3,12 @@ class_name WallDeviceButton
 extends GlowButton
 
 # Bouton du menu dessine comme un objet fixe au mur, avec le halo de GlowButton. Le fond vient du theme
-# (TimeClockButton, ClipboardButton, ShredderButton, AlarmButton) ; ce script ajoute les details
+# (TimeClockButton, ClipboardButton, ShredderButton, AlarmButton, KeyboardButton) ; ce script ajoute les details
 # dans le haut de l'objet, au-dessus du texte (affichage seulement).
 
-const DEVICES := ["time_clock", "clipboard", "shredder", "alarm"]
+const DEVICES := ["time_clock", "clipboard", "shredder", "alarm", "keyboard"]
 
-@export_enum("time_clock", "clipboard", "shredder", "alarm") var device := "time_clock":
+@export_enum("time_clock", "clipboard", "shredder", "alarm", "keyboard") var device := "time_clock":
 	set(value):
 		device = value if DEVICES.has(value) else "time_clock"
 		queue_redraw()
@@ -24,6 +24,8 @@ func _draw() -> void:
 			_draw_shredder()
 		"alarm":
 			_draw_alarm()
+		"keyboard":
+			_draw_keyboard()
 	# Halo d'interaction par-dessus l'objet
 	super()
 
@@ -72,3 +74,29 @@ func _draw_alarm() -> void:
 	draw_rect(glass, Color(1, 1, 1, 0.12))
 	draw_rect(glass, Color(1, 1, 1, 0.7), false, 2.0)
 	draw_line(glass.position + Vector2(10, 8), glass.position + Vector2(24, 22), Color(1, 1, 1, 0.5), 2.0)
+
+
+# Vieux clavier beige accroche au mur par son cable en tire-bouchon, trois rangees de touches
+func _draw_keyboard() -> void:
+	var cable := Color(0.22, 0.22, 0.24, 1)
+	var top := Vector2(size.x / 2.0, 0)
+	draw_circle(top + Vector2(0, -18), 4.0, Color(0.55, 0.56, 0.6, 1))
+	for i in 4:
+		draw_arc(top + Vector2(0, -15 + i * 4), 4.0, PI * 0.1, PI * 1.9, 8, cable, 2.0)
+	var key_color := Color(0.95, 0.93, 0.86, 1)
+	var key_edge := Color(0.55, 0.5, 0.42, 1)
+	var rows := [[12, 0.0], [11, 6.0], [10, 12.0]]
+	var key_size := Vector2(10, 8)
+	var gap := 2.0
+	for r in rows.size():
+		var count: int = rows[r][0]
+		var width := count * key_size.x + (count - 1) * gap
+		var x: float = (size.x - width) / 2.0 + rows[r][1] - 6.0
+		for k in count:
+			var rect := Rect2(Vector2(x + k * (key_size.x + gap), 8 + r * (key_size.y + gap)), key_size)
+			draw_rect(rect, key_edge)
+			draw_rect(rect.grow_individual(-1, -1, -1, -2), key_color)
+	# Barre d'espace
+	var space := Rect2(size.x / 2.0 - 28, 8 + 3 * (key_size.y + gap), 56, key_size.y - 2)
+	draw_rect(space, key_edge)
+	draw_rect(space.grow_individual(-1, -1, -1, -2), key_color)

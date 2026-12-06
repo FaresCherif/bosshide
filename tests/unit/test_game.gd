@@ -9,6 +9,11 @@ func before_each() -> void:
 	SoundSettings.erase()
 
 
+# Les touches changees par un test ne doivent pas suivre les suivants
+func after_each() -> void:
+	KeyBindings.new().apply()
+
+
 func after_all() -> void:
 	SaveData.erase()
 	SoundSettings.erase()
@@ -1205,3 +1210,136 @@ func test_r_sur_le_diplome_relance_le_niveau_1_sans_intro() -> void:
 	game._unhandled_input(_pressed("restart"))
 	assert_null(_story(game), "Pas d'intro en rejouant depuis le diplome")
 	assert_eq(_level(game).scene_file_path, Game.LEVELS[0])
+
+
+func _key_form(game: Node) -> KeyForm:
+	return game.get_node("Interface/Touches")
+
+
+func _keyboard_button(game: Node) -> Button:
+	return _button(game, "MenuPrincipal/Clavier")
+
+
+func _key_press(keycode: int) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = keycode
+	event.physical_keycode = keycode
+	event.pressed = true
+	return event
+
+
+func _remap(game: Node, action: String, slot: int, keycode: int) -> void:
+	_key_form(game).slot_button(action, slot).pressed.emit()
+	_key_form(game)._input(_key_press(keycode))
+
+
+func test_le_menu_a_un_clavier_au_mur() -> void:
+	var game := _add_game()
+	var keyboard := _keyboard_button(game)
+	assert_true(keyboard is WallDeviceButton, "Le clavier doit etre un objet du mur")
+	assert_eq(keyboard.device, "keyboard")
+	assert_eq(keyboard.theme_type_variation, &"KeyboardButton")
+	assert_eq(keyboard.text, "Remap keys")
+	assert_true(keyboard is GlowButton, "Le clavier doit briller au survol")
+	assert_eq(keyboard.mouse_default_cursor_shape, Control.CURSOR_POINTING_HAND)
+	assert_false(_key_form(game).visible, "Le formulaire doit etre cache au depart")
+
+
+func test_le_clavier_du_mur_ne_cache_rien() -> void:
+	var game := _add_game_in_viewport()
+	await wait_frames(2)
+	var menu := "Interface/MenuPrincipal/"
+	var keyboard := _keyboard_button(game).get_global_rect()
+	assert_true(Rect2(0, 0, 1152, 560).encloses(keyboard), "Le clavier doit rester sur le mur, au-dessus de la plinthe")
+	for path in ["Badge/Carte", "Slogan", "Boutons", "HautParleur", "Decor/Horloge", "Decor/EmployeDuMois", "Decor/Affiche", "Decor/PanneauWC"]:
+		assert_false(keyboard.intersects(game.get_node(menu + path).get_global_rect()), "Le clavier ne doit pas chevaucher " + path)
+
+
+func test_le_clavier_du_mur_ouvre_le_formulaire() -> void:
+	var game := _add_game()
+	Sfx.played.clear()
+	_keyboard_button(game).pressed.emit()
+	await wait_frames(2)
+	assert_true(_key_form(game).visible, "Le formulaire doit s'ouvrir")
+	assert_true(game.get_node("Interface/MenuPrincipal").visible, "Le menu reste visible dessous")
+	assert_has(Sfx.played, SoundBank.CLOCK_IN, "Comme les autres objets du mur, la pointeuse sonne")
+	for button: Button in [_button(game, "MenuPrincipal/Boutons/Jouer"), _keyboard_button(game), _photo_button(game)]:
+		assert_true(button.disabled, button.name + " doit etre inactif sous le formulaire")
+	assert_eq(game.get_viewport().gui_get_focus_owner(), _key_form(game).get_node("Boutons/Envoyer"), "Le focus doit etre sur Submit")
+
+
+func test_echap_ferme_le_formulaire_et_rend_le_focus_au_clavier() -> void:
+	var game := _add_game()
+	_keyboard_button(game).pressed.emit()
+	game._unhandled_input(_pressed("ui_cancel"))
+	await wait_frames(2)
+	assert_false(_key_form(game).visible, "Echap doit fermer le formulaire")
+	assert_false(_keyboard_button(game).disabled, "Le menu doit redevenir actif")
+	assert_eq(game.get_viewport().gui_get_focus_owner(), _keyboard_button(game), "Le focus doit revenir au clavier")
+
+
+func test_submit_ferme_le_formulaire() -> void:
+	var game := _add_game()
+	_keyboard_button(game).pressed.emit()
+	_key_form(game).get_node("Boutons/Envoyer").pressed.emit()
+	assert_false(_key_form(game).visible)
+	assert_true(game.get_node("Interface/MenuPrincipal").visible, "On revient au menu")
+
+
+func test_bas_depuis_clock_in_mene_au_clavier() -> void:
+	var game := _add_game()
+	var play := _button(game, "MenuPrincipal/Boutons/Jouer")
+	var keyboard := _keyboard_button(game)
+	assert_eq(play.get_node(play.focus_neighbor_bottom), keyboard)
+	assert_eq(keyboard.get_node(keyboard.focus_neighbor_top), play)
+	assert_eq(keyboard.get_node(keyboard.focus_neighbor_right), play)
+
+
+func test_la_pause_ouvre_le_formulaire_et_y_revient() -> void:
+	var game := _add_game_playing()
+	_pause(game)
+	var pause_button := _button(game, "Pause/Boutons/Touches")
+	assert_eq(pause_button.text, "Keyboard settings")
+	assert_lt(pause_button.get_index(), _button(game, "Pause/Boutons/Menu").get_index(), "Go home early reste en dernier, au-dessus du volume")
+	pause_button.pressed.emit()
+	assert_true(_key_form(game).visible, "La pause doit ouvrir le formulaire")
+	assert_false(game.get_node("Interface/MenuPrincipal").visible, "Le menu principal ne s'affiche pas en plein niveau")
+	assert_eq(_level(game).process_mode, Node.PROCESS_MODE_DISABLED, "Le niveau reste fige")
+	game._unhandled_input(_pressed("ui_cancel"))
+	await wait_frames(2)
+	assert_false(_key_form(game).visible)
+	assert_true(game.get_node("Interface/Pause").visible, "On revient a la pause")
+	assert_eq(_level(game).process_mode, Node.PROCESS_MODE_DISABLED, "Le niveau reste en pause")
+	assert_eq(game.get_viewport().gui_get_focus_owner(), pause_button, "Le focus revient sur Keyboard settings")
+
+
+func test_une_touche_changee_sert_au_jeu_et_est_relue_au_lancement() -> void:
+	var game := _add_game()
+	_keyboard_button(game).pressed.emit()
+	_remap(game, "grab_key", 0, KEY_G)
+	assert_eq(KeyBindings.label("grab_key"), "G", "La touche doit servir tout de suite")
+	KeyBindings.new().apply()
+	var next_game := _add_game()
+	assert_eq(KeyBindings.label("grab_key"), "G", "La touche doit etre relue au lancement")
+	assert_eq(_key_form(next_game).slot_button("grab_key", 0).text, "G")
+
+
+func test_broyer_son_dossier_garde_les_touches() -> void:
+	var game := _add_game()
+	_keyboard_button(game).pressed.emit()
+	_remap(game, "restart", 0, KEY_T)
+	_key_form(game).get_node("Boutons/Envoyer").pressed.emit()
+	_shred_button(game).pressed.emit()
+	_shred_dialog(game).get_node("Broyer").pressed.emit()
+	KeyBindings.new().apply()
+	_add_game()
+	assert_eq(KeyBindings.label("restart"), "T", "Broyer son dossier ne doit pas toucher aux touches")
+
+
+func test_changer_une_touche_en_pause_met_a_jour_les_textes_du_niveau() -> void:
+	var game := _add_game_playing()
+	_pause(game)
+	_button(game, "Pause/Boutons/Touches").pressed.emit()
+	_remap(game, "restart", 0, KEY_T)
+	var help: Label = _level(game).get_node("Interface/MessageGameOver/Aide")
+	assert_string_starts_with(help.text, "T:", "L'aide du game over doit nommer la nouvelle touche")

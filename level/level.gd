@@ -274,13 +274,22 @@ func _grab_key() -> void:
 	_refresh_key_prompt()
 
 
-# La touche F dessinee au-dessus de la cle, seulement quand elle peut servir
+# La touche de la cle (F par defaut) dessinee au-dessus d'elle, seulement quand elle peut servir
 func _refresh_key_prompt() -> void:
-	var prompt: Control = _key.get_node("Touche")
+	var prompt: Label = _key.get_node("Touche")
 	var show := InteractionHint.can_grab_key(_interaction_state())
 	if show and not prompt.visible:
+		_label_key_prompt(prompt)
 		UiFx.pop_in(prompt)
 	prompt.visible = show
+
+
+# Le nom de la touche choisie, la touche dessinee s'elargissant autour et restant centree sur la cle
+func _label_key_prompt(prompt: Label) -> void:
+	prompt.text = InteractionHint.grab_key_label()
+	prompt.size = Vector2(maxf(prompt.custom_minimum_size.x, prompt.get_minimum_size().x), prompt.size.y)
+	prompt.position.x = -prompt.size.x / 2.0
+	prompt.pivot_offset = prompt.size / 2.0
 
 
 # Ce qui est a portee du joueur, pour InteractionHint

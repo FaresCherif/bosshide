@@ -2,21 +2,19 @@ class_name InteractionHint
 extends RefCounted
 
 # Ce que fait la touche E selon la position du joueur, sans dependre de l'arbre.
-# La cle se prend avec une autre touche (F, action grab_key) : can_grab_key.
+# La cle se prend avec une autre touche (F par defaut, action grab_key) : can_grab_key.
 
 enum Action { NONE, TYPE_CODE, READ_CODE, OPEN_DOOR, LOCKED_DOOR, WORK, STOP_WORK }
 
-# Texte de la touche dessinee au-dessus de la cle
-const GRAB_KEY_LABEL := "F"
-
+# {work} devient la touche choisie par le joueur (KeyBindings.format)
 const LABELS := {
 	Action.NONE: "",
-	Action.TYPE_CODE: "E: type the code",
-	Action.READ_CODE: "E: read the post-it",
-	Action.OPEN_DOOR: "E: open the door",
+	Action.TYPE_CODE: "{work}: type the code",
+	Action.READ_CODE: "{work}: read the post-it",
+	Action.OPEN_DOOR: "{work}: open the door",
 	Action.LOCKED_DOOR: "Locked - find the key",
-	Action.WORK: "E: pretend to work",
-	Action.STOP_WORK: "E: stop pretending",
+	Action.WORK: "{work}: pretend to work",
+	Action.STOP_WORK: "{work}: stop pretending",
 }
 
 
@@ -48,4 +46,9 @@ static func can_grab_key(state: Dictionary) -> bool:
 
 
 static func label(action: Action) -> String:
-	return LABELS[action]
+	return KeyBindings.format(LABELS[action])
+
+
+# Texte de la touche dessinee au-dessus de la cle
+static func grab_key_label() -> String:
+	return KeyBindings.label("grab_key")

@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://game/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://ui/cork_board.gd" id="2_cork"]
@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://ui/glow_button.gd" id="9_glow"]
 [ext_resource type="Script" path="res://ui/pa_speaker.gd" id="10_speaker"]
 [ext_resource type="PackedScene" path="res://ui/annual_review.tscn" id="11_review"]
+[ext_resource type="PackedScene" path="res://ui/key_form.tscn" id="12_keys"]
 
 [sub_resource type="StyleBoxFlat" id="GrantedBorder"]
 content_margin_left = 14.0
@@ -176,9 +177,9 @@ script = ExtResource("6_clock")
 [node name="EmployeDuMois" type="Panel" parent="Interface/MenuPrincipal/Decor"]
 layout_mode = 0
 offset_left = 40.0
-offset_top = 200.0
+offset_top = 186.0
 offset_right = 220.0
-offset_bottom = 470.0
+offset_bottom = 456.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("FrameWood")
 
@@ -328,6 +329,18 @@ mouse_default_cursor_shape = 2
 max_value = 1.0
 step = 0.05
 value = 0.8
+
+[node name="Clavier" type="Button" parent="Interface/MenuPrincipal"]
+offset_left = 40.0
+offset_top = 466.0
+offset_right = 220.0
+offset_bottom = 554.0
+focus_neighbor_top = NodePath("../Boutons/Jouer")
+focus_neighbor_right = NodePath("../Boutons/Jouer")
+theme_type_variation = &"KeyboardButton"
+text = "Remap keys"
+script = ExtResource("8_device")
+device = "keyboard"
 
 [node name="Badge" type="Control" parent="Interface/MenuPrincipal"]
 anchors_preset = 5
@@ -503,7 +516,8 @@ alignment = 1
 
 [node name="Jouer" type="Button" parent="Interface/MenuPrincipal/Boutons"]
 layout_mode = 2
-focus_neighbor_bottom = NodePath("../../HautParleur/Volume")
+focus_neighbor_left = NodePath("../../Clavier")
+focus_neighbor_bottom = NodePath("../../Clavier")
 custom_minimum_size = Vector2(150, 116)
 theme_type_variation = &"TimeClockButton"
 focus_neighbor_top = NodePath("../../Badge/BoutonPhoto")
@@ -819,7 +833,7 @@ anchor_bottom = 0.5
 offset_left = -250.0
 offset_top = -220.0
 offset_right = 250.0
-offset_bottom = 196.0
+offset_bottom = 252.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -866,7 +880,7 @@ anchor_bottom = 0.5
 offset_left = -170.0
 offset_top = -66.0
 offset_right = 170.0
-offset_bottom = 114.0
+offset_bottom = 178.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 14
@@ -878,6 +892,10 @@ text = "Back to work"
 [node name="Selection" type="Button" parent="Interface/Pause/Boutons"]
 layout_mode = 2
 text = "Change mission"
+
+[node name="Touches" type="Button" parent="Interface/Pause/Boutons"]
+layout_mode = 2
+text = "Keyboard settings"
 
 [node name="Menu" type="Button" parent="Interface/Pause/Boutons"]
 layout_mode = 2
@@ -891,9 +909,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -170.0
-offset_top = 132.0
+offset_top = 196.0
 offset_right = 170.0
-offset_bottom = 168.0
+offset_bottom = 232.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 14
@@ -913,3 +931,6 @@ focus_neighbor_top = NodePath("../../Boutons/Menu")
 max_value = 1.0
 step = 0.05
 value = 0.8
+
+[node name="Touches" parent="Interface" instance=ExtResource("12_keys")]
+visible = false

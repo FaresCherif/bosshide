@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://ui/annual_review.gd" id="1_review"]
 [ext_resource type="Script" path="res://ui/annual_diploma.gd" id="2_diploma"]
 [ext_resource type="Script" path="res://ui/id_photo.gd" id="3_photo"]
 [ext_resource type="FontFile" path="res://assets/fonts/PermanentMarker-Regular.ttf" id="4_marker"]
+[ext_resource type="Script" path="res://ui/key_hint_label.gd" id="5_key_hint"]
 
 [node name="AnnualReview" type="Control"]
 layout_mode = 3
@@ -187,6 +188,7 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_type_variation = &"HudLabel"
 theme_override_font_sizes/font_size = 22
-text = "R: play again - Esc: mission list"
+text = "{restart}: play again - Esc: mission list"
 horizontal_alignment = 1
 vertical_alignment = 1
+script = ExtResource("5_key_hint")

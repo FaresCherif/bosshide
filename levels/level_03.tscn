@@ -67,7 +67,7 @@ shape = SubResource("RectangleShape2D_arrivee")
 [node name="Affiche" parent="." instance=ExtResource("11_sign")]
 position = Vector2(-880, 0)
 text = "Doors are locked.
-Press F for the key.
+Press {grab_key} for the key.
 Nobody will notice."
 
 [node name="Bureaux" type="Node2D" parent="."]

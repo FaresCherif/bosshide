@@ -3,7 +3,7 @@ extends Node
 
 # Menu principal, selecteur de niveau, puis niveaux charges un par un avec leurs scores
 
-enum Screen { MENU, PHOTO, SHRED, SELECTOR, LEVEL, PAUSE, STORY, END }
+enum Screen { MENU, PHOTO, SHRED, SELECTOR, LEVEL, PAUSE, STORY, END, KEYS }
 
 const LEVELS := [
 	"res://levels/level_01.tscn",
@@ -42,6 +42,9 @@ var _clocking_in := false
 var _sequence := LevelSequence.new(LEVELS)
 var _profile := EmployeeProfile.new()
 var _sound := SoundSettings.new()
+var _bindings := KeyBindings.new()
+# Ecran sous le formulaire des touches (menu ou pause), ou il revient a la fermeture
+var _keys_return := Screen.MENU
 # Image ou une touche de navigation a ete pressee : le focus qui change alors vient du joueur
 var _navigation_frame := -1
 var _level: Node = null
@@ -78,11 +81,21 @@ var _screen := Screen.MENU
 @onready var _speaker: PaSpeaker = $Interface/MenuPrincipal/HautParleur
 @onready var _menu_volume: HSlider = $Interface/MenuPrincipal/HautParleur/Volume
 @onready var _pause_volume: HSlider = $Interface/Pause/Son/Volume
+@onready var _keyboard_button: Button = $Interface/MenuPrincipal/Clavier
+@onready var _pause_keys_button: Button = $Interface/Pause/Boutons/Touches
+@onready var _key_form: KeyForm = $Interface/Touches
 
 
 func _ready() -> void:
 	SaveData.load_into(_sequence, _profile)
 	_sound.load_from()
+	_bindings.load_from()
+	_bindings.apply()
+	_key_form.setup(_bindings)
+	_key_form.closed.connect(_close_key_form)
+	_key_form.bindings_changed.connect(_on_bindings_changed)
+	_keyboard_button.pressed.connect(_open_key_form)
+	_pause_keys_button.pressed.connect(_open_key_form)
 	for slider in [_menu_volume, _pause_volume]:
 		slider.value_changed.connect(_on_volume_changed)
 	_show_volume()
@@ -127,6 +140,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.is_action_pressed("ui_cancel"):
 				get_viewport().set_input_as_handled()
 				_close_shred_dialog()
+		Screen.KEYS:
+			if event.is_action_pressed("ui_cancel"):
+				get_viewport().set_input_as_handled()
+				_close_key_form()
 		Screen.SELECTOR:
 			if event.is_action_pressed("ui_cancel"):
 				_show_menu()
@@ -266,13 +283,36 @@ func _shred_file() -> void:
 	_close_shred_dialog()
 
 
+# Le formulaire s'ouvre par-dessus le menu (inactif dessous) ou la pause (le niveau reste fige)
+func _open_key_form() -> void:
+	_keys_return = _screen
+	_set_screen(Screen.KEYS)
+	if _keys_return == Screen.MENU:
+		_set_menu_enabled(false)
+	_key_form.open()
+
+
+func _close_key_form() -> void:
+	_set_screen(_keys_return)
+	if _keys_return == Screen.MENU:
+		_set_menu_enabled(true)
+		_keyboard_button.call_deferred("grab_focus")
+	else:
+		_pause_keys_button.call_deferred("grab_focus")
+
+
+# Les affiches et les aides du niveau en cours nomment la nouvelle touche
+func _on_bindings_changed() -> void:
+	get_tree().call_group(KeyHintLabel.GROUP, "refresh_keys")
+
+
 func _save() -> void:
 	SaveData.save(_sequence, _profile)
 
 
-# Les choix de l'ecran de menu : objets du mur et photo du badge
+# Les choix de l'ecran de menu : objets du mur (clavier compris) et photo du badge
 func _menu_buttons() -> Array[BaseButton]:
-	return [_play_button, _select_button, _shred_button, _quit_button, _photo_button]
+	return [_play_button, _select_button, _shred_button, _quit_button, _photo_button, _keyboard_button]
 
 
 func _set_menu_enabled(enabled: bool) -> void:
@@ -318,14 +358,17 @@ func _tilt_level_post_its() -> void:
 # Un seul ecran visible a la fois
 func _set_screen(screen: Screen) -> void:
 	_screen = screen
-	_background.visible = screen in [Screen.MENU, Screen.PHOTO, Screen.SHRED, Screen.SELECTOR, Screen.END]
-	_menu.visible = screen in [Screen.MENU, Screen.PHOTO, Screen.SHRED]
-	_picker.visible = screen == Screen.PHOTO
-	_shred_dialog.visible = screen == Screen.SHRED
-	_selector.visible = screen == Screen.SELECTOR
-	_level_label.visible = screen == Screen.LEVEL or screen == Screen.PAUSE
-	_pause.visible = screen == Screen.PAUSE
-	_end_screen.visible = screen == Screen.END
+	# Sous le formulaire des touches, l'ecran d'ou il a ete ouvert reste affiche
+	var shown := _keys_return if screen == Screen.KEYS else screen
+	_background.visible = shown in [Screen.MENU, Screen.PHOTO, Screen.SHRED, Screen.SELECTOR, Screen.END]
+	_menu.visible = shown in [Screen.MENU, Screen.PHOTO, Screen.SHRED]
+	_picker.visible = shown == Screen.PHOTO
+	_shred_dialog.visible = shown == Screen.SHRED
+	_selector.visible = shown == Screen.SELECTOR
+	_level_label.visible = shown == Screen.LEVEL or shown == Screen.PAUSE
+	_pause.visible = shown == Screen.PAUSE
+	_end_screen.visible = shown == Screen.END
+	_key_form.visible = screen == Screen.KEYS
 
 
 func _show_menu() -> void:

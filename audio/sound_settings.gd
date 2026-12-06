@@ -42,8 +42,10 @@ func load_from(file_path := "") -> void:
 		set_volume(float(value))
 
 
+# Relit le fichier pour garder les touches qui y sont rangees (KeyBindings)
 func save(file_path := "") -> void:
 	var config := ConfigFile.new()
+	config.load(_resolve(file_path))
 	config.set_value(SECTION, KEY, _volume)
 	config.save(_resolve(file_path))
 

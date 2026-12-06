@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/PermanentMarker-Regular.ttf" id="1_marker"]
 [ext_resource type="Shader" path="res://ui/cctv.gdshader" id="2_cctv"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://ui/toilet_paper.gd" id="8_paper"]
 [ext_resource type="Script" path="res://ui/keypad_keys.gd" id="90_keypad_keys"]
 [ext_resource type="Script" path="res://ui/key_visual.gd" id="91_key_visual"]
+[ext_resource type="Script" path="res://ui/key_hint_label.gd" id="92_key_hint"]
 
 [sub_resource type="ShaderMaterial" id="Cctv"]
 shader = ExtResource("2_cctv")
@@ -279,8 +280,9 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"HudLabel"
 theme_override_font_sizes/font_size = 20
-text = "R: play again - Esc: level select"
+text = "{restart}: play again - Esc: level select"
 horizontal_alignment = 1
+script = ExtResource("92_key_hint")
 
 [node name="MessageGameOver" type="Control" parent="."]
 visible = false
@@ -590,8 +592,10 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(0.45, 0.42, 0.36, 1)
 theme_override_font_sizes/font_size = 18
-text = "R: play again - Esc: level select"
+text = "{restart}: play again - Esc: level select"
 horizontal_alignment = 1
+script = ExtResource("92_key_hint")
+
 [node name="IndicateurCle" type="Label" parent="."]
 theme_type_variation = &"HudLabel"
 visible = false

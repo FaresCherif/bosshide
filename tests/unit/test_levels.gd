@@ -334,4 +334,4 @@ func test_l_affiche_du_niveau_3_indique_la_touche_de_la_cle() -> void:
 	var level := _instantiate("res://levels/level_03.tscn")
 	var sign: TutorialSign = level.find_children("*", "Node2D", true, false).filter(
 		func(node: Node) -> bool: return node is TutorialSign)[0]
-	assert_string_contains(sign.text, "Press F", "L'affiche doit dire comment prendre la cle")
+	assert_string_contains(sign.displayed_text(), "Press F", "L'affiche doit dire comment prendre la cle")

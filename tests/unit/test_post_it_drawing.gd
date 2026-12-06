@@ -91,6 +91,8 @@ func test_un_objet_du_mur_inconnu_retombe_sur_la_pointeuse() -> void:
 	assert_eq(button.device, "alarm")
 	button.device = "coffee_machine"
 	assert_eq(button.device, "time_clock", "Un objet inconnu doit retomber sur la pointeuse")
+	button.device = "keyboard"
+	assert_eq(button.device, "keyboard", "Le clavier du mur est un objet connu")
 
 
 func test_le_halo_brille_au_survol_et_pulse_au_repos() -> void:

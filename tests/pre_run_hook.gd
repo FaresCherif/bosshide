@@ -12,3 +12,4 @@ func run() -> void:
 	SaveData.erase()
 	SoundSettings.path = TEST_SETTINGS_PATH
 	SoundSettings.erase()
+	KeyBindings.path = TEST_SETTINGS_PATH

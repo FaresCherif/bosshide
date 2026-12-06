@@ -3,6 +3,10 @@ extends GutTest
 const SCENE_PATH := "res://level/tutorial_sign.tscn"
 
 
+func after_each() -> void:
+	KeyBindings.new().apply()
+
+
 func _add_sign(text: String) -> Node2D:
 	var scene: PackedScene = load(SCENE_PATH)
 	var sign: Node2D = scene.instantiate()
@@ -35,3 +39,16 @@ func test_l_affiche_est_au_mur_au_dessus_des_tetes() -> void:
 func test_l_affiche_ne_bloque_rien() -> void:
 	var sign := _add_sign("Hurry.")
 	assert_eq(sign.find_children("*", "CollisionObject2D", true, false).size(), 0, "L'affiche est purement decorative")
+
+
+func test_l_affiche_ecrit_la_touche_choisie() -> void:
+	var sign := _add_sign("Sit at a desk ({work}).")
+	var label: Label = sign.get_node("Feuille/Texte")
+	assert_eq(label.text, "Sit at a desk (E).", "{work} devient la touche de travail")
+	assert_eq(sign.displayed_text(), label.text)
+	assert_eq(sign.text, "Sit at a desk ({work}).", "Le modele garde le nom de l'action")
+	var bindings := KeyBindings.new()
+	bindings.assign("work", 0, KEY_X)
+	bindings.apply()
+	get_tree().call_group(KeyHintLabel.GROUP, "refresh_keys")
+	assert_eq(label.text, "Sit at a desk (X).", "L'affiche suit la nouvelle touche")

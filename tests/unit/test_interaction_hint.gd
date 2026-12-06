@@ -3,6 +3,11 @@ extends GutTest
 const A := InteractionHint.Action
 
 
+func after_each() -> void:
+	# Remet les touches du projet apres les tests qui en changent
+	KeyBindings.new().apply()
+
+
 func _state(overrides: Dictionary) -> Dictionary:
 	var state := {
 		"can_act": true, "at_keypad": false, "on_post_it": false, "at_door": false,
@@ -47,7 +52,7 @@ func test_f_prend_la_cle_a_portee() -> void:
 	assert_true(InteractionHint.can_grab_key(_state({"on_key": true, "on_desk": true, "working": true})), "Meme en fouillant l'armoire")
 	assert_false(InteractionHint.can_grab_key(_state({"on_desk": true})), "Loin de la cle, F ne fait rien")
 	assert_false(InteractionHint.can_grab_key(_state({"can_act": false, "on_key": true})), "Rien quand le joueur ne peut pas agir")
-	assert_eq(InteractionHint.GRAB_KEY_LABEL, OS.get_keycode_string(KEY_F), "La touche dessinee est F")
+	assert_eq(InteractionHint.grab_key_label(), OS.get_keycode_string(KEY_F), "La touche dessinee est F")
 
 
 func test_le_bureau() -> void:
@@ -67,3 +72,12 @@ func test_les_libelles() -> void:
 	assert_eq(InteractionHint.label(A.WORK), "E: pretend to work")
 	assert_eq(InteractionHint.label(A.STOP_WORK), "E: stop pretending")
 	assert_eq(InteractionHint.label(A.NONE), "")
+
+
+func test_les_libelles_suivent_les_touches_choisies() -> void:
+	var bindings := KeyBindings.new()
+	bindings.assign("grab_key", 0, KEY_G)
+	bindings.assign("work", 0, KEY_SPACE)
+	bindings.apply()
+	assert_eq(InteractionHint.grab_key_label(), "G", "La touche dessinee au-dessus de la cle suit grab_key")
+	assert_eq(InteractionHint.label(A.WORK), "Space: pretend to work", "Les aides suivent la touche de travail")

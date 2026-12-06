@@ -500,7 +500,7 @@ func test_la_touche_f_s_affiche_au_dessus_de_la_cle_a_portee() -> void:
 	var prompt: Label = level.get_node("Cle/Touche")
 	await wait_physics_frames(2)
 	assert_false(prompt.visible, "Loin de la cle, la touche est cachee")
-	assert_eq(prompt.text, InteractionHint.GRAB_KEY_LABEL)
+	assert_eq(prompt.text, InteractionHint.grab_key_label())
 	assert_lt(prompt.get_rect().end.y, level.get_node("Cle/Visuel").position.y, "La touche est au-dessus de la cle")
 
 	await _place_player_on_key_behind_manager(level)
@@ -517,6 +517,20 @@ func test_la_touche_f_disparait_quand_le_joueur_s_eloigne() -> void:
 	level.get_node("Player").position.x -= 300.0
 	await wait_physics_frames(3)
 	assert_false(level.get_node("Cle/Touche").visible, "Loin de la cle, la touche est cachee")
+
+
+func test_la_touche_au_dessus_de_la_cle_suit_la_touche_choisie() -> void:
+	var bindings := KeyBindings.new()
+	bindings.assign("grab_key", 0, KEY_TAB)
+	bindings.apply()
+	var level: Node = add_child_autofree(_load_level())
+	var prompt: Label = level.get_node("Cle/Touche")
+	await _place_player_on_key_behind_manager(level)
+	KeyBindings.new().apply()
+	assert_true(prompt.visible, "Sur la cle, la touche s'affiche")
+	assert_eq(prompt.text, "Tab", "La touche dessinee est celle choisie par le joueur")
+	assert_gte(prompt.size.x, prompt.get_minimum_size().x, "Le nom de la touche doit tenir dans la touche")
+	assert_almost_eq(prompt.position.x + prompt.size.x / 2.0, 0.0, 1.0, "La touche reste centree sur la cle")
 
 
 func test_la_porte_fermee_bloque_le_joueur() -> void:

@@ -1,0 +1,194 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/key_form.gd" id="1_form"]
+[ext_resource type="FontFile" path="res://assets/fonts/PermanentMarker-Regular.ttf" id="2_marker"]
+
+[node name="Touches" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_form")
+
+[node name="Voile" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.18, 0.227, 0.294, 0.8)
+
+[node name="Fiche" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -272.0
+offset_right = 380.0
+offset_bottom = 272.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Titre" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = -262.0
+offset_right = 360.0
+offset_bottom = -212.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 32
+text = "Keyboard Accommodation Request"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SousTitre" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = -212.0
+offset_right = 360.0
+offset_bottom = -184.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 19
+text = "Form KB-101. Click a key, then press the one you want. Press firmly."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Entete" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -176.0
+offset_right = 320.0
+offset_bottom = -150.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 20
+mouse_filter = 2
+
+[node name="Demande" type="Label" parent="Entete"]
+custom_minimum_size = Vector2(290, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.42, 0.36, 1)
+theme_override_font_sizes/font_size = 18
+text = "Request"
+
+[node name="Principale" type="Label" parent="Entete"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.42, 0.36, 1)
+theme_override_font_sizes/font_size = 18
+text = "Main key"
+horizontal_alignment = 1
+
+[node name="Secondaire" type="Label" parent="Entete"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.42, 0.36, 1)
+theme_override_font_sizes/font_size = 18
+text = "Spare key (Del: none)"
+horizontal_alignment = 1
+
+[node name="Lignes" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -146.0
+offset_right = 320.0
+offset_bottom = 124.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="Note" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = 130.0
+offset_right = 360.0
+offset_bottom = 166.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.843, 0.149, 0.239, 1)
+theme_override_fonts/font = ExtResource("2_marker")
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Signature" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -350.0
+offset_top = 174.0
+offset_right = -10.0
+offset_bottom = 262.0
+grow_horizontal = 2
+grow_vertical = 2
+rotation = -0.04
+theme_override_colors/font_color = Color(0.12, 0.15, 0.35, 1)
+theme_override_fonts/font = ExtResource("2_marker")
+theme_override_font_sizes/font_size = 20
+text = "Approved (reluctantly)
+- The Boss"
+vertical_alignment = 1
+
+[node name="Boutons" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 10.0
+offset_top = 188.0
+offset_right = 360.0
+offset_bottom = 248.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+alignment = 2
+
+[node name="Reset" type="Button" parent="Boutons"]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+text = "Reset to default"
+
+[node name="Envoyer" type="Button" parent="Boutons"]
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+text = "Submit"

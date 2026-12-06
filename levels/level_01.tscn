@@ -62,7 +62,7 @@ shape = SubResource("RectangleShape2D_arrivee")
 [node name="Affiche" parent="." instance=ExtResource("11_sign")]
 position = Vector2(-560, 0)
 text = "Boss looking?
-Sit at a desk (E).
+Sit at a desk ({work}).
 Look busy."
 
 [node name="Bureaux" type="Node2D" parent="."]

@@ -76,7 +76,7 @@ Progression indicative, à ajuster en jouant :
 - [x] P1 – Export et build jouable (Windows : un seul .exe ; Web : HTML5 sans threads, canevas fixe 1152x648, sans Resign ; icône BossHide ; `export.ps1` exporte dans `builds/windows` et `builds/web`)
 - [x] P2 – Déploiement automatique sur itch.io (GitHub Actions : un tag `vX.Y.Z` teste, exporte et publie les canaux `windows` et `html5`)
 - [x] P2 – Pause (Échap : Resume, Level select, Main menu)
-- [ ] P2 – Polish : réglages, remappage des touches
+- [x] P2 – Polish : réglages, remappage des touches (formulaire RH « Keyboard Accommodation Request » ouvert par le clavier accroché au mur du menu ou depuis la pause café : deux touches par action, échange si la touche est prise, touches réservées refusées, sauvegardé avec le volume ; affiches et aides nomment la touche choisie)
 
 ## Backlog d'idées
 
