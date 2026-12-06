@@ -284,3 +284,37 @@ func test_restaurer_le_meilleur_total() -> void:
 	assert_eq(sequence.best_total(), 0, "Un total negatif doit etre ignore")
 	sequence.restore(1, {}, "abc")
 	assert_eq(sequence.best_total(), 0, "Un total qui n'est pas un entier doit etre ignore")
+
+
+func test_au_depart_aucun_placard_trouve() -> void:
+	var sequence := LevelSequence.new(PATHS)
+	for number in [1, 2, 3]:
+		assert_false(sequence.has_closet(number))
+	assert_eq(sequence.closets(), [])
+
+
+func test_un_placard_trouve_est_note_pour_le_niveau_courant() -> void:
+	var sequence := LevelSequence.new(PATHS)
+	sequence.advance()
+	sequence.record_closet()
+	assert_true(sequence.has_closet(2), "Le placard du niveau 2 est trouve")
+	assert_false(sequence.has_closet(1))
+	sequence.record_closet()
+	assert_eq(sequence.closets(), [2], "Le retrouver ne le compte pas deux fois")
+
+
+func test_recommencer_garde_les_placards_et_remettre_a_zero_les_efface() -> void:
+	var sequence := LevelSequence.new(PATHS)
+	sequence.record_closet()
+	sequence.restart_all()
+	assert_true(sequence.has_closet(1), "Une nouvelle partie garde les decouvertes")
+	sequence.reset_progress()
+	assert_false(sequence.has_closet(1), "Broyer le dossier efface les placards trouves")
+
+
+func test_restaurer_les_placards_ignore_les_valeurs_fausses() -> void:
+	var sequence := LevelSequence.new(PATHS)
+	sequence.restore_closets([3, 1, 0, 4, "2", 1.5, 3])
+	assert_eq(sequence.closets(), [1, 3], "Seuls les numeros de niveau valides comptent, une fois chacun")
+	sequence.restore_closets("pas une liste")
+	assert_eq(sequence.closets(), [], "Une valeur qui n'est pas une liste ne donne aucun placard")

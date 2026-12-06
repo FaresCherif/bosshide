@@ -108,3 +108,20 @@ func test_effacer_supprime_le_fichier() -> void:
 	assert_true(FileAccess.file_exists(FILE), "Le fichier doit exister apres une sauvegarde")
 	SaveData.erase(FILE)
 	assert_false(FileAccess.file_exists(FILE), "Le fichier doit etre supprime")
+
+
+func test_les_placards_trouves_sont_sauves() -> void:
+	var sequence := LevelSequence.new(PATHS)
+	sequence.select(1)
+	sequence.record_score(500)
+	sequence.record_closet()
+	SaveData.save(sequence, EmployeeProfile.new(), FILE)
+	var loaded: LevelSequence = _loaded()[0]
+	assert_true(loaded.has_closet(1), "Le placard du niveau 1 doit etre relu")
+	assert_false(loaded.has_closet(2))
+
+
+func test_sans_placards_dans_le_fichier_aucun_n_est_trouve() -> void:
+	_write_raw("[progress]\nunlocked=2\n")
+	var loaded: LevelSequence = _loaded()[0]
+	assert_eq(loaded.closets(), [])

@@ -60,6 +60,7 @@ Progression indicative, à ajuster en jouant :
 
 - [x] P1 – Niveaux 1 à 10 jouables du début à la fin (managers réglables par niveau, affiches de tutoriel, limite de temps aux niveaux 9–10)
 - [ ] P2 – Courbe de difficulté validée par des tests manuels
+- [x] P2 – Sorties alternatives : couloirs 1 (devant) et 2 (derrière une cloison basse ; Haut/Bas aux ouvertures ; le Boss y voit, pas la patrouille ; les portes coupent les deux couloirs ; depuis le couloir 2, le couloir 1 est vu en transparence ; le Boss statique est à l'arrière-plan) et placard de ménage secret aux niveaux 4–10 (trousseau du concierge à trouver au fond, bonus +200, tampon « JANITOR'S CLOSET », note du Boss à part, balai sur le post-it du niveau, sauvegardé)
 - [x] P2 – Scènes de scénario : une petite animation dans le décor du jeu pour l'introduction (lundi 9 h, discours « grande famille » du patron toxique, l'employé s'enferme aux toilettes pour ne rien faire) et pour la fin (vendredi 9 h, les toilettes sont déjà prises : inspirés par le joueur, les collègues ont mis en place des réservations), jouées à chaque fois ; Entrée passe à l'étape suivante, Échap passe la scène
 
 ### M4 – Habillage
@@ -92,6 +93,7 @@ Idées non planifiées, à piocher quand un jalon se libère :
 - **Collègue délateur** qui prévient le patron s'il voit le joueur.
 - **Jauge d'envie pressante** qui monte au fil du temps.
 - **Saut ou plusieurs étages** (escaliers, ascenseur).
+- **Autres sorties** : toilettes de la direction (clé dorée du Boss), sortie de secours (alarme, score divisé), ascenseur (attente exposée), salle de réunion (dossier à prendre) ; styles de réussite (Ghost, Speedrun, Zero effort).
 
 ## Questions ouvertes
 

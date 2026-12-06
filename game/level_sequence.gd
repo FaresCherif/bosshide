@@ -9,6 +9,8 @@ var _unlocked := 1
 var _best_scores := {}
 # Meilleur total affiche sur le bilan annuel, a la fin des 10 niveaux
 var _best_total := 0
+# Niveaux (numeros a partir de 1) dont le placard de menage a ete trouve : sortie secrete
+var _closets: Array[int] = []
 
 
 func _init(paths: Array) -> void:
@@ -93,6 +95,32 @@ func best_total() -> int:
 	return _best_total
 
 
+# Le niveau courant a ete reussi par le placard de menage
+func record_closet() -> void:
+	if not is_finished() and not has_closet(level_number()):
+		_closets.append(level_number())
+		_closets.sort()
+
+
+func has_closet(number: int) -> bool:
+	return number in _closets
+
+
+func closets() -> Array[int]:
+	return _closets.duplicate()
+
+
+# Placards lus dans la sauvegarde : seuls les numeros de niveau valides comptent
+func restore_closets(numbers: Variant) -> void:
+	_closets.clear()
+	if not numbers is Array:
+		return
+	for number: Variant in numbers:
+		if number is int and number >= 1 and number <= _paths.size() and not number in _closets:
+			_closets.append(number)
+	_closets.sort()
+
+
 func advance() -> void:
 	_index = mini(_index + 1, _paths.size())
 
@@ -130,3 +158,4 @@ func reset_progress() -> void:
 	_unlocked = 1
 	_best_scores.clear()
 	_best_total = 0
+	_closets.clear()

@@ -35,6 +35,26 @@ func test_chaque_action_a_un_nom_et_deux_cases() -> void:
 		assert_eq(KeyBindings.new().keys(action).size(), KeyBindings.SLOTS)
 
 
+func test_monter_et_descendre_de_couloir_ont_leurs_touches() -> void:
+	assert_true("move_up" in KeyBindings.ACTIONS, "Aller au couloir du fond se remappe")
+	assert_true("move_down" in KeyBindings.ACTIONS, "Revenir devant se remappe")
+	assert_eq(KeyBindings.DEFAULTS["move_up"], [KEY_UP, KEY_Z])
+	assert_eq(KeyBindings.DEFAULTS["move_down"], [KEY_DOWN, KEY_S])
+	assert_eq(KeyBindings.NAMES["move_up"], "Step back")
+	assert_eq(KeyBindings.NAMES["move_down"], "Step forward")
+
+
+func test_un_ancien_fichier_sans_les_couloirs_garde_leurs_touches_par_defaut() -> void:
+	var config := ConfigFile.new()
+	config.set_value(KeyBindings.SECTION, "work", [KEY_SPACE, KEY_NONE])
+	config.save(FILE)
+	var loaded := KeyBindings.new()
+	loaded.load_from(FILE)
+	assert_eq(loaded.keys("work"), [KEY_SPACE, KEY_NONE])
+	assert_eq(loaded.keys("move_up"), [KEY_UP, KEY_Z])
+	assert_eq(loaded.keys("move_down"), [KEY_DOWN, KEY_S])
+
+
 func test_une_touche_libre_est_assignee() -> void:
 	var bindings := KeyBindings.new()
 	assert_eq(bindings.assign("grab_key", 0, KEY_G), R.OK)

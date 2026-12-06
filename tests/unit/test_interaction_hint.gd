@@ -12,6 +12,7 @@ func _state(overrides: Dictionary) -> Dictionary:
 	var state := {
 		"can_act": true, "at_keypad": false, "on_post_it": false, "at_door": false,
 		"door_open": false, "has_key": false, "on_key": false, "working": false, "on_desk": false,
+		"at_closet": false, "has_janitor_keys": false, "on_janitor_keys": false,
 	}
 	state.merge(overrides, true)
 	return state
@@ -81,3 +82,27 @@ func test_les_libelles_suivent_les_touches_choisies() -> void:
 	bindings.apply()
 	assert_eq(InteractionHint.grab_key_label(), "G", "La touche dessinee au-dessus de la cle suit grab_key")
 	assert_eq(InteractionHint.label(A.WORK), "Space: pretend to work", "Les aides suivent la touche de travail")
+
+
+func test_le_placard_s_ouvre_avec_le_trousseau() -> void:
+	assert_eq(InteractionHint.resolve(_state({"at_closet": true, "has_janitor_keys": true})), A.ENTER_CLOSET)
+
+
+func test_le_placard_est_ferme_sans_le_trousseau() -> void:
+	assert_eq(InteractionHint.resolve(_state({"at_closet": true})), A.LOCKED_CLOSET)
+	assert_eq(InteractionHint.resolve(_state({"at_closet": true, "can_act": false, "has_janitor_keys": true})), A.NONE)
+
+
+func test_un_etat_sans_placard_reste_valable() -> void:
+	# Les niveaux sans placard ne remplissent pas ces cles
+	var state := {
+		"can_act": true, "at_keypad": false, "on_post_it": false, "at_door": false,
+		"door_open": false, "has_key": false, "on_key": false, "working": false, "on_desk": true,
+	}
+	assert_eq(InteractionHint.resolve(state), A.WORK)
+	assert_false(InteractionHint.can_grab_key(state))
+
+
+func test_f_prend_aussi_le_trousseau() -> void:
+	assert_true(InteractionHint.can_grab_key(_state({"on_janitor_keys": true})), "Devant le trousseau, F le prend")
+	assert_false(InteractionHint.can_grab_key(_state({"on_janitor_keys": true, "can_act": false})))

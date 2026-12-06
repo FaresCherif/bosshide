@@ -83,3 +83,25 @@ func test_les_textes_du_diplome() -> void:
 	assert_eq(LevelResult.ANNUAL_TITLE, "Employee of the Year")
 	assert_eq(LevelResult.ANNUAL_REWARD, "Your reward: more work.")
 	assert_eq(LevelResult.ANNUAL_SEAL, "CERTIFIED")
+
+
+func test_les_textes_du_placard_de_menage() -> void:
+	assert_eq(LevelResult.CLOSET_STAMP, "JANITOR'S CLOSET")
+	assert_gt(LevelResult.CLOSET_BONUS, 0, "Le placard rapporte un bonus")
+	assert_gt(LevelResult.CLOSET_LINES.size(), 1, "Plusieurs phrases a tirer au hasard")
+	assert_gt(LevelResult.CLOSET_NOTES.size(), 1, "Plusieurs notes du patron a tirer au hasard")
+	for note: String in LevelResult.CLOSET_NOTES:
+		assert_string_starts_with(note, "Boss's note:")
+
+
+func test_le_detail_du_placard_annonce_le_bonus() -> void:
+	var text := LevelResult.closet_details("00:42.0", 780)
+	assert_string_contains(text, LevelResult.details("00:42.0", 780))
+	assert_string_contains(text, "closet +%d" % LevelResult.CLOSET_BONUS)
+	assert_false(text.contains("
+"), "Une seule ligne : la ligne suivante du ticket est le rang")
+
+
+func test_les_phrases_du_placard_tiennent_sur_une_ligne_du_ticket() -> void:
+	for line: String in LevelResult.CLOSET_LINES:
+		assert_lte(line.length(), 40, "'%s' doit tenir sous le titre sans passer a la ligne" % line)

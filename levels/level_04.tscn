@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://level/level.gd" id="1_level"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="2_player"]
@@ -12,6 +12,9 @@
 [ext_resource type="PackedScene" path="res://level/hud.tscn" id="10_hud"]
 [ext_resource type="PackedScene" path="res://level/tutorial_sign.tscn" id="11_sign"]
 [ext_resource type="PackedScene" path="res://level/toilet_door.tscn" id="90_toilet_door"]
+[ext_resource type="PackedScene" path="res://level/corridor_2.tscn" id="92_corridor"]
+[ext_resource type="PackedScene" path="res://level/janitor_closet.tscn" id="93_closet"]
+[ext_resource type="PackedScene" path="res://level/janitor_keys.tscn" id="94_keys"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_mur"]
 size = Vector2(40, 800)
@@ -69,6 +72,23 @@ position = Vector2(-950, 0)
 text = "This one walks.
 Work at a desk
 until he walks away."
+
+[node name="Couloir2" parent="." instance=ExtResource("92_corridor")]
+position = Vector2(-800, 0)
+length = 1600.0
+passages = PackedFloat32Array(100, 1530)
+
+[node name="CleConcierge" parent="." instance=ExtResource("94_keys")]
+position = Vector2(200, 0)
+
+[node name="Placard" parent="." instance=ExtResource("93_closet")]
+position = Vector2(640, 0)
+
+[node name="AfficheCouloir" parent="." instance=ExtResource("11_sign")]
+position = Vector2(-560, 0)
+text = "{move_up} at a gap:
+behind the partition.
+Patrols never look."
 
 [node name="Bureaux" type="Node2D" parent="."]
 

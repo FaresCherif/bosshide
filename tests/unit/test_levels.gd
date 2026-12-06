@@ -111,18 +111,19 @@ func test_le_joueur_demarre_a_son_bureau() -> void:
 		assert_gt(desk.position.x - 40.0, _wall_rect(level.get_node("MurGauche")).end.x - 0.1, "Le bureau est dans le batiment : %s" % path)
 
 
-# Contenu attendu de chaque niveau : managers fixes, patrouilleurs, obstacles optionnels, affiche, limite de temps
+# Contenu attendu de chaque niveau : managers fixes, patrouilleurs, obstacles optionnels, affiche,
+# couloir du fond avec trousseau et placard de menage, limite de temps
 const EXPECTED := [
-	{"watching": 1, "patrolling": 0, "nodes": [], "sign": true, "timed": false},
-	{"watching": 2, "patrolling": 0, "nodes": [], "sign": false, "timed": false},
-	{"watching": 1, "patrolling": 0, "nodes": ["Cle", "Porte"], "sign": true, "timed": false},
-	{"watching": 0, "patrolling": 1, "nodes": [], "sign": true, "timed": false},
-	{"watching": 1, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode"], "sign": true, "timed": false},
-	{"watching": 1, "patrolling": 1, "nodes": ["Collegue"], "sign": true, "timed": false},
-	{"watching": 1, "patrolling": 1, "nodes": ["Cle", "Porte"], "sign": false, "timed": false},
-	{"watching": 2, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode", "Collegue"], "sign": false, "timed": false},
-	{"watching": 2, "patrolling": 1, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": true, "timed": true},
-	{"watching": 2, "patrolling": 2, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": false, "timed": true},
+	{"watching": 1, "patrolling": 0, "nodes": [], "sign": true, "closet": false, "timed": false},
+	{"watching": 2, "patrolling": 0, "nodes": [], "sign": false, "closet": false, "timed": false},
+	{"watching": 1, "patrolling": 0, "nodes": ["Cle", "Porte"], "sign": true, "closet": false, "timed": false},
+	{"watching": 0, "patrolling": 1, "nodes": [], "sign": true, "closet": true, "timed": false},
+	{"watching": 1, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode"], "sign": true, "closet": true, "timed": false},
+	{"watching": 1, "patrolling": 1, "nodes": ["Collegue"], "sign": true, "closet": true, "timed": false},
+	{"watching": 1, "patrolling": 1, "nodes": ["Cle", "Porte"], "sign": false, "closet": true, "timed": false},
+	{"watching": 2, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode", "Collegue"], "sign": false, "closet": true, "timed": false},
+	{"watching": 2, "patrolling": 1, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": true, "closet": true, "timed": true},
+	{"watching": 2, "patrolling": 2, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": false, "closet": true, "timed": true},
 ]
 const OPTIONAL_NODES := ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"]
 const DESK_HALF_WIDTH := 40.0
@@ -335,3 +336,91 @@ func test_l_affiche_du_niveau_3_indique_la_touche_de_la_cle() -> void:
 	var sign: TutorialSign = level.find_children("*", "Node2D", true, false).filter(
 		func(node: Node) -> bool: return node is TutorialSign)[0]
 	assert_string_contains(sign.displayed_text(), "Press F", "L'affiche doit dire comment prendre la cle")
+
+
+func _corridors(level: Node) -> Array:
+	return level.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is Corridor2)
+
+
+func _corridor_span(corridor: Corridor2) -> Vector2:
+	return Vector2(corridor.position.x, corridor.position.x + corridor.length)
+
+
+func _in_a_corridor(level: Node, x: float, margin_left: float, margin_right: float) -> bool:
+	for corridor: Corridor2 in _corridors(level):
+		var span := _corridor_span(corridor)
+		if x >= span.x + margin_left and x <= span.y - margin_right:
+			return true
+	return false
+
+
+func test_les_niveaux_prevus_ont_un_couloir_du_fond_et_un_placard() -> void:
+	for i in Game.LEVELS.size():
+		var path: String = Game.LEVELS[i]
+		var level := _instantiate(path)
+		var expected: bool = EXPECTED[i]["closet"]
+		assert_eq(level.has_node("Placard"), expected, "Placard de menage comme prevu : %s" % path)
+		assert_eq(level.has_node("CleConcierge"), expected, "Trousseau du concierge comme prevu : %s" % path)
+		assert_eq(_corridors(level).size() > 0, expected, "Couloir du fond comme prevu : %s" % path)
+
+
+func test_les_couloirs_du_fond_restent_dans_une_piece() -> void:
+	for path: String in Game.LEVELS:
+		var level := _instantiate(path)
+		var left_wall := _wall_rect(level.get_node("MurGauche")).end.x
+		var right_wall := _wall_rect(level.get_node("MurDroit")).position.x
+		for corridor: Corridor2 in _corridors(level):
+			var span := _corridor_span(corridor)
+			assert_true(span.x > left_wall and span.y < right_wall, "%s dans le batiment : %s" % [corridor.name, path])
+			assert_lt(span.y, level.get_node("Arrivee").position.x - 40.0, "%s s'arrete avant les toilettes : %s" % [corridor.name, path])
+			for door in ["Porte", "PorteDigicode"]:
+				if level.has_node(door):
+					var x: float = level.get_node(door).position.x
+					assert_true(x + DoorVisual.DOOR_WIDTH / 2.0 < span.x or x - DoorVisual.DOOR_WIDTH / 2.0 > span.y,
+						"%s ne traverse pas %s : le mur coupe les deux couloirs (%s)" % [corridor.name, door, path])
+			if level.has_node("Collegue"):
+				var colleague_x: float = level.get_node("Collegue").position.x
+				assert_true(colleague_x < span.x - 40.0 or colleague_x > span.y + 40.0,
+					"%s ne passe pas derriere la collegue, sinon on evite sa question : %s" % [corridor.name, path])
+
+
+func test_les_passages_sont_dans_leur_couloir_et_bien_visibles() -> void:
+	for path: String in Game.LEVELS:
+		var level := _instantiate(path)
+		var desks: Array = _desks_x(level)
+		desks.append(level.get_node("Player").position.x)
+		for corridor: Corridor2 in _corridors(level):
+			var span := _corridor_span(corridor)
+			assert_gt(corridor.passages.size(), 0, "%s a au moins une ouverture : %s" % [corridor.name, path])
+			# Les cartons empiles des bouts ne bouchent pas une ouverture
+			var boxes := Corridor2Visual.BOX_SIZE.x + 4.0
+			for middle: float in corridor.passages:
+				var x := span.x + middle
+				var half := LaneRules.PASSAGE_WIDTH / 2.0
+				assert_true(x - half >= span.x + boxes and x + half <= span.y - boxes, "Ouverture %d dans %s, loin des cartons : %s" % [x, corridor.name, path])
+				for desk_x: float in desks:
+					assert_gt(absf(x - desk_x), DESK_HALF_WIDTH + half, "Une armoire ou le bureau du joueur ne cache pas l'ouverture %d : %s" % [x, path])
+
+
+func test_le_trousseau_puis_le_placard_sont_au_fond_apres_les_portes() -> void:
+	for path: String in Game.LEVELS:
+		var level := _instantiate(path)
+		if not level.has_node("Placard"):
+			continue
+		var keys_x: float = level.get_node("CleConcierge").position.x
+		var closet_x: float = level.get_node("Placard").position.x
+		assert_true(_in_a_corridor(level, keys_x, 30.0, 30.0), "Le trousseau est dans un couloir du fond : %s" % path)
+		# La porte, puis le seau a sa droite, ne passent pas derriere les cartons des bouts
+		assert_true(_in_a_corridor(level, closet_x, 60.0, 90.0), "Le placard est dans un couloir du fond, loin des cartons : %s" % path)
+		assert_lt(keys_x, closet_x, "Le trousseau avant le placard : %s" % path)
+		for door in ["Porte", "PorteDigicode"]:
+			if level.has_node(door):
+				assert_gt(closet_x, level.get_node(door).position.x, "Le placard est derriere %s : ouvrir les portes reste obligatoire (%s)" % [door, path])
+
+
+func test_l_affiche_du_niveau_4_presente_le_couloir_du_fond() -> void:
+	var level := _instantiate("res://levels/level_04.tscn")
+	var texts := level.find_children("*", "Node2D", true, false).filter(
+		func(node: Node) -> bool: return node is TutorialSign).map(func(sign: TutorialSign) -> String: return sign.displayed_text())
+	assert_true(texts.any(func(text: String) -> bool: return text.contains(KeyBindings.label("move_up")) and text.contains("partition")),
+		"Une affiche du niveau 4 dit comment passer derriere la cloison")

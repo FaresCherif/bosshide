@@ -7,6 +7,25 @@ extends RefCounted
 # Annonce au-dessus du joueur quand il prend la cle
 const KEY_TAKEN := "Key borrowed. Totally allowed."
 
+# Annonce au-dessus du joueur quand il prend le trousseau du concierge
+const JANITOR_KEYS_TAKEN := "Janitor's keys borrowed. Mopping is a lifestyle."
+# Annonce quand il essaie le placard sans le trousseau
+const CLOSET_LOCKED := "Locked. Janitors only."
+
+# Sortie secrete par le placard de menage : bonus, tampon, phrase et note du patron a part
+const CLOSET_BONUS := 200
+const CLOSET_STAMP := "JANITOR'S CLOSET"
+const CLOSET_LINES := [
+	"Hid among the mops. Nobody checks.",
+	"Janitor's closet. Smells like freedom.",
+	"Locked in with a mop. Best meeting yet.",
+]
+const CLOSET_NOTES := [
+	"Boss's note: Someone reorganized the mops. Alphabetically.",
+	"Boss's note: The closet was locked from the inside. Suspicious.",
+	"Boss's note: The janitor says you \"have potential\". Concerning.",
+]
+
 # Le patron se doute de tout mais ne peut rien prouver : tampon vert au bas du ticket
 const APPROVAL_STAMP := "NO EVIDENCE"
 
@@ -42,6 +61,11 @@ static func success_title(number: int) -> String:
 
 static func details(time_text: String, score: int) -> String:
 	return "Time: %s - Score: %d" % [time_text, score]
+
+
+# Reussite par le placard : le bonus est deja compte dans le score, rappele sur la meme ligne
+static func closet_details(time_text: String, score: int) -> String:
+	return "%s (closet +%d)" % [details(time_text, score), CLOSET_BONUS]
 
 
 static func time_only(time_text: String) -> String:

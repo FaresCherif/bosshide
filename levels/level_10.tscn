@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://level/level.gd" id="1_level"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="2_player"]
@@ -13,6 +13,9 @@
 [ext_resource type="PackedScene" path="res://level/tutorial_sign.tscn" id="11_sign"]
 [ext_resource type="PackedScene" path="res://level/toilet_door.tscn" id="90_toilet_door"]
 [ext_resource type="PackedScene" path="res://level/keypad_door.tscn" id="91_keypad_door"]
+[ext_resource type="PackedScene" path="res://level/corridor_2.tscn" id="92_corridor"]
+[ext_resource type="PackedScene" path="res://level/janitor_closet.tscn" id="93_closet"]
+[ext_resource type="PackedScene" path="res://level/janitor_keys.tscn" id="94_keys"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_mur"]
 size = Vector2(40, 800)
@@ -65,6 +68,27 @@ position = Vector2(0, -16)
 shape = SubResource("RectangleShape2D_arrivee")
 
 [node name="Visuel" parent="Arrivee" instance=ExtResource("90_toilet_door")]
+
+[node name="Couloir2" parent="." instance=ExtResource("92_corridor")]
+position = Vector2(-1550, 0)
+length = 1650.0
+passages = PackedFloat32Array(70, 930, 1570)
+
+[node name="Couloir2B" parent="." instance=ExtResource("92_corridor")]
+position = Vector2(230, 0)
+length = 1620.0
+passages = PackedFloat32Array(70, 870, 1550)
+
+[node name="Couloir2C" parent="." instance=ExtResource("92_corridor")]
+position = Vector2(1930, 0)
+length = 185.0
+passages = PackedFloat32Array(115)
+
+[node name="CleConcierge" parent="." instance=ExtResource("94_keys")]
+position = Vector2(650, 0)
+
+[node name="Placard" parent="." instance=ExtResource("93_closet")]
+position = Vector2(1990, 0)
 
 [node name="Bureaux" type="Node2D" parent="."]
 

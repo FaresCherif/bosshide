@@ -1392,3 +1392,24 @@ func test_l_aide_de_la_pause_tient_sur_la_fiche() -> void:
 	assert_true(Rect2(0, 0, 1152, 648).encloses(sheet), "La fiche de la pause doit tenir dans l'ecran")
 	for path in ["Titre", "Boutons", "Son", "Aide"]:
 		assert_true(sheet.encloses(game.get_node("Interface/Pause/" + path).get_global_rect()), path + " doit rester sur la fiche")
+
+
+func test_la_sortie_par_le_placard_est_connectee() -> void:
+	var game := _add_game_playing()
+	assert_true(_level(game).closet_found.is_connected(_sequence_of(game).record_closet), "Le placard trouve doit prevenir le jeu")
+
+
+func _sequence_of(game: Node) -> LevelSequence:
+	return game._sequence
+
+
+func test_un_placard_trouve_met_un_balai_sur_le_post_it_et_est_sauvegarde() -> void:
+	var game := _add_game_playing()
+	_level(game).closet_found.emit()
+	_level(game).succeeded.emit(900)
+	_level(game).menu_requested.emit()
+	assert_true(_level_button(game, 1).get_node("Balai").visible, "Le post-it du niveau 1 montre le balai")
+	assert_false(_level_button(game, 2).get_node("Balai").visible, "Pas de balai sur un niveau dont le placard n'est pas trouve")
+	var next_game := _add_game()
+	_open_selector(next_game)
+	assert_true(_level_button(next_game, 1).get_node("Balai").visible, "La decouverte doit etre relue au lancement suivant")

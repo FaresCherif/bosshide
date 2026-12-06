@@ -1,8 +1,10 @@
 extends Node2D
 
-# Script commun a tous les niveaux. Bureaux et managers sont trouves par groupe ;
-# cle/porte, post-it/digicode et collegue sont optionnels (0 ou 1 par niveau).
+# Script commun a tous les niveaux. Bureaux, managers et couloirs 2 sont trouves par groupe ;
+# cle/porte, post-it/digicode, collegue et trousseau/placard de menage sont optionnels (0 ou 1 par niveau).
 
+# Reussite par le placard de menage (sortie secrete) : emis juste avant succeeded
+signal closet_found
 signal succeeded(score: int)
 signal restart_requested
 signal next_requested
@@ -35,6 +37,8 @@ const KEY_TEXT_SIZE := 16
 
 var _progress := LevelProgress.new()
 var _door_key := DoorKey.new()
+# Trousseau du concierge (la "cle") et placard de menage (la "porte") : entrer finit le niveau
+var _closet_key := DoorKey.new()
 var _score := LevelScore.new()
 var _door_code := DoorCode.new(DoorCode.random_code(RandomNumberGenerator.new()))
 var _reaction := QuizReaction.new()
@@ -43,9 +47,12 @@ var _managers: Array[Node] = []
 var _doors: Array = []
 var _patrolling_managers: Array[Node] = []
 var _desks: Array[Node] = []
+var _corridors: Array[Node] = []
 var _level_number := 0
 # Textes du ticket de reussite, tires une fois par niveau
 var _suspicion := LevelResult.pick(LevelResult.SUSPICIONS, RandomNumberGenerator.new())
+var _closet_line := LevelResult.pick(LevelResult.CLOSET_LINES, RandomNumberGenerator.new())
+var _closet_note := LevelResult.pick(LevelResult.CLOSET_NOTES, RandomNumberGenerator.new())
 var _spotter := HrWarning.Spotter.WATCHING
 
 @onready var _player: CharacterBody2D = $Player
@@ -55,7 +62,10 @@ var _spotter := HrWarning.Spotter.WATCHING
 @onready var _post_it: Area2D = get_node_or_null("PostIt")
 @onready var _code_door: StaticBody2D = get_node_or_null("PorteDigicode")
 @onready var _colleague: Area2D = get_node_or_null("Collegue")
+@onready var _closet: Area2D = get_node_or_null("Placard")
+@onready var _janitor_keys: Area2D = get_node_or_null("CleConcierge")
 @onready var _key_indicator: Label = $Interface/IndicateurCle
+@onready var _janitor_indicator: Label = $Interface/IndicateurConcierge
 @onready var _success_message: Control = $Interface/MessageSucces
 @onready var _success_title: Label = $Interface/MessageSucces/Titre
 @onready var _success_details: Label = $Interface/MessageSucces/Details
@@ -97,6 +107,10 @@ func _ready() -> void:
 	_patrolling_managers = _find_in_group("patrolling_managers")
 	_add_home_desk()
 	_desks = _find_in_group("desks")
+	_corridors = _find_in_group(Corridor2.GROUP)
+	for corridor in _corridors:
+		# Dessines en premier : le placard et le trousseau (meme z) passent devant le fond du couloir
+		move_child(corridor, 0)
 	_goal.body_entered.connect(_on_arrivee_body_entered)
 	_hide_rooms_behind_doors()
 	for manager in _managers:
@@ -189,6 +203,10 @@ func _has_code() -> bool:
 	return _post_it != null and _code_door != null
 
 
+func _has_closet() -> bool:
+	return _closet != null and _janitor_keys != null
+
+
 func _physics_process(delta: float) -> void:
 	var time_left_before := _score.time_left(time_limit)
 	_score.update(delta)
@@ -201,6 +219,9 @@ func _physics_process(delta: float) -> void:
 	_refresh_desks()
 	if _has_key_door():
 		_refresh_key_prompt()
+	if _has_closet():
+		_refresh_janitor_keys_prompt()
+	_refresh_passage_prompts()
 	if _colleague:
 		_colleague.set_asking(_quiz.is_talking())
 
@@ -237,6 +258,61 @@ func _unhandled_input(event: InputEvent) -> void:
 		_press_work()
 	elif event.is_action_pressed("grab_key") and _progress.can_move():
 		_grab_key()
+	elif event.is_action_pressed("move_up") and _progress.can_move():
+		_switch_lane(LaneRules.Lane.LANE_2)
+	elif event.is_action_pressed("move_down") and _progress.can_move():
+		_switch_lane(LaneRules.Lane.LANE_1)
+
+
+# Haut passe au couloir 2, Bas revient au couloir 1, seulement devant une ouverture de la cloison
+func _switch_lane(wanted: LaneRules.Lane) -> void:
+	var busy: bool = _player.is_busy() or _player.is_switching() or _in_conversation()
+	if LaneRules.can_switch(_player.lane(), wanted, _passage_in_reach(), _player.is_working(), busy):
+		_player.set_lane(wanted)
+		_fade_lane_1(wanted)
+		Sfx.play(SoundBank.STEP)
+
+
+# Dans le couloir 2, on voit tout le couloir 1 en transparence : cloison, armoires, bureau du
+# joueur, cle, post-it, collegue et patrouille. Portes, murs et affiches restent opaques.
+func _fade_lane_1(player_lane: LaneRules.Lane) -> void:
+	var tween := create_tween().set_parallel()
+	for item in _lane_1_items():
+		tween.tween_property(item, "modulate:a", LaneRules.lane_1_alpha(player_lane), LaneRules.SWITCH_DURATION)
+
+
+func _lane_1_items() -> Array[CanvasItem]:
+	var items: Array[CanvasItem] = []
+	for corridor in _corridors:
+		items.append(corridor.get_node("Cloison"))
+	for node in _desks + _patrolling_managers:
+		items.append(node)
+	for node in [_key, _post_it, _colleague]:
+		if node != null:
+			items.append(node)
+	return items
+
+
+func _passages_x() -> Array:
+	var passages := []
+	for corridor in _corridors:
+		passages.append_array(corridor.passages_x())
+	return passages
+
+
+func _passage_in_reach() -> bool:
+	return LaneRules.passage_in_reach(_player.position.x, _passages_x())
+
+
+# La touche du couloir (Haut pour aller au couloir 2, Bas pour revenir) au-dessus de l'ouverture a portee
+func _refresh_passage_prompts() -> void:
+	var can_switch: bool = _progress.can_move() and not _player.is_working() and not _player.is_busy() and not _player.is_switching()
+	var action := "move_up" if _player.lane() == LaneRules.Lane.LANE_1 else "move_down"
+	for corridor in _corridors:
+		if can_switch and LaneRules.passage_in_reach(_player.position.x, corridor.passages_x()):
+			corridor.show_prompt(_player.position.x, KeyBindings.label(action))
+		else:
+			corridor.hide_prompt()
 
 
 # Le digicode, le post-it et la porte passent avant le travail (voir InteractionHint)
@@ -254,6 +330,11 @@ func _press_work() -> void:
 			Sfx.play(SoundBank.DOOR_UNLOCK)
 			_door_key.open_door()
 			_refresh_door_key()
+		InteractionHint.Action.ENTER_CLOSET:
+			_enter_closet()
+		InteractionHint.Action.LOCKED_CLOSET:
+			Sfx.play(SoundBank.CODE_WRONG)
+			_rise_text(LevelResult.CLOSET_LOCKED, "TexteFerme")
 		_:
 			var desk := _desk_under_player()
 			var was_working: bool = _player.is_working()
@@ -265,19 +346,47 @@ func _press_work() -> void:
 
 # F : prend la cle a portee, sans changer ce que fait le joueur
 func _grab_key() -> void:
-	if not InteractionHint.can_grab_key(_interaction_state()):
+	var state := _interaction_state()
+	if not InteractionHint.can_grab_key(state):
+		return
+	Sfx.play(SoundBank.KEY_GRAB)
+	if state["on_janitor_keys"]:
+		_closet_key.take_key()
+		var flying := JanitorKeysVisual.new()
+		flying.hook = false
+		_announce_pickup(_janitor_keys.get_node("Visuel"), _janitor_indicator.get_node("Icone"), flying, LevelResult.JANITOR_KEYS_TAKEN)
+		_refresh_closet()
+		_refresh_janitor_keys_prompt()
 		return
 	_door_key.take_key()
-	Sfx.play(SoundBank.KEY_GRAB)
-	_announce_key_taken()
+	var key := KeyVisual.new()
+	key.glint = false
+	_announce_pickup(_key.get_node("Visuel"), _key_indicator.get_node("Icone"), key, LevelResult.KEY_TAKEN)
 	_refresh_door_key()
 	_refresh_key_prompt()
+
+
+# La touche de prise (F par defaut) au-dessus du trousseau, seulement quand le joueur peut le prendre
+func _refresh_janitor_keys_prompt() -> void:
+	var prompt: Label = _janitor_keys.get_node("Touche")
+	var state := _interaction_state()
+	var show: bool = state["on_janitor_keys"] and InteractionHint.can_grab_key(state)
+	if show and not prompt.visible:
+		_label_key_prompt(prompt)
+		UiFx.pop_in(prompt)
+	prompt.visible = show
+
+
+func _refresh_closet() -> void:
+	_janitor_keys.visible = _closet_key.is_key_on_desk()
+	_janitor_indicator.visible = _closet_key.has_key()
 
 
 # La touche de la cle (F par defaut) dessinee au-dessus d'elle, seulement quand elle peut servir
 func _refresh_key_prompt() -> void:
 	var prompt: Label = _key.get_node("Touche")
-	var show := InteractionHint.can_grab_key(_interaction_state())
+	var state := _interaction_state()
+	var show: bool = state["on_key"] and InteractionHint.can_grab_key(state)
 	if show and not prompt.visible:
 		_label_key_prompt(prompt)
 		UiFx.pop_in(prompt)
@@ -304,21 +413,20 @@ func _interaction_state() -> Dictionary:
 		"on_key": _has_key_door() and _door_key.is_key_on_desk() and _key.overlaps_body(_player),
 		"working": _player.is_working(),
 		"on_desk": _desk_under_player() != null,
+		"at_closet": _has_closet() and _closet.overlaps_body(_player),
+		"has_janitor_keys": _has_closet() and _closet_key.has_key(),
+		"on_janitor_keys": _has_closet() and _closet_key.is_key_on_desk() and _janitor_keys.overlaps_body(_player),
 	}
 
 
 
 
-# La cle s'envole de l'armoire jusqu'a l'indicateur (dont l'icone attend son arrivee),
+# L'objet s'envole de sa place jusqu'a son indicateur (dont l'icone attend son arrivee),
 # et un texte monte au-dessus du joueur. Les tweens sont lies au niveau : la pause les fige.
-func _announce_key_taken() -> void:
-	var icon: Control = _key_indicator.get_node("Icone")
+func _announce_pickup(visual: Control, icon: Control, flying: Control, text: String) -> void:
 	icon.modulate.a = 0.0
-	var visual: Control = _key.get_node("Visuel")
 	var from := visual.get_global_transform_with_canvas()
-	var flying := KeyVisual.new()
 	flying.name = "CleEnVol"
-	flying.glint = false
 	flying.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	$Interface.add_child(flying)
 	flying.position = from.origin
@@ -330,15 +438,21 @@ func _announce_key_taken() -> void:
 		flying.queue_free()
 		icon.modulate.a = 1.0
 		UiFx.pop_in(icon))
+	_rise_text(text, "TexteCle")
 
+
+# Un court texte monte au-dessus de la tete du joueur et s'efface
+func _rise_text(message: String, node_name: String) -> void:
 	var text := Label.new()
-	text.name = "TexteCle"
+	text.name = node_name
 	text.theme_type_variation = &"HudLabel"
 	text.add_theme_font_size_override("font_size", KEY_TEXT_SIZE)
-	text.text = LevelResult.KEY_TAKEN
+	text.text = message
 	add_child(text)
 	text.reset_size()
 	var head := _player.position + Vector2(0, PlayerLook.FEET_Y - PlayerLook.HEIGHT)
+	if _player.lane() == LaneRules.Lane.LANE_2:
+		head.y += LaneRules.LANE_2_OFFSET_Y
 	text.position = head - Vector2(text.size.x / 2.0, text.size.y + 6.0)
 	var rise := create_tween().set_parallel()
 	rise.tween_property(text, "position:y", text.position.y - KEY_TEXT_RISE, KEY_TEXT_DURATION)
@@ -589,22 +703,41 @@ func _refresh_desks() -> void:
 
 
 func _on_arrivee_body_entered(body: Node2D) -> void:
-	if body != _player:
+	if body != _player or not _progress.can_move():
 		return
-	_progress.reach_goal()
-	_freeze_level()
 	# Le joueur est entre : la porte des toilettes passe a OCCUPIED
 	_goal.get_node("Visuel").occupied = true
+	_succeed(_score.score())
+
+
+# Sortie secrete : le joueur s'enferme dans le placard avec le trousseau, bonus a la cle
+func _enter_closet() -> void:
+	_closet_key.open_door()
+	_refresh_closet()
+	Sfx.play(SoundBank.DOOR_UNLOCK)
+	_closet.get_node("Visuel").occupied = true
+	var score := _score.score() + LevelResult.CLOSET_BONUS
+	_success_title.text = LevelResult.success_title(_level_number) + "\n" + _closet_line
+	_success_stamp.text = LevelResult.CLOSET_STAMP
+	$Interface/MessageSucces/Pied.text = _closet_note
+	closet_found.emit()
+	_succeed(score, true)
+
+
+func _succeed(score: int, via_closet := false) -> void:
+	_progress.reach_goal()
+	_freeze_level()
 	_player.visible = false
-	_success_details.text = LevelResult.details(LevelScore.format_time(_score.elapsed()), _score.score())
-	_success_rank.text = LevelResult.rank_line(_score.score())
+	var time_text := LevelScore.format_time(_score.elapsed())
+	_success_details.text = LevelResult.closet_details(time_text, score) if via_closet else LevelResult.details(time_text, score)
+	_success_rank.text = LevelResult.rank_line(score)
 	_success_message.visible = _progress.can_continue()
 	if _progress.can_continue():
 		_next_button.call_deferred("grab_focus")
 		UiFx.pop_in(_success_sign)
 		Sfx.play(SoundBank.SUCCESS)
 		_print_receipt()
-		succeeded.emit(_score.score())
+		succeeded.emit(score)
 
 
 # Le ticket sort du distributeur, chaque ligne apparait quand le papier l'atteint,

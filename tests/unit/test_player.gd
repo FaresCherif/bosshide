@@ -178,3 +178,41 @@ func test_le_premier_pas_sonne_des_qu_on_se_met_a_marcher() -> void:
 	Input.action_release("move_right")
 	assert_eq(Sfx.played.count(SoundBank.STEP), 1, "Le premier pas doit sonner tout de suite, une seule fois")
 	assert_eq(player.get_node("Visuel").animation, PlayerLook.WALK)
+
+
+func test_le_joueur_commence_devant() -> void:
+	var player := _add_player()
+	assert_eq(player.lane(), LaneRules.Lane.LANE_1)
+	assert_eq(player.collision_layer, LaneRules.layers(LaneRules.Lane.LANE_1))
+
+
+func test_au_fond_le_joueur_change_de_calques_et_de_dessin() -> void:
+	var player := _add_player()
+	var visual: AnimatedSprite2D = player.get_node("Visuel")
+	var front_position := visual.position
+	var front_scale := visual.scale
+	player.set_lane(LaneRules.Lane.LANE_2, false)
+	assert_eq(player.lane(), LaneRules.Lane.LANE_2)
+	assert_eq(player.collision_layer, LaneRules.layers(LaneRules.Lane.LANE_2), "Les zones de devant ne le voient plus")
+	assert_eq(player.collision_mask, LaneRules.mask(LaneRules.Lane.LANE_2), "Murs, portes et bouts du couloir le bloquent")
+	assert_eq(player.position.y, 0.0, "Le corps reste a sa hauteur : camera, murs et portes ne changent pas")
+	assert_eq(visual.position, front_position + Vector2(0, LaneRules.LANE_2_OFFSET_Y), "Le dessin remonte au fond")
+	assert_almost_eq(visual.scale.x, front_scale.x * LaneRules.LANE_2_SCALE, 0.001, "Et rapetisse")
+	assert_lt(player.z_index, 0, "Il passe derriere la cloison basse")
+	player.set_lane(LaneRules.Lane.LANE_1, false)
+	assert_eq(visual.position, front_position, "Revenu devant, il retrouve son dessin")
+	assert_eq(visual.scale, front_scale)
+	assert_eq(player.z_index, 0)
+	assert_eq(player.collision_layer, LaneRules.layers(LaneRules.Lane.LANE_1))
+
+
+func test_pendant_le_changement_de_couloir_le_joueur_ne_marche_pas() -> void:
+	var player := _add_player()
+	player.set_lane(LaneRules.Lane.LANE_2)
+	assert_true(player.is_switching())
+	Input.action_press("move_right")
+	await wait_physics_frames(3)
+	Input.action_release("move_right")
+	assert_eq(player.position.x, 0.0, "Pas de marche pendant le passage d'un couloir a l'autre")
+	await wait_seconds(LaneRules.SWITCH_DURATION + 0.05)
+	assert_false(player.is_switching())

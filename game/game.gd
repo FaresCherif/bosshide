@@ -348,6 +348,14 @@ func _new_level_post_it(number: int) -> Button:
 	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stamp.visible = false
 	button.add_child(stamp)
+	# Placard de menage trouve dans ce niveau : un petit balai dans le coin, rien sinon (c'est un secret)
+	var broom := BroomBadge.new()
+	broom.name = "Balai"
+	broom.position = Vector2(12, 90)
+	broom.size = Vector2(30, 30)
+	broom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	broom.visible = false
+	button.add_child(broom)
 	return button
 
 
@@ -398,6 +406,7 @@ func _show_selector() -> void:
 		button.disabled = not unlocked
 		button.text = _level_button_text(i + 1, unlocked)
 		button.get_node("Tampon").visible = not unlocked
+		button.get_node("Balai").visible = unlocked and _sequence.has_closet(i + 1)
 	_level_buttons.get_child(0).call_deferred("grab_focus")
 
 
@@ -421,6 +430,7 @@ func _load_current_level() -> void:
 	var scene: PackedScene = load(_sequence.current_path())
 	_level = scene.instantiate()
 	_level.name = LEVEL_NODE_NAME
+	_level.closet_found.connect(_sequence.record_closet)
 	_level.succeeded.connect(_on_level_succeeded)
 	_level.restart_requested.connect(_on_level_restart_requested)
 	_level.next_requested.connect(_on_level_next_requested)

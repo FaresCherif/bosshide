@@ -5,8 +5,13 @@ const STEP_PITCH_JITTER := 0.08
 var _work := PlayerWork.new()
 var _look := PlayerLook.new()
 var _icon_id := ""
+var _lane := LaneRules.Lane.LANE_1
+var _switch_tween: Tween
 
 @onready var _visual: AnimatedSprite2D = $Visuel
+# Dessin du couloir 1, celui de la scene
+@onready var _front_position := _visual.position
+@onready var _front_scale := _visual.scale
 
 
 func _ready() -> void:
@@ -26,7 +31,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	var direction := _work.allowed_direction(Input.get_axis("move_left", "move_right"))
+	var direction := 0.0 if is_switching() else _work.allowed_direction(Input.get_axis("move_left", "move_right"))
 	velocity.x = PlayerMovement.horizontal_velocity(direction)
 	move_and_slide()
 	_look.face(direction)
@@ -40,6 +45,38 @@ func is_working() -> bool:
 func press_work(on_desk: bool, searching := false) -> void:
 	_work.press_work(on_desk, searching)
 	_refresh_display()
+
+
+func lane() -> LaneRules.Lane:
+	return _lane
+
+
+func is_switching() -> bool:
+	return _switch_tween != null and _switch_tween.is_running()
+
+
+# Appele par le niveau devant une ouverture de la cloison : le corps reste a sa hauteur, seuls ses
+# calques (ce qui le voit, ce qui le bloque) et son dessin changent
+func set_lane(lane: LaneRules.Lane, animated := true) -> void:
+	_lane = lane
+	collision_layer = LaneRules.layers(lane)
+	collision_mask = LaneRules.mask(lane)
+	var back := lane == LaneRules.Lane.LANE_2
+	z_index = LaneRules.LANE_2_Z_INDEX if back else 0
+	var position_to := _front_position + (Vector2(0, LaneRules.LANE_2_OFFSET_Y) if back else Vector2.ZERO)
+	var scale_to := _front_scale * (LaneRules.LANE_2_SCALE if back else 1.0)
+	var tint := LaneRules.LANE_2_TINT if back else Color.WHITE
+	if _switch_tween:
+		_switch_tween.kill()
+	if not animated:
+		_visual.position = position_to
+		_visual.scale = scale_to
+		_visual.modulate = tint
+		return
+	_switch_tween = create_tween().set_parallel()
+	_switch_tween.tween_property(_visual, "position", position_to, LaneRules.SWITCH_DURATION).set_trans(Tween.TRANS_SINE)
+	_switch_tween.tween_property(_visual, "scale", scale_to, LaneRules.SWITCH_DURATION)
+	_switch_tween.tween_property(_visual, "modulate", tint, LaneRules.SWITCH_DURATION)
 
 
 func is_busy() -> bool:

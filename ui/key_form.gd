@@ -17,7 +17,7 @@ const NOTE_RESERVED := "Reserved by management."
 const NOTE_DENIED := "%s needs a key. Request denied."
 const NOTE_CLEARED := "Spare key removed. Fewer keys, fewer problems."
 const NOTE_RESET := "Back to factory settings. Nobody noticed."
-const SLOT_SIZE := Vector2(150, 38)
+const SLOT_SIZE := Vector2(150, 30)
 const NAME_WIDTH := 290.0
 const CAP_COLOR := Color(0.97, 0.97, 0.95, 1)
 const LISTEN_COLOR := Color(1, 0.9, 0.35, 1)
@@ -73,7 +73,7 @@ func _new_row(action: String) -> HBoxContainer:
 	label.name = "Nom"
 	label.text = KeyBindings.NAMES[action]
 	label.custom_minimum_size = Vector2(NAME_WIDTH, 0)
-	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_font_size_override("font_size", 20)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(label)
 	for slot in KeyBindings.SLOTS:
@@ -81,7 +81,7 @@ func _new_row(action: String) -> HBoxContainer:
 		button.name = "Touche%d" % slot
 		button.custom_minimum_size = SLOT_SIZE
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		button.add_theme_font_size_override("font_size", 20)
+		button.add_theme_font_size_override("font_size", 18)
 		for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
 			button.add_theme_color_override(state, INK)
 		button.pressed.connect(_on_slot_pressed.bind(action, slot))

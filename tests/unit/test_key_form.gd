@@ -158,3 +158,25 @@ func test_le_formulaire_tient_dans_l_ecran_du_jeu() -> void:
 	assert_true(screen.encloses(sheet.get_global_rect()), "La fiche doit tenir dans l'ecran")
 	for node: Control in [form.get_node("Titre"), form.get_node("Lignes"), form.get_node("Note"), form.get_node("Boutons")]:
 		assert_true(sheet.get_global_rect().encloses(node.get_global_rect()), "%s doit rester sur la fiche" % node.name)
+
+
+func test_les_lignes_des_couloirs_sont_dans_le_formulaire() -> void:
+	var form := _add_form()
+	assert_eq(form.get_node("Lignes").get_child_count(), KeyBindings.ACTIONS.size(), "Une ligne par action, couloirs compris")
+	assert_eq(form.get_node("Lignes/move_up/Nom").text, "Step back")
+	assert_eq(form.slot_button("move_up", 0).text, OS.get_keycode_string(KEY_UP))
+	assert_eq(form.slot_button("move_down", 1).text, "S")
+
+
+func test_les_lignes_ne_depassent_pas_leur_cadre() -> void:
+	var viewport: SubViewport = add_child_autofree(SubViewport.new())
+	viewport.size = Vector2i(1152, 648)
+	var form: KeyForm = load(SCENE_PATH).instantiate()
+	viewport.add_child(form)
+	form.setup(_bindings)
+	form.open()
+	await wait_process_frames(3)
+	var rows: VBoxContainer = form.get_node("Lignes")
+	var planned := rows.offset_bottom - rows.offset_top
+	assert_lte(rows.get_combined_minimum_size().y, planned, "Les 8 lignes tiennent dans la place prevue par la scene")
+	assert_lte(rows.get_global_rect().end.y, form.get_node("Note").get_global_rect().position.y, "Les lignes ne passent pas sous la note")

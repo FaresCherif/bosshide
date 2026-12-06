@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/PermanentMarker-Regular.ttf" id="1_marker"]
 [ext_resource type="Shader" path="res://ui/cctv.gdshader" id="2_cctv"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://ui/keypad_keys.gd" id="90_keypad_keys"]
 [ext_resource type="Script" path="res://ui/key_visual.gd" id="91_key_visual"]
 [ext_resource type="Script" path="res://ui/key_hint_label.gd" id="92_key_hint"]
+[ext_resource type="Script" path="res://ui/janitor_keys_visual.gd" id="93_janitor_keys"]
 
 [sub_resource type="ShaderMaterial" id="Cctv"]
 shader = ExtResource("2_cctv")
@@ -616,6 +617,27 @@ offset_bottom = 36.0
 mouse_filter = 2
 script = ExtResource("91_key_visual")
 glint = false
+
+[node name="IndicateurConcierge" type="Label" parent="."]
+visible = false
+offset_left = 116.0
+offset_top = 60.0
+offset_right = 316.0
+offset_bottom = 100.0
+theme_type_variation = &"HudLabel"
+theme_override_colors/font_color = Color(0.95, 0.55, 0.2, 1)
+theme_override_font_sizes/font_size = 28
+text = "Janitor's Keys"
+
+[node name="Icone" type="Control" parent="IndicateurConcierge"]
+layout_mode = 0
+offset_left = -64.0
+offset_top = -2.0
+offset_right = -40.0
+offset_bottom = 35.0
+mouse_filter = 2
+script = ExtResource("93_janitor_keys")
+hook = false
 
 [node name="Chrono" type="Label" parent="."]
 theme_type_variation = &"HudLabel"

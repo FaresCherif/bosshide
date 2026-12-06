@@ -4,7 +4,7 @@ extends RefCounted
 # Ce que fait la touche E selon la position du joueur, sans dependre de l'arbre.
 # La cle se prend avec une autre touche (F par defaut, action grab_key) : can_grab_key.
 
-enum Action { NONE, TYPE_CODE, READ_CODE, OPEN_DOOR, LOCKED_DOOR, WORK, STOP_WORK }
+enum Action { NONE, TYPE_CODE, READ_CODE, OPEN_DOOR, LOCKED_DOOR, WORK, STOP_WORK, ENTER_CLOSET, LOCKED_CLOSET }
 
 # {work} devient la touche choisie par le joueur (KeyBindings.format)
 const LABELS := {
@@ -15,12 +15,15 @@ const LABELS := {
 	Action.LOCKED_DOOR: "Locked - find the key",
 	Action.WORK: "{work}: pretend to work",
 	Action.STOP_WORK: "{work}: stop pretending",
+	Action.ENTER_CLOSET: "{work}: hide in the closet",
+	Action.LOCKED_CLOSET: "Locked - janitors only",
 }
 
 
 # Cles de state : can_act, at_keypad (porte du digicode fermee et a portee), on_post_it,
-# at_door, door_open, has_key, on_key (cle encore sur le bureau et a portee), working, on_desk.
-# L'ordre suit les priorites de la touche E : digicode, post-it, porte, bureau.
+# at_door, door_open, has_key, on_key (cle encore sur le bureau et a portee), working, on_desk ;
+# et, dans les niveaux qui ont un placard de menage, at_closet, has_janitor_keys, on_janitor_keys.
+# L'ordre suit les priorites de la touche E : digicode, post-it, porte, placard, bureau.
 static func resolve(state: Dictionary) -> Action:
 	if not state["can_act"]:
 		return Action.NONE
@@ -33,6 +36,8 @@ static func resolve(state: Dictionary) -> Action:
 		return Action.OPEN_DOOR
 	if door_closed:
 		return Action.LOCKED_DOOR
+	if state.get("at_closet", false):
+		return Action.ENTER_CLOSET if state.get("has_janitor_keys", false) else Action.LOCKED_CLOSET
 	if state["working"]:
 		return Action.STOP_WORK
 	if state["on_desk"]:
@@ -40,9 +45,9 @@ static func resolve(state: Dictionary) -> Action:
 	return Action.NONE
 
 
-# F prend la cle a portee, meme en fouillant l'armoire ou elle est posee
+# F prend la cle a portee, meme en fouillant l'armoire ou elle est posee, ou le trousseau du concierge
 static func can_grab_key(state: Dictionary) -> bool:
-	return state["can_act"] and state["on_key"]
+	return state["can_act"] and (state["on_key"] or state.get("on_janitor_keys", false))
 
 
 static func label(action: Action) -> String:
