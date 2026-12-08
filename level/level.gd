@@ -48,6 +48,15 @@ var _doors: Array = []
 var _patrolling_managers: Array[Node] = []
 var _desks: Array[Node] = []
 var _corridors: Array[Node] = []
+# Profondeur : vue floue (couloir 1 vu du fond, premier plan), sol en perspective, premier plan,
+# objets qui defilent selon leur plan (set_view_x), dessins du mur du fond (trousseau, placard)
+var _depth_of_field: DepthOfField
+var _foreground_blur: DepthOfField
+var _floor_perspective: FloorPerspective
+var _foreground: ForegroundProps
+var _depth_nodes: Array[Node] = []
+var _back_visuals: Array[Dictionary] = []
+var _blur_tween: Tween
 var _level_number := 0
 # Textes du ticket de reussite, tires une fois par niveau
 var _suspicion := LevelResult.pick(LevelResult.SUSPICIONS, RandomNumberGenerator.new())
@@ -111,6 +120,7 @@ func _ready() -> void:
 	for corridor in _corridors:
 		# Dessines en premier : le placard et le trousseau (meme z) passent devant le fond du couloir
 		move_child(corridor, 0)
+	_add_depth()
 	_goal.body_entered.connect(_on_arrivee_body_entered)
 	_hide_rooms_behind_doors()
 	for manager in _managers:
@@ -139,6 +149,60 @@ func _hide_rooms_behind_doors() -> void:
 		door.cover_until(_wall_rect($MurDroit).position.x)
 	for manager in _managers:
 		manager.doors = _doors
+
+
+# Profondeur du decor : sol en perspective sur le Sol, premier plan flou, vue floue, et la liste de
+# ce qui defile selon son plan
+func _add_depth() -> void:
+	var floor_node := $Sol as Control
+	_floor_perspective = FloorPerspective.new()
+	_floor_perspective.name = "SolPerspective"
+	_floor_perspective.floor_rect = floor_node.get_rect()
+	add_child(_floor_perspective)
+	move_child(_floor_perspective, floor_node.get_index() + 1)
+	_depth_of_field = DepthOfField.new()
+	_depth_of_field.name = "Profondeur"
+	add_child(_depth_of_field)
+	_foreground = get_node_or_null("PremierPlan")
+	if _foreground == null:
+		_foreground = ForegroundProps.new()
+		_foreground.name = "PremierPlan"
+		var walls := LevelBounds.camera_limits(_wall_rect($MurGauche), _wall_rect($MurDroit))
+		_foreground.props = DepthRules.foreground_props(walls.x, walls.y, hash(scene_file_path + name))
+		add_child(_foreground)
+	_foreground_blur = DepthOfField.new()
+	_foreground_blur.name = "ProfondeurPremierPlan"
+	_foreground_blur.blur_layer = DepthRules.FOREGROUND_LAYER
+	_foreground_blur.radius = DepthRules.FOREGROUND_BLUR_RADIUS
+	add_child(_foreground_blur)
+	_foreground_blur.set_blurred(_foreground, true)
+	for node in _desks + _managers + _corridors:
+		if node.has_method("set_view_x") and not node in _depth_nodes:
+			_depth_nodes.append(node)
+	for node in [_janitor_keys, _closet]:
+		if node != null:
+			var visual: Control = node.get_node("Visuel")
+			_back_visuals.append({"visual": visual, "base_x": visual.position.x, "anchor": node})
+	_apply_depth()
+
+
+# Chaque image : tout defile selon son plan autour du joueur (DepthRules), le premier plan suit le
+# bas visible de l'ecran
+func _process(_delta: float) -> void:
+	_apply_depth()
+
+
+func _apply_depth() -> void:
+	var ref_x := _player.global_position.x
+	for node in _depth_nodes:
+		node.set_view_x(ref_x)
+	for entry in _back_visuals:
+		var anchor: Node2D = entry.anchor
+		entry.visual.position.x = entry.base_x + DepthRules.offset(anchor.global_position.x, ref_x, DepthRules.BACK_PARALLAX)
+	_floor_perspective.view_x = ref_x
+	_foreground.view_x = ref_x
+	var screen_bottom := get_viewport().canvas_transform.affine_inverse() * Vector2(0, get_viewport().get_visible_rect().size.y)
+	_foreground.bottom_y = screen_bottom.y
 
 
 # Le joueur demarre a son bureau : un vrai bureau de travail, dessine derriere lui
@@ -268,10 +332,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _switch_lane(wanted: LaneRules.Lane) -> void:
 	var busy: bool = _player.is_busy() or _player.is_switching() or _in_conversation()
 	if LaneRules.can_switch(_player.lane(), wanted, _passage_in_reach(), _player.is_working(), busy):
+		# Les pas viennent de la marche de dos ou de face du joueur
 		_player.set_lane(wanted)
 		_fade_lane_1(wanted)
 		_follow_lane_with_camera(wanted)
-		Sfx.play(SoundBank.STEP)
 
 
 # La camera monte avec le joueur dans le couloir 2 (et redescend avec lui) : on voit le sol du
@@ -282,12 +346,29 @@ func _follow_lane_with_camera(lane: LaneRules.Lane) -> void:
 	create_tween().tween_property(camera, "limit_bottom", bottom, LaneRules.SWITCH_DURATION).set_trans(Tween.TRANS_SINE)
 
 
-# Dans le couloir 2, on voit tout le couloir 1 en transparence : cloison, armoires, bureau du
-# joueur, cle, post-it, collegue et patrouille. Portes, murs et affiches restent opaques.
+# Dans le couloir 2, on voit tout le couloir 1 en transparence et flou : cloison, armoires, bureau
+# du joueur, cle, post-it, collegue et patrouille. Portes, murs et affiches restent nets et opaques
+# (les caches des portes passent aussi dans la vue floue, pour garder les pieces sombres cachees).
 func _fade_lane_1(player_lane: LaneRules.Lane) -> void:
 	var tween := create_tween().set_parallel()
 	for item in _lane_1_items():
 		tween.tween_property(item, "modulate:a", LaneRules.lane_1_alpha(player_lane), LaneRules.SWITCH_DURATION)
+	if _blur_tween:
+		_blur_tween.kill()
+	var blurred := player_lane == LaneRules.Lane.LANE_2
+	if blurred:
+		_blur_lane_1(true)
+	_blur_tween = create_tween()
+	_blur_tween.tween_property(_depth_of_field, "radius", DepthRules.blur_radius(player_lane), LaneRules.SWITCH_DURATION)
+	if not blurred:
+		_blur_tween.tween_callback(_blur_lane_1.bind(false))
+
+
+func _blur_lane_1(blurred: bool) -> void:
+	for item in _lane_1_items():
+		_depth_of_field.set_blurred(item, blurred)
+	for door in _doors:
+		_depth_of_field.set_blurred(door.get_node("Cache"), blurred, true)
 
 
 func _lane_1_items() -> Array[CanvasItem]:

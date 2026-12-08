@@ -30,14 +30,15 @@ const BOSS_FEET_Y := -88.0
 # l'ouverture de la cloison, en dessous (la ou l'on va, et loin des affiches au-dessus des tetes)
 const PROMPT_Y := -150.0
 const LANE_2_PROMPT_Y := -40.0
-# Dessin du joueur dans le couloir 2 : plus petit, un peu dans l'ombre
-const LANE_2_SCALE := 0.85
-const LANE_2_TINT := Color(0.78, 0.8, 0.86, 1)
+# Dessin du couloir 2 (joueur, armoires, patrouille, et le Boss au fond) : plus petit, moins eclaire
+const LANE_2_SCALE := 0.75
+const LANE_2_TINT := Color(0.7, 0.73, 0.82, 1)
 # Profondeurs : couloir 1 (z 0), cloison basse (z -1), couloir 2 (z -2), fond du couloir 2
 # (moquette, cartons, placard, trousseau : z -3), Boss statique a l'arriere-plan (BACKGROUND_Z_INDEX)
 const LANE_2_Z_INDEX := -2
 const BACKGROUND_Z_INDEX := -4
-const SWITCH_DURATION := 0.25
+# Le temps de s'enfoncer dans une ouverture (ou d'en revenir) en quelques pas
+const SWITCH_DURATION := 0.45
 # Opacite du couloir 1 quand le joueur est dans le couloir 2 : on le voit a travers
 const LANE_1_FADE := 0.4
 

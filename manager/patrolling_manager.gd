@@ -6,6 +6,7 @@ const VISION_LENGTH := 150.0
 # Ses yeux, au-dessus de ses pieds (dans le couloir 1) : son cone de vision part de la
 const EYES_HEIGHT := 76.0
 const STEP_PITCH_JITTER := 0.1
+const SHADOW_WIDTH := 44.0
 
 @export var left_limit := -300.0
 @export var right_limit := 300.0
@@ -16,6 +17,8 @@ const STEP_PITCH_JITTER := 0.1
 # Portes du niveau (donnees par le niveau) : le manager ne voit pas a travers une porte fermee
 var doors: Array = []
 var _patrol: ManagerPatrol
+# Decalage de parallaxe du dessin (couloir 2 seulement), donne par le niveau
+var _view_offset := 0.0
 
 @onready var _zone: Area2D = $Zone
 @onready var _zone_shape: CollisionShape2D = $Zone/CollisionShape2D
@@ -26,6 +29,7 @@ var _patrol: ManagerPatrol
 func _ready() -> void:
 	_patrol = ManagerPatrol.new(left_limit, right_limit, speed)
 	_zone.collision_mask = LaneRules.layers(lane)
+	ContactShadow.attach(_body_visual, Vector2.ZERO, SHADOW_WIDTH)
 	if lane == LaneRules.Lane.LANE_2:
 		z_index = LaneRules.LANE_2_Z_INDEX
 		_body_visual.scale *= LaneRules.LANE_2_SCALE
@@ -41,6 +45,15 @@ func _physics_process(delta: float) -> void:
 	for body in _zone.get_overlapping_bodies():
 		if LineOfSight.can_see(self, body, doors):
 			body_spotted.emit(body)
+
+
+# Appele par le niveau a chaque image, ref_x etant le x du joueur : au fond, le dessin defile moins vite
+func set_view_x(ref_x: float) -> void:
+	if lane != LaneRules.Lane.LANE_2:
+		return
+	_view_offset = DepthRules.offset(global_position.x, ref_x, DepthRules.LANE_2_PARALLAX)
+	_body_visual.position.x = _view_offset
+	_zone_visual.position.x = _view_offset
 
 
 func _lane_scale() -> float:

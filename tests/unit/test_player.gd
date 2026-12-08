@@ -218,3 +218,28 @@ func test_pendant_le_changement_de_couloir_le_joueur_ne_marche_pas() -> void:
 	await wait_seconds(LaneRules.SWITCH_DURATION + 0.05)
 	assert_false(player.is_switching())
 	assert_almost_eq(player.position.y, LaneRules.LANE_2_Y, 0.5, "Le corps a glisse jusqu'au couloir 2")
+
+
+func test_le_joueur_s_enfonce_de_dos_et_revient_de_face() -> void:
+	var player := _add_player()
+	var visual: AnimatedSprite2D = player.get_node("Visuel")
+	player.set_lane(LaneRules.Lane.LANE_2)
+	await wait_physics_frames(2)
+	assert_eq(visual.animation, PlayerLook.WALK_BACK, "Vers le couloir 2, il marche de dos")
+	await wait_seconds(LaneRules.SWITCH_DURATION + 0.05)
+	assert_eq(visual.animation, PlayerLook.IDLE, "Arrive, il reprend sa pose de profil")
+	player.set_lane(LaneRules.Lane.LANE_1)
+	await wait_physics_frames(2)
+	assert_eq(visual.animation, PlayerLook.WALK_FRONT, "Vers le couloir 1, il revient de face")
+
+
+func test_une_ombre_suit_le_joueur_et_rapetisse_au_fond() -> void:
+	var player := _add_player()
+	var shadow: ContactShadow = player.get_node("Ombre")
+	assert_eq(shadow.position.y, PlayerLook.FEET_Y, "L'ombre est sous les pieds")
+	assert_eq(player.get_child(0), shadow, "Dessinee derriere le joueur")
+	var front_size := shadow.size
+	player.set_lane(LaneRules.Lane.LANE_2, false)
+	assert_almost_eq(shadow.size.x, front_size.x * LaneRules.LANE_2_SCALE, 0.001, "Plus petite au fond")
+	player.set_lane(LaneRules.Lane.LANE_1, false)
+	assert_almost_eq(shadow.size.x, front_size.x, 0.001)

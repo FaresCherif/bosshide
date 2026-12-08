@@ -6,7 +6,7 @@ extends GutTest
 func test_chaque_photo_du_badge_a_ses_images() -> void:
 	for icon in EmployeeProfile.ICONS:
 		var paths: Dictionary = PlayerLook.frame_paths(icon["id"])
-		for animation in [PlayerLook.IDLE, PlayerLook.WALK, PlayerLook.WORK, PlayerLook.SEARCH]:
+		for animation in [PlayerLook.IDLE, PlayerLook.WALK, PlayerLook.WORK, PlayerLook.SEARCH, PlayerLook.WALK_BACK, PlayerLook.WALK_FRONT]:
 			for path in paths[animation]:
 				assert_true(ResourceLoader.exists(path), "Image manquante : %s" % path)
 
@@ -43,7 +43,7 @@ func test_le_joueur_regarde_vers_ou_il_va() -> void:
 
 
 func test_chaque_animation_a_sa_vitesse() -> void:
-	for animation in [PlayerLook.IDLE, PlayerLook.WALK, PlayerLook.WORK, PlayerLook.SEARCH]:
+	for animation in [PlayerLook.IDLE, PlayerLook.WALK, PlayerLook.WORK, PlayerLook.SEARCH, PlayerLook.WALK_BACK, PlayerLook.WALK_FRONT]:
 		assert_gt(PlayerLook.FPS[animation], 0.0, "Vitesse manquante : %s" % animation)
 
 
@@ -78,6 +78,20 @@ func test_seule_la_marche_fait_des_pas() -> void:
 	assert_eq(_step_frames(PlayerLook.IDLE, 1).size(), 0, "A l'arret, pas de bruit de pas")
 	assert_eq(_step_frames(PlayerLook.WORK, PlayerLook.WORK_FRAMES).size(), 0, "Au clavier, pas de bruit de pas")
 	assert_eq(_step_frames(PlayerLook.SEARCH, PlayerLook.SEARCH_FRAMES).size(), 0, "En fouillant, pas de bruit de pas")
+
+
+# Passage d'un couloir a l'autre : il s'enfonce de dos dans l'ouverture et revient de face
+func test_il_change_de_couloir_de_dos_ou_de_face() -> void:
+	assert_eq(PlayerLook.switch_animation(true), PlayerLook.WALK_BACK, "Vers le couloir 2, de dos")
+	assert_eq(PlayerLook.switch_animation(false), PlayerLook.WALK_FRONT, "Vers le couloir 1, de face")
+	var paths: Dictionary = PlayerLook.frame_paths("plant")
+	assert_eq(paths[PlayerLook.WALK_BACK].size(), PlayerLook.DEPTH_WALK_FRAMES)
+	assert_eq(paths[PlayerLook.WALK_FRONT][2], "res://assets/characters/player/plant/walk_front_2.svg")
+
+
+func test_la_marche_de_dos_ou_de_face_fait_deux_pas_par_cycle() -> void:
+	for animation in [PlayerLook.WALK_BACK, PlayerLook.WALK_FRONT]:
+		assert_eq(_step_frames(animation, PlayerLook.DEPTH_WALK_FRAMES).size(), 2, "Un pied puis l'autre : %s" % animation)
 
 
 # Reactions du joueur dans la scene de fin : une image par reaction, dans le dossier de chaque photo

@@ -232,7 +232,7 @@ func test_le_manager_est_dessine_au_fond_derriere_le_couloir_2() -> void:
 	var floor_strip: Control = manager.get_node("SolFond")
 	assert_lte(floor_strip.position.y, LaneRules.BOSS_FEET_Y, "Une moquette du fond est sous ses pieds")
 	assert_lt(floor_strip.z_index, sprite.z_index, "Sous lui, derriere tout")
-	assert_almost_eq(sprite.scale.x, PlayerLook.WORLD_SCALE / PlayerLook.TEXTURE_SCALE, 0.001, "Le manager doit avoir la taille du joueur")
+	assert_almost_eq(sprite.scale.x, PlayerLook.WORLD_SCALE / PlayerLook.TEXTURE_SCALE * LaneRules.LANE_2_SCALE, 0.001, "Le manager doit avoir la taille du joueur au fond, dans le couloir 2")
 
 
 const DOOR_STUB := preload("res://tests/doubles/door_stub.gd")

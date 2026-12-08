@@ -70,6 +70,13 @@ func show_prompt(x: float, text: String, y := LaneRules.PROMPT_Y) -> void:
 		UiFx.pop_in(_prompt)
 
 
+# Appele par le niveau a chaque image avec le x du joueur : la moquette fuit vers lui, la cloison
+# montre ses chants du bon cote
+func set_view_x(ref_x: float) -> void:
+	for visual: Corridor2Visual in [_floor, _partition]:
+		visual.view_x = ref_x - global_position.x
+
+
 func hide_prompt() -> void:
 	_prompt.visible = false
 

@@ -102,3 +102,53 @@ func test_au_couloir_2_le_couloir_2_reste_opaque() -> void:
 	assert_almost_eq(level.get_node("Bureaux/Bureau1").modulate.a, LaneRules.LANE_1_FADE, 0.01, "L'armoire du couloir 1 est transparente")
 	assert_eq(level.get_node("Bureaux/BureauFond1").modulate.a, 1.0, "Celle du couloir 2 reste opaque")
 	assert_eq(level.get_node("ManagerPatrouilleFond").modulate.a, 1.0, "La patrouille du couloir 2 aussi")
+
+
+# Profondeur : depuis le couloir 2, le couloir 1 est flou ; au retour, tout redevient net
+func test_depuis_le_couloir_2_le_couloir_1_est_flou() -> void:
+	var level: Node = await _add_level()
+	var blur: DepthOfField = level.get_node("Profondeur")
+	assert_eq(blur.radius, 0.0, "Au depart tout est net")
+	await _go_to_lane_2(level)
+	assert_almost_eq(blur.radius, DepthRules.BLUR_RADIUS, 0.01, "Le couloir 1 est flou")
+	for path in ["Bureaux/Bureau1", "Couloir2/Cloison", "BureauPerso"]:
+		var item: CanvasItem = level.get_node(path)
+		assert_true(blur.is_blurred(item), "%s est dans la vue floue" % path)
+		assert_eq(item.visibility_layer, DepthRules.BLUR_LAYER, "%s n'est plus dessine net" % path)
+	assert_false(blur.is_blurred(level.get_node("Bureaux/BureauFond1")), "L'armoire du couloir 2 reste nette")
+	assert_eq(level.get_node("Player").visibility_layer & DepthRules.BLUR_LAYER, 0, "Le joueur reste net")
+	level._unhandled_input(_pressed("move_down"))
+	await wait_seconds(LaneRules.SWITCH_DURATION + 0.1)
+	assert_almost_eq(blur.radius, 0.0, 0.01, "Revenu devant, plus de flou")
+	assert_false(blur.is_blurred(level.get_node("Bureaux/Bureau1")))
+	assert_eq(level.get_node("Bureaux/Bureau1").visibility_layer, DepthRules.MAIN_LAYER, "Dessinee nette a nouveau")
+
+
+# Parallaxe : l'armoire du couloir 2 est alignee sous le joueur, et dessinee plus pres de lui quand il est loin
+func test_le_couloir_2_defile_moins_vite() -> void:
+	var level: Node = await _add_level()
+	var desk: Area2D = level.get_node("Bureaux/BureauFond1")
+	var visual: Control = desk.get_node("Visuel")
+	var player: Node2D = level.get_node("Player")
+	player.position.x = desk.global_position.x
+	await wait_process_frames(2)
+	var aligned_x := visual.global_position.x
+	player.position.x = desk.global_position.x - 300.0
+	await wait_process_frames(2)
+	var shift := visual.global_position.x - aligned_x
+	assert_lt(shift, 0.0, "Le joueur a gauche : l'armoire est dessinee vers lui")
+	assert_almost_eq(shift, -300.0 * (1.0 - DepthRules.LANE_2_PARALLAX), 0.5, "Selon la vitesse du couloir 2")
+	assert_eq(desk.global_position.x, player.position.x + 300.0, "La zone de l'armoire, elle, ne bouge pas")
+
+
+func test_le_boss_au_fond_defile_et_son_regard_le_suit() -> void:
+	var level: Node = await _add_level()
+	var boss: Node2D = level.get_node("Manager")
+	var player: Node2D = level.get_node("Player")
+	player.position.x = boss.global_position.x + 200.0
+	await wait_process_frames(2)
+	var expected := 200.0 * (1.0 - DepthRules.BACK_PARALLAX)
+	assert_almost_eq(boss.get_node("Visuel").position.x, expected, 0.5, "Le Boss est dessine vers le joueur")
+	assert_almost_eq(boss.eyes().x, expected, 0.5, "Ses yeux aussi")
+	assert_almost_eq((boss.get_node("SecteurVisuel") as VisionCone).apex.x, expected, 0.5, "Le cone part de ses yeux")
+	assert_lt(boss.get_node("Visuel").scale.x, 0.67 * 0.99, "Le Boss est a l'echelle du fond")

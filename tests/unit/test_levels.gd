@@ -52,6 +52,29 @@ func test_chaque_niveau_a_un_decor_d_open_space_en_parallaxe() -> void:
 		assert_lt(layer.motion_scale.x, 1.0, "Le decor doit defiler plus lentement : %s" % path)
 
 
+# Profondeur : sol en perspective sur le Sol, premier plan flou, vues floues, ombres
+func test_chaque_niveau_a_de_la_profondeur() -> void:
+	for path: String in Game.LEVELS:
+		var level: Node = add_child_autofree(load(path).instantiate())
+		var floor_view: FloorPerspective = level.get_node_or_null("SolPerspective")
+		assert_not_null(floor_view, "Sol en perspective : %s" % path)
+		if floor_view != null:
+			assert_eq(floor_view.get_index(), level.get_node("Sol").get_index() + 1, "Dessine juste sur le sol : %s" % path)
+			assert_eq(floor_view.floor_rect, (level.get_node("Sol") as Control).get_rect())
+		var foreground: ForegroundProps = level.get_node_or_null("PremierPlan")
+		assert_not_null(foreground, "Premier plan : %s" % path)
+		if foreground != null:
+			assert_gt(foreground.props.size(), 0, "Des objets au premier plan : %s" % path)
+			assert_eq(foreground.visibility_layer, DepthRules.FOREGROUND_LAYER, "Le premier plan est toujours flou : %s" % path)
+		assert_true(level.get_node_or_null("Profondeur") is DepthOfField, "Vue floue du couloir 1 : %s" % path)
+		assert_true(level.get_node_or_null("ProfondeurPremierPlan") is DepthOfField, "Vue floue du premier plan : %s" % path)
+		assert_not_null(level.get_node_or_null("Player/Ombre"), "Ombre du joueur : %s" % path)
+		for desk in _in_group(level, "desks"):
+			assert_not_null(desk.get_node_or_null("Visuel/Ombre"), "Ombre de l'armoire %s : %s" % [desk.name, path])
+		for manager in _in_group(level, "managers"):
+			assert_not_null(manager.get_node_or_null("Visuel/Ombre"), "Ombre de %s : %s" % [manager.name, path])
+
+
 func _level_paths() -> Array:
 	var paths: Array = Game.LEVELS.duplicate()
 	paths.append("res://levels/test_collegue.tscn")

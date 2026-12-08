@@ -1,0 +1,137 @@
+class_name DepthRules
+extends RefCounted
+
+# Profondeur du decor (calculs sans l'arbre) : chaque plan defile a sa vitesse (parallaxe), les sols
+# fuient vers le joueur, le premier plan passe vite et flou, le couloir 1 devient flou depuis le
+# couloir 2. Le point de reference est le x du joueur : la ou il se tient, tout est aligne (rien ne
+# change pour les collisions, seuls les dessins sont decales).
+
+# Vitesse de defilement de chaque plan, par rapport au couloir 1 (1.0)
+const BACK_PARALLAX := 0.80
+const LANE_2_PARALLAX := 0.86
+const LANE_1_PARALLAX := 1.0
+const FLOOR_FRONT_PARALLAX := 1.12
+const FOREGROUND_PARALLAX := 1.25
+# Hauteur (y) de chaque plan sur le sol, du fond vers l'ecran : mur du fond, pieds du couloir 2,
+# pieds du couloir 1, bas du sol du couloir 1
+const BACK_Y := LaneRules.LANE_2_FLOOR_TOP
+const LANE_2_FEET_Y := LaneRules.LANE_2_Y + PlayerLook.FEET_Y
+const LANE_1_FEET_Y := PlayerLook.FEET_Y
+const FLOOR_FRONT_Y := 72.0
+const PLANES := [
+	Vector2(BACK_Y, BACK_PARALLAX),
+	Vector2(LANE_2_FEET_Y, LANE_2_PARALLAX),
+	Vector2(LANE_1_FEET_Y, LANE_1_PARALLAX),
+	Vector2(FLOOR_FRONT_Y, FLOOR_FRONT_PARALLAX),
+]
+
+# Cloison basse : face avant au couloir 1, face arriere un peu plus loin (son epaisseur)
+const PARTITION_BACK_PARALLAX := 0.96
+const PARTITION_TOP_THICKNESS := 6.0
+
+# Premier plan : silhouettes qui depassent du bas de l'ecran, jamais au-dessus des pieds du couloir 1
+const FOREGROUND_KINDS := ["chair", "plant", "bin", "cooler"]
+const FOREGROUND_MIN_GAP := 380.0
+const FOREGROUND_MAX_GAP := 520.0
+const FOREGROUND_MAX_RISE := 34.0
+const FOREGROUND_MIN_RISE := 22.0
+
+# Ombre au sol : largeur par rapport au corps, ellipse aplatie
+const SHADOW_FLATNESS := 0.22
+
+# Flou du couloir 1 vu depuis le couloir 2, et du premier plan (toujours), en pixels d'ecran
+const BLUR_RADIUS := 3.0
+const FOREGROUND_BLUR_RADIUS := 6.0
+# Calques de rendu (visibility_layer) : la vue principale, la vue floue du couloir 1 et celle du
+# premier plan, posees par-dessus
+const MAIN_LAYER := 1
+const BLUR_LAYER := 2
+const FOREGROUND_LAYER := 4
+const ALL_LAYERS := 0xFFFFFFFF
+
+
+# x dessine d'un point du monde au plan de vitesse factor
+static func project(x: float, ref_x: float, factor: float) -> float:
+	return ref_x + (x - ref_x) * factor
+
+
+# Decalage du dessin d'un point par rapport a sa position dans le monde : nul sous le joueur
+static func offset(x: float, ref_x: float, factor: float) -> float:
+	return project(x, ref_x, factor) - x
+
+
+# Vitesse du plan du sol a la hauteur y (interpolee entre les plans, bornee aux extremes)
+static func parallax_at_y(y: float) -> float:
+	if y <= PLANES[0].x:
+		return PLANES[0].y
+	for i in range(1, PLANES.size()):
+		var a: Vector2 = PLANES[i - 1]
+		var b: Vector2 = PLANES[i]
+		if y <= b.x:
+			return lerpf(a.y, b.y, (y - a.x) / (b.x - a.x))
+	return PLANES[PLANES.size() - 1].y
+
+
+# Ligne d'un le de moquette au x du monde, de top_y (loin) a bottom_y (pres) : elle fuit vers le joueur
+static func seam(x: float, ref_x: float, top_y: float, bottom_y: float) -> PackedVector2Array:
+	return PackedVector2Array([
+		Vector2(project(x, ref_x, parallax_at_y(top_y)), top_y),
+		Vector2(project(x, ref_x, parallax_at_y(bottom_y)), bottom_y),
+	])
+
+
+# Tranche du haut d'un morceau de cloison (de x0 a x1) : face avant en top_y, arriere plus haut
+static func partition_top_face(x0: float, x1: float, ref_x: float, top_y: float) -> PackedVector2Array:
+	var back_y := top_y - PARTITION_TOP_THICKNESS
+	return PackedVector2Array([
+		Vector2(x0, top_y), Vector2(x1, top_y),
+		Vector2(project(x1, ref_x, PARTITION_BACK_PARALLAX), back_y),
+		Vector2(project(x0, ref_x, PARTITION_BACK_PARALLAX), back_y),
+	])
+
+
+# Chant d'un bord d'ouverture, vu dans l'ouverture : faces_right pour le bord du morceau de gauche
+# (sa face regarde a droite). Vide quand le joueur est du cote ou la face est cachee.
+static func opening_reveal(edge_x: float, faces_right: bool, ref_x: float, top_y: float, bottom_y: float) -> PackedVector2Array:
+	var back_x := project(edge_x, ref_x, PARTITION_BACK_PARALLAX)
+	var visible := back_x > edge_x if faces_right else back_x < edge_x
+	if not visible:
+		return PackedVector2Array()
+	return PackedVector2Array([
+		Vector2(edge_x, top_y), Vector2(back_x, top_y - PARTITION_TOP_THICKNESS),
+		Vector2(back_x, bottom_y), Vector2(edge_x, bottom_y),
+	])
+
+
+# Objets du premier plan entre deux x (murs), toujours les memes pour une graine : x, sorte, hauteur
+static func foreground_props(left: float, right: float, seed_value: int) -> Array[Dictionary]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var props: Array[Dictionary] = []
+	var x := left + rng.randf_range(FOREGROUND_MIN_GAP, FOREGROUND_MAX_GAP) / 2.0
+	while x < right:
+		var kind: String = FOREGROUND_KINDS[rng.randi_range(0, FOREGROUND_KINDS.size() - 1)]
+		props.append({"x": x, "kind": kind, "rise": rng.randf_range(FOREGROUND_MIN_RISE, FOREGROUND_MAX_RISE)})
+		x += rng.randf_range(FOREGROUND_MIN_GAP, FOREGROUND_MAX_GAP)
+	return props
+
+
+# Taille de l'ombre au sol d'un corps de cette largeur, a cette echelle
+static func shadow_size(width: float, scale: float) -> Vector2:
+	return Vector2(width, width * SHADOW_FLATNESS) * scale
+
+
+static func blur_radius(player_lane: LaneRules.Lane) -> float:
+	return BLUR_RADIUS if player_lane == LaneRules.Lane.LANE_2 else 0.0
+
+
+# Calque de rendu d'un objet : net (vue principale), flou (blur_layer), ou les deux (le cache d'une porte)
+static func layer(blurred: bool, also_sharp := false, blur_layer := BLUR_LAYER) -> int:
+	if not blurred:
+		return MAIN_LAYER
+	return blur_layer | MAIN_LAYER if also_sharp else blur_layer
+
+
+# Ce que dessine la vue principale : tout sauf ce qui n'est que flou
+static func main_cull_mask() -> int:
+	return ALL_LAYERS & ~BLUR_LAYER & ~FOREGROUND_LAYER
