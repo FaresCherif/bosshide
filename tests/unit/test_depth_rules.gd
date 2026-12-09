@@ -75,6 +75,46 @@ func test_le_chant_d_une_ouverture_se_voit_du_bon_cote() -> void:
 	assert_gt(reveal[1].x, 100.0, "Le chant s'enfonce dans l'ouverture")
 
 
+func test_la_face_d_un_mur_se_voit_du_cote_de_la_camera() -> void:
+	# Mur a gauche de la camera : sa face qui regarde a droite se voit, l'autre non
+	var face := DepthRules.side_face(-300.0, true, 0.0, -900.0)
+	assert_gt(face.size(), 3)
+	assert_eq(DepthRules.side_face(-300.0, false, 0.0, -900.0).size(), 0, "Face tournee de l'autre cote")
+	assert_eq(DepthRules.side_face(300.0, true, 0.0, -900.0).size(), 0)
+	assert_gt(DepthRules.side_face(300.0, false, 0.0, -900.0).size(), 3)
+	assert_eq(DepthRules.side_face(0.0, true, 0.0, -900.0).size(), 0, "Face a la camera : on ne la voit pas")
+
+
+func test_la_face_d_un_mur_va_du_fond_au_couloir_1() -> void:
+	var face := DepthRules.side_face(-300.0, true, 0.0, -900.0)
+	assert_eq(face[0], Vector2(-300.0, -900.0), "Haut du bord avant")
+	assert_almost_eq(face[1].x, DepthRules.project(-300.0, 0.0, DepthRules.BACK_PARALLAX), 0.001, "Le bord arriere est au plan du fond")
+	assert_eq(face[2].y, DepthRules.BACK_Y, "Le pied part du mur du fond")
+	assert_eq(face[face.size() - 1], Vector2(-300.0, DepthRules.LANE_1_FEET_Y), "Et arrive au sol du couloir 1, au bord avant")
+	for i in range(2, face.size() - 1):
+		assert_lt(face[i].y, face[i + 1].y, "Le pied descend du fond vers l'ecran")
+
+
+# La face se coupe au couloir 2 : la partie avant passe devant lui, la partie du fond derriere
+func test_la_face_d_un_mur_se_coupe_au_couloir_2() -> void:
+	var lane_2 := DepthRules.LANE_2_PARALLAX
+	var front := DepthRules.side_face(-300.0, true, 0.0, -900.0, DepthRules.LANE_1_PARALLAX, lane_2)
+	var back := DepthRules.side_face(-300.0, true, 0.0, -900.0, lane_2, DepthRules.BACK_PARALLAX)
+	var cut_x := DepthRules.project(-300.0, 0.0, lane_2)
+	assert_eq(front[0], Vector2(-300.0, -900.0), "La partie avant part du bord avant")
+	assert_almost_eq(front[1].x, cut_x, 0.001, "Et s'arrete au plan du couloir 2")
+	assert_almost_eq(front[2].y, DepthRules.LANE_2_FEET_Y, 0.001, "Son pied part du sol du couloir 2")
+	assert_almost_eq(back[0].x, cut_x, 0.001, "La partie du fond reprend au couloir 2")
+	assert_almost_eq(back[back.size() - 1].y, DepthRules.LANE_2_FEET_Y, 0.001)
+	assert_eq(back[2].y, DepthRules.BACK_Y, "Jusqu'au mur du fond")
+	assert_eq(DepthRules.side_face(300.0, true, 0.0, -900.0, lane_2, DepthRules.BACK_PARALLAX).size(), 0, "Tournee de l'autre cote")
+
+
+func test_y_du_sol_a_une_vitesse_est_l_inverse_de_la_vitesse_au_y() -> void:
+	for y in [-88.0, -80.0, -72.0, 0.0, 32.0, 50.0]:
+		assert_almost_eq(DepthRules.y_at_parallax(DepthRules.parallax_at_y(y)), y, 0.001)
+
+
 func test_le_premier_plan_est_toujours_le_meme_pour_une_graine() -> void:
 	var a := DepthRules.foreground_props(-1000.0, 1000.0, 7)
 	var b := DepthRules.foreground_props(-1000.0, 1000.0, 7)

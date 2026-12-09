@@ -68,6 +68,8 @@ func test_chaque_niveau_a_de_la_profondeur() -> void:
 			assert_eq(foreground.visibility_layer, DepthRules.FOREGROUND_LAYER, "Le premier plan est toujours flou : %s" % path)
 		assert_true(level.get_node_or_null("Profondeur") is DepthOfField, "Vue floue du couloir 1 : %s" % path)
 		assert_true(level.get_node_or_null("ProfondeurPremierPlan") is DepthOfField, "Vue floue du premier plan : %s" % path)
+		assert_true(level.get_node_or_null("MursProfondeur") is DepthWalls, "Murs en profondeur : %s" % path)
+		assert_true(level.get_node_or_null("MursProfondeurFond") is DepthWalls, "Murs en profondeur, partie du fond : %s" % path)
 		assert_not_null(level.get_node_or_null("Player/Ombre"), "Ombre du joueur : %s" % path)
 		for desk in _in_group(level, "desks"):
 			assert_not_null(desk.get_node_or_null("Visuel/Ombre"), "Ombre de l'armoire %s : %s" % [desk.name, path])
@@ -409,40 +411,67 @@ func test_les_niveaux_prevus_ont_un_couloir_du_fond_et_un_placard() -> void:
 		assert_eq(_corridors(level).size() > 0, expected, "Couloir du fond comme prevu : %s" % path)
 
 
-func test_les_couloirs_du_fond_restent_dans_une_piece() -> void:
+func _doors_x(level: Node) -> Array:
+	var result := []
+	for door in ["Porte", "PorteDigicode"]:
+		if level.has_node(door):
+			result.append(level.get_node(door).position.x)
+	return result
+
+
+# Les couloirs du fond se poursuivent sur tout l'etage, comme le couloir 1 : d'un mur a l'autre
+func test_les_couloirs_du_fond_vont_d_un_mur_a_l_autre() -> void:
 	for path: String in Game.LEVELS:
 		var level := _instantiate(path)
 		var left_wall := _wall_rect(level.get_node("MurGauche")).end.x
 		var right_wall := _wall_rect(level.get_node("MurDroit")).position.x
 		for corridor: Corridor2 in _corridors(level):
 			var span := _corridor_span(corridor)
-			assert_true(span.x > left_wall and span.y < right_wall, "%s dans le batiment : %s" % [corridor.name, path])
-			assert_lt(span.y, level.get_node("Arrivee").position.x - 40.0, "%s s'arrete avant les toilettes : %s" % [corridor.name, path])
-			for door in ["Porte", "PorteDigicode"]:
-				if level.has_node(door):
-					var x: float = level.get_node(door).position.x
-					assert_true(x + DoorVisual.DOOR_WIDTH / 2.0 < span.x or x - DoorVisual.DOOR_WIDTH / 2.0 > span.y,
-						"%s ne traverse pas %s : le mur coupe les deux couloirs (%s)" % [corridor.name, door, path])
-			if level.has_node("Collegue"):
-				var colleague_x: float = level.get_node("Collegue").position.x
-				assert_true(colleague_x < span.x - 40.0 or colleague_x > span.y + 40.0,
-					"%s ne passe pas derriere la collegue, sinon on evite sa question : %s" % [corridor.name, path])
+			assert_almost_eq(span.x, left_wall, 0.5, "%s part du mur gauche : %s" % [corridor.name, path])
+			assert_almost_eq(span.y, right_wall, 0.5, "%s va jusqu'au mur droit : %s" % [corridor.name, path])
+			for wall: float in corridor.walls:
+				assert_between(span.x + wall, span.x + 100.0, span.y - 100.0, "Mur du couloir 2 dans le couloir : %s" % path)
+
+
+# Portions du couloir 2 ou l'on peut marcher : coupees par les portes et les murs du couloir 2
+func _lane_2_cuts(level: Node, corridor: Corridor2) -> Array:
+	var cuts: Array = _doors_x(level) + corridor.walls_x()
+	cuts.sort()
+	return cuts
+
+
+func _same_portion(cuts: Array, a: float, b: float) -> bool:
+	return not cuts.any(func(cut: float) -> bool: return cut > minf(a, b) and cut < maxf(a, b))
+
+
+func test_on_ne_depasse_jamais_la_collegue_par_le_fond() -> void:
+	for path: String in Game.LEVELS:
+		var level: Node = add_child_autofree(load(path).instantiate())
+		if not level.has_node("Collegue"):
+			continue
+		var colleague_x: float = level.get_node("Collegue").position.x
+		for corridor: Corridor2 in _corridors(level):
+			var cuts := _lane_2_cuts(level, corridor)
+			for before: float in corridor.passages_x():
+				for after: float in corridor.passages_x():
+					if before < colleague_x and after > colleague_x:
+						assert_false(_same_portion(cuts, before, after),
+							"Ouvertures %d et %d de part et d'autre de la collegue sans mur ni porte entre elles : on eviterait sa question (%s)" % [before, after, path])
 
 
 func test_les_passages_sont_dans_leur_couloir_et_bien_visibles() -> void:
 	for path: String in Game.LEVELS:
-		var level := _instantiate(path)
+		var level: Node = add_child_autofree(load(path).instantiate())
 		var desks: Array = _desks_x(level) + _desks_x(level, LaneRules.Lane.LANE_2)
 		desks.append(level.get_node("Player").position.x)
 		for corridor: Corridor2 in _corridors(level):
 			var span := _corridor_span(corridor)
 			assert_gt(corridor.passages.size(), 0, "%s a au moins une ouverture : %s" % [corridor.name, path])
-			# Les cartons empiles des bouts ne bouchent pas une ouverture
-			var boxes := Corridor2Visual.BOX_SIZE.x + 4.0
-			for middle: float in corridor.passages:
-				var x := span.x + middle
-				var half := LaneRules.PASSAGE_WIDTH / 2.0
-				assert_true(x - half >= span.x + boxes and x + half <= span.y - boxes, "Ouverture %d dans %s, loin des cartons : %s" % [x, corridor.name, path])
+			var half := LaneRules.PASSAGE_WIDTH / 2.0
+			for x: float in corridor.passages_x():
+				assert_true(x - half >= span.x + Corridor2.END_MARGIN and x + half <= span.y - Corridor2.END_MARGIN, "Ouverture %d loin des murs du batiment : %s" % [x, path])
+				for cut: float in _lane_2_cuts(level, corridor):
+					assert_gt(absf(x - cut), DepthWalls.DOOR_HALF_WIDTH + half + 20.0, "Ouverture %d loin d'une porte ou d'un mur du couloir 2 : %s" % [x, path])
 				for desk_x: float in desks:
 					assert_gt(absf(x - desk_x), DESK_HALF_WIDTH + half, "Une armoire ou le bureau du joueur ne cache pas l'ouverture %d : %s" % [x, path])
 
@@ -455,8 +484,10 @@ func test_le_trousseau_puis_le_placard_sont_au_fond_apres_les_portes() -> void:
 		var keys_x: float = level.get_node("CleConcierge").position.x
 		var closet_x: float = level.get_node("Placard").position.x
 		assert_true(_in_a_corridor(level, keys_x, 30.0, 30.0), "Le trousseau est dans un couloir du fond : %s" % path)
-		# La porte, puis le seau a sa droite, ne passent pas derriere les cartons des bouts
-		assert_true(_in_a_corridor(level, closet_x, 60.0, 90.0), "Le placard est dans un couloir du fond, loin des cartons : %s" % path)
+		# La porte, puis le seau a sa droite, restent loin des murs du batiment
+		assert_true(_in_a_corridor(level, closet_x, 60.0, 90.0), "Le placard est dans un couloir du fond, loin des murs : %s" % path)
+		for cut: float in _doors_x(level):
+			assert_gt(absf(closet_x - cut), 60.0, "Le placard n'est pas colle au mur d'une porte : %s" % path)
 		assert_lt(keys_x, closet_x, "Le trousseau avant le placard : %s" % path)
 		for door in ["Porte", "PorteDigicode"]:
 			if level.has_node(door):
@@ -481,11 +512,11 @@ func test_ce_qui_est_dans_le_couloir_2_est_a_sa_hauteur_et_dans_un_couloir() -> 
 		for desk: Node2D in _in_group(level, "desks"):
 			assert_eq(desk.position.y, LaneRules.lane_y(desk.lane), "%s a la hauteur de son couloir : %s" % [desk.name, path])
 			if desk.lane == LaneRules.Lane.LANE_2:
-				assert_true(_in_a_corridor(level, desk.global_position.x, margin, margin), "%s dans un couloir 2, loin des cartons : %s" % [desk.name, path])
+				assert_true(_in_a_corridor(level, desk.global_position.x, margin, margin), "%s dans un couloir 2, loin des murs : %s" % [desk.name, path])
 		for patrol: Node2D in _in_group(level, "patrolling_managers"):
 			assert_eq(patrol.position.y, LaneRules.lane_y(patrol.lane), "%s a la hauteur de son couloir : %s" % [patrol.name, path])
 			if patrol.lane == LaneRules.Lane.LANE_2:
 				var same_corridor := _corridors(level).any(func(corridor: Corridor2) -> bool:
 					var span := _corridor_span(corridor)
-					return patrol.left_limit >= span.x + margin and patrol.right_limit <= span.y - margin)
-				assert_true(same_corridor, "La ronde de %s reste dans un couloir 2 : %s" % [patrol.name, path])
+					return patrol.left_limit >= span.x + margin and patrol.right_limit <= span.y - margin 						and _same_portion(_lane_2_cuts(level, corridor), patrol.left_limit, patrol.right_limit))
+				assert_true(same_corridor, "La ronde de %s reste dans une portion du couloir 2, sans traverser de porte ni de mur : %s" % [patrol.name, path])

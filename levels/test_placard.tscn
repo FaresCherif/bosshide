@@ -53,8 +53,9 @@ offset_bottom = 400.0
 color = Color(0.52, 0.52, 0.54, 1)
 
 [node name="Couloir2" parent="." instance=ExtResource("7_corridor")]
-position = Vector2(-400, 0)
-passages = PackedFloat32Array(50, 520)
+position = Vector2(-580, 0)
+length = 1160.0
+passages = PackedFloat32Array(230, 700)
 
 [node name="Placard" parent="." instance=ExtResource("8_closet")]
 position = Vector2(160, -104)

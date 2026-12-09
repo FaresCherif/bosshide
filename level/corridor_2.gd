@@ -1,17 +1,22 @@
 class_name Corridor2
 extends Node2D
 
-# Couloir 2, derriere une cloison basse de bureau, de x = 0 a length (local).
-# On y passe (Haut) et on en revient (Bas) seulement devant une ouverture (passages, en x local) ;
-# des cartons ferment les deux bouts. Le niveau trouve les couloirs par le groupe corridors_2.
+# Couloir 2, derriere une cloison basse de bureau, de x = 0 a length (local) : il va d'un mur du
+# batiment a l'autre, comme le couloir 1, et les portes le coupent (leurs murs bloquent les deux
+# couloirs). On y passe (Haut) et on en revient (Bas) seulement devant une ouverture (passages, en x
+# local). Des murs du couloir 2 (walls, x local) ne bloquent que lui (le niveau 10, derriere la
+# collegue). Le niveau trouve les couloirs par le groupe corridors_2.
 
 const GROUP := "corridors_2"
-const END_SIZE := Vector2(20, 120)
-# Distance aux bouts du couloir ou s'arrete un manager du couloir 2 (les cartons et un peu d'air)
-const END_MARGIN := Corridor2Visual.BOX_SIZE.x + 20.0
+# Mur du couloir 2 : epaisseur, et hauteur de son corps (il ne bloque que le joueur du couloir 2)
+const WALL_WIDTH := 24.0
+const WALL_BODY_HEIGHT := 120.0
+# Distance a un mur ou s'arrete un manager du couloir 2
+const END_MARGIN := 40.0
 
 @export var length := 600.0
 @export var passages := PackedFloat32Array([60.0])
+@export var walls := PackedFloat32Array()
 
 @onready var _floor: Corridor2Visual = $Fond
 @onready var _partition: Corridor2Visual = $Cloison
@@ -24,23 +29,51 @@ func _ready() -> void:
 		visual.length = length
 		visual.passages = passages
 		visual.size = Vector2(length, 120)
-	_add_end("BoutGauche", -END_SIZE.x / 2.0)
-	_add_end("BoutDroit", length + END_SIZE.x / 2.0)
+	for i in walls.size():
+		_add_wall("Mur%d" % (i + 1), walls[i])
 
 
-# Les cartons des bouts ne bloquent que le joueur du couloir 2 (calque des bouts de couloir)
-func _add_end(end_name: String, x: float) -> void:
+# Un mur du couloir 2 ne bloque que le joueur qui y est (calque des bouts de couloir)
+func _add_wall(wall_name: String, x: float) -> void:
 	var body := StaticBody2D.new()
-	body.name = end_name
+	body.name = wall_name
 	body.collision_layer = LaneRules.bit(LaneRules.CORRIDOR_END_LAYER)
 	body.collision_mask = 0
 	body.position = Vector2(x, LaneRules.LANE_2_Y - 13.0)
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
-	rect.size = END_SIZE
+	rect.size = Vector2(WALL_WIDTH, WALL_BODY_HEIGHT)
 	shape.shape = rect
 	body.add_child(shape)
 	add_child(body)
+
+
+# Murs du couloir 2, en x du niveau
+func walls_x() -> Array:
+	var result := []
+	for x: float in walls:
+		result.append(global_position.x + x)
+	return result
+
+
+# Portion du couloir (entre ses bouts et ses murs) qui contient x, en x du niveau
+func segment_span(x: float) -> Vector2:
+	var segment := span()
+	for wall_x: float in walls_x():
+		if wall_x <= x:
+			segment.x = maxf(segment.x, wall_x + WALL_WIDTH / 2.0)
+		else:
+			segment.y = minf(segment.y, wall_x - WALL_WIDTH / 2.0)
+	return segment
+
+
+# Donne par le niveau : la cloison basse s'arrete aux portes (debut et fin en x du niveau), pour
+# qu'une porte ouverte reste un vrai passage
+func set_cuts(cuts: Array) -> void:
+	var local: Array[Vector2] = []
+	for cut: Vector2 in cuts:
+		local.append(cut - Vector2.ONE * global_position.x)
+	_partition.cuts = local
 
 
 # Milieux des ouvertures, en x du niveau

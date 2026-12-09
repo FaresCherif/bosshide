@@ -74,9 +74,9 @@ Wrong answer =
 boss incoming."
 
 [node name="Couloir2" parent="." instance=ExtResource("92_corridor")]
-position = Vector2(-720, 0)
-length = 1970.0
-passages = PackedFloat32Array(70, 845, 1900)
+position = Vector2(-1380, 0)
+length = 2760.0
+passages = PackedFloat32Array(730, 1505, 2560)
 
 [node name="CleConcierge" parent="." instance=ExtResource("94_keys")]
 position = Vector2(600, -104)

@@ -76,14 +76,9 @@ at 5 p.m. sharp.
 Hurry."
 
 [node name="Couloir2" parent="." instance=ExtResource("92_corridor")]
-position = Vector2(-250, 0)
-length = 1690.0
-passages = PackedFloat32Array(70, 900, 1620)
-
-[node name="Couloir2B" parent="." instance=ExtResource("92_corridor")]
-position = Vector2(1560, 0)
-length = 340.0
-passages = PackedFloat32Array(70)
+position = Vector2(-1980, 0)
+length = 3960.0
+passages = PackedFloat32Array(1800, 2630, 3350, 3610)
 
 [node name="CleConcierge" parent="." instance=ExtResource("94_keys")]
 position = Vector2(1050, -104)
@@ -107,6 +102,10 @@ position = Vector2(1000, 0)
 
 [node name="BureauFond1" parent="Bureaux" instance=ExtResource("4_desk")]
 position = Vector2(960, -104)
+lane = 1
+
+[node name="BureauFond3" parent="Bureaux" instance=ExtResource("4_desk")]
+position = Vector2(-800, -104)
 lane = 1
 
 [node name="BureauFond2" parent="Bureaux" instance=ExtResource("4_desk")]

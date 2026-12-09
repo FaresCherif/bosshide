@@ -116,15 +116,17 @@ func test_la_touche_du_passage_s_affiche_a_portee() -> void:
 	assert_false(corridor.is_prompt_visible(), "Loin d'une ouverture, rien")
 
 
-func test_le_fond_est_ferme_par_des_cartons() -> void:
+func test_le_fond_est_ferme_par_le_mur() -> void:
 	var level: Node = await _add_level()
 	var player: Node = level.get_node("Player")
 	await _go_back(level)
 	Input.action_press("move_left")
-	await wait_physics_frames(30)
+	# Assez longtemps pour arriver au mur gauche
+	await wait_physics_frames(150)
 	Input.action_release("move_left")
 	var corridor: Corridor2 = level.get_node("Couloir2")
-	assert_gt(player.position.x, corridor.span().x, "Au fond, le joueur ne depasse pas le bout du couloir")
+	assert_gt(player.position.x, corridor.span().x, "Au fond, le joueur ne depasse pas le mur du batiment")
+	assert_almost_eq(corridor.span().x, -580.0, 0.5, "Le couloir 2 va jusqu'au mur gauche")
 
 
 func test_au_fond_les_armoires_ne_reagissent_pas() -> void:

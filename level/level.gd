@@ -49,13 +49,15 @@ var _patrolling_managers: Array[Node] = []
 var _desks: Array[Node] = []
 var _corridors: Array[Node] = []
 # Profondeur : vue floue (couloir 1 vu du fond, premier plan), sol en perspective, premier plan,
-# objets qui defilent selon leur plan (set_view_x), dessins du mur du fond (trousseau, placard)
+# objets qui defilent selon leur plan (set_view_x), dessins du couloir 2 (trousseau, placard), murs
+# en profondeur
 var _depth_of_field: DepthOfField
+var _depth_walls: Array[DepthWalls] = []
 var _foreground_blur: DepthOfField
 var _floor_perspective: FloorPerspective
 var _foreground: ForegroundProps
 var _depth_nodes: Array[Node] = []
-var _back_visuals: Array[Dictionary] = []
+var _lane_2_visuals: Array[Dictionary] = []
 var _blur_tween: Tween
 var _level_number := 0
 # Textes du ticket de reussite, tires une fois par niveau
@@ -160,6 +162,27 @@ func _add_depth() -> void:
 	_floor_perspective.floor_rect = floor_node.get_rect()
 	add_child(_floor_perspective)
 	move_child(_floor_perspective, floor_node.get_index() + 1)
+	var doors := [_door, _code_door].filter(func(door: Node) -> bool: return door != null)
+	var lane_2_walls := []
+	for corridor: Corridor2 in _corridors:
+		corridor.set_cuts(doors.map(func(door: Node2D) -> Vector2:
+			return Vector2(door.position.x - DepthWalls.DOOR_HALF_WIDTH, door.position.x + DepthWalls.DOOR_HALF_WIDTH)))
+		lane_2_walls.append_array(corridor.walls_x())
+	var building := Vector2(_wall_rect($MurGauche).end.x, _wall_rect($MurDroit).position.x)
+	_depth_walls.clear()
+	for part: DepthWalls.Part in [DepthWalls.Part.FRONT, DepthWalls.Part.BACK]:
+		var walls := DepthWalls.new()
+		walls.name = "MursProfondeur" if part == DepthWalls.Part.FRONT else "MursProfondeurFond"
+		walls.part = part
+		walls.building = building
+		walls.doors = doors
+		walls.lane_2_walls = lane_2_walls
+		add_child(walls)
+		_depth_walls.append(walls)
+	# Partie avant dessinee avant les cloisons des couloirs (meme z) ; celle du fond apres leur
+	# moquette (meme z), avant le placard et le trousseau
+	move_child(_depth_walls[0], 0)
+	move_child(_depth_walls[1], _corridors.size() + 1)
 	_depth_of_field = DepthOfField.new()
 	_depth_of_field.name = "Profondeur"
 	add_child(_depth_of_field)
@@ -176,29 +199,40 @@ func _add_depth() -> void:
 	_foreground_blur.radius = DepthRules.FOREGROUND_BLUR_RADIUS
 	add_child(_foreground_blur)
 	_foreground_blur.set_blurred(_foreground, true)
-	for node in _desks + _managers + _corridors:
+	for node in [_player] + _desks + _managers + _corridors:
 		if node.has_method("set_view_x") and not node in _depth_nodes:
 			_depth_nodes.append(node)
 	for node in [_janitor_keys, _closet]:
 		if node != null:
 			var visual: Control = node.get_node("Visuel")
-			_back_visuals.append({"visual": visual, "base_x": visual.position.x, "anchor": node})
+			_lane_2_visuals.append({"visual": visual, "base_x": visual.position.x, "anchor": node})
 	_apply_depth()
 
 
-# Chaque image : tout defile selon son plan autour du joueur (DepthRules), le premier plan suit le
-# bas visible de l'ecran
+# Chaque image : tout defile selon son plan autour du centre de l'ecran (DepthRules) ; contre un mur
+# la camera s'arrete et plus rien ne glisse. Le premier plan suit le bas visible de l'ecran.
 func _process(_delta: float) -> void:
 	_apply_depth()
 
 
+func _view_x() -> float:
+	var camera: Camera2D = _player.get_node("Camera2D")
+	return camera.get_screen_center_position().x
+
+
 func _apply_depth() -> void:
-	var ref_x := _player.global_position.x
+	var ref_x := _view_x()
 	for node in _depth_nodes:
 		node.set_view_x(ref_x)
-	for entry in _back_visuals:
+	# Trousseau et placard : au plan du couloir 2, ou le joueur les prend (la touche suit le trousseau)
+	for entry in _lane_2_visuals:
 		var anchor: Node2D = entry.anchor
-		entry.visual.position.x = entry.base_x + DepthRules.offset(anchor.global_position.x, ref_x, DepthRules.BACK_PARALLAX)
+		entry.visual.position.x = entry.base_x + DepthRules.offset(anchor.global_position.x, ref_x, DepthRules.LANE_2_PARALLAX)
+	if _janitor_keys != null:
+		var prompt: Label = _janitor_keys.get_node("Touche")
+		prompt.position.x = -prompt.size.x / 2.0 + DepthRules.offset(_janitor_keys.global_position.x, ref_x, DepthRules.LANE_2_PARALLAX)
+	for walls in _depth_walls:
+		walls.view_x = ref_x
 	_floor_perspective.view_x = ref_x
 	_foreground.view_x = ref_x
 	var screen_bottom := get_viewport().canvas_transform.affine_inverse() * Vector2(0, get_viewport().get_visible_rect().size.y)
@@ -616,7 +650,7 @@ func _attract_patrols(target_x: float, speed_factor: float) -> void:
 		var target := target_x
 		var corridor := _corridor_at(patrol.position.x) if patrol.lane == LaneRules.Lane.LANE_2 else null
 		if corridor != null:
-			target = LaneRules.clamp_to_span(target_x, corridor.span(), Corridor2.END_MARGIN)
+			target = LaneRules.clamp_to_span(target_x, corridor.segment_span(patrol.position.x), Corridor2.END_MARGIN)
 		var stop := LineOfSight.attraction_stop(patrol.position.x, target, closed_doors, _attraction_margin(patrol))
 		patrol.attract(stop, speed_factor)
 
@@ -904,7 +938,8 @@ func _take_surveillance_shot() -> void:
 	if not has_image:
 		_photo.texture = null
 		return
-	var focus := _player.get_global_transform_with_canvas().origin
+	# Le cadre vise le dessin du joueur (decale au fond par la parallaxe), pas son corps
+	var focus := get_viewport().canvas_transform * _player.to_global(Vector2(_player.visual_offset(), 0))
 	var crop := SurveillanceShot.crop_rect(focus, image.get_size(), SURVEILLANCE_CROP)
 	_photo.texture = ImageTexture.create_from_image(image.get_region(crop))
 	var center := SurveillanceShot.frame_position(focus, crop, _photo.size)

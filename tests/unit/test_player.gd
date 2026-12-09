@@ -243,3 +243,20 @@ func test_une_ombre_suit_le_joueur_et_rapetisse_au_fond() -> void:
 	assert_almost_eq(shadow.size.x, front_size.x * LaneRules.LANE_2_SCALE, 0.001, "Plus petite au fond")
 	player.set_lane(LaneRules.Lane.LANE_1, false)
 	assert_almost_eq(shadow.size.x, front_size.x, 0.001)
+
+
+# Au fond, le dessin du joueur suit la parallaxe du couloir 2 ; devant, jamais de decalage
+func test_au_fond_le_dessin_du_joueur_suit_la_parallaxe() -> void:
+	var player := _add_player()
+	var visual: AnimatedSprite2D = player.get_node("Visuel")
+	var shadow: Node2D = player.get_node("Ombre")
+	player.set_view_x(300.0)
+	assert_eq(visual.position.x, 0.0, "Au couloir 1, aucun decalage")
+	player.set_lane(LaneRules.Lane.LANE_2, false)
+	player.set_view_x(300.0)
+	var expected := DepthRules.offset(player.global_position.x, 300.0, DepthRules.LANE_2_PARALLAX)
+	assert_almost_eq(visual.position.x, expected, 0.001, "Au fond, dessine vers le centre de l'ecran")
+	assert_almost_eq(shadow.position.x, expected, 0.001, "L'ombre suit")
+	assert_almost_eq(player.visual_offset(), expected, 0.001)
+	player.set_lane(LaneRules.Lane.LANE_1, false)
+	assert_eq(visual.position.x, 0.0, "Revenu devant, plus de decalage")

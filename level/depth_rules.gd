@@ -103,6 +103,39 @@ static func opening_reveal(edge_x: float, faces_right: bool, ref_x: float, top_y
 	])
 
 
+# Face interieure d'un mur (du batiment, d'une porte, du couloir 2) vue en perspective : de son bord
+# edge_x pris au plan near jusqu'au plan far (par defaut du couloir 1 au mur du fond). faces_right
+# pour la face qui regarde a droite (le mur est a gauche de la camera). Vide quand la face est
+# tournee de l'autre cote. Du haut top_y, le pied suit le sol du plan far jusqu'au plan near.
+static func side_face(edge_x: float, faces_right: bool, ref_x: float, top_y: float,
+		near := LANE_1_PARALLAX, far := BACK_PARALLAX) -> PackedVector2Array:
+	var back_x := project(edge_x, ref_x, BACK_PARALLAX)
+	var visible := back_x > edge_x if faces_right else back_x < edge_x
+	if not visible:
+		return PackedVector2Array()
+	var points := PackedVector2Array([
+		Vector2(project(edge_x, ref_x, near), top_y), Vector2(project(edge_x, ref_x, far), top_y),
+		Vector2(project(edge_x, ref_x, far), y_at_parallax(far))])
+	for plane: Vector2 in PLANES:
+		# Tolerance : PLANES garde ses vitesses en float32
+		if plane.y > far + 0.001 and plane.y < near - 0.001:
+			points.append(Vector2(project(edge_x, ref_x, plane.y), plane.x))
+	points.append(Vector2(project(edge_x, ref_x, near), y_at_parallax(near)))
+	return points
+
+
+# y du sol au plan de vitesse f (inverse de parallax_at_y, entre le mur du fond et l'avant)
+static func y_at_parallax(f: float) -> float:
+	if f <= PLANES[0].y:
+		return PLANES[0].x
+	for i in range(1, PLANES.size()):
+		var a: Vector2 = PLANES[i - 1]
+		var b: Vector2 = PLANES[i]
+		if f <= b.y:
+			return lerpf(a.x, b.x, (f - a.y) / (b.y - a.y))
+	return PLANES[PLANES.size() - 1].x
+
+
 # Objets du premier plan entre deux x (murs), toujours les memes pour une graine : x, sorte, hauteur
 static func foreground_props(left: float, right: float, seed_value: int) -> Array[Dictionary]:
 	var rng := RandomNumberGenerator.new()

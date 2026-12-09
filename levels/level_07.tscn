@@ -68,14 +68,9 @@ shape = SubResource("RectangleShape2D_arrivee")
 [node name="Visuel" parent="Arrivee" instance=ExtResource("90_toilet_door")]
 
 [node name="Couloir2" parent="." instance=ExtResource("92_corridor")]
-position = Vector2(-1350, 0)
-length = 2250.0
-passages = PackedFloat32Array(100, 1200, 2170)
-
-[node name="Couloir2B" parent="." instance=ExtResource("92_corridor")]
-position = Vector2(1060, 0)
-length = 390.0
-passages = PackedFloat32Array(70)
+position = Vector2(-1580, 0)
+length = 3160.0
+passages = PackedFloat32Array(330, 1430, 2400, 2710)
 
 [node name="CleConcierge" parent="." instance=ExtResource("94_keys")]
 position = Vector2(-700, -104)

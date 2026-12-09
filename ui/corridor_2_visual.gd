@@ -3,10 +3,11 @@ class_name Corridor2Visual
 extends Control
 
 # Couloir 2 (affichage seulement). Deux calques du meme dessin :
-# - FLOOR, derriere le joueur du couloir 2 : sa moquette sur toute la longueur (on la voit au-dessus
-#   de la cloison et dans les ouvertures) et les cartons qui ferment les bouts ;
+# - FLOOR, derriere le joueur du couloir 2 : sa moquette d'un mur a l'autre (on la voit au-dessus
+#   de la cloison et dans les ouvertures) ;
 # - PARTITION, devant lui : la cloison basse de bureau (tissu gris-bleu, liseré alu), coupee aux
-#   ouvertures, transparente quand le joueur est dans le couloir 2.
+#   ouvertures et aux portes (cuts), transparente et floue quand le joueur est dans le couloir 2.
+# Les murs (du batiment, des portes, du couloir 2) sont dessines par DepthWalls.
 # Coordonnees locales : x de 0 a length, sol du couloir 1 a y = 32 (FLOOR_Y).
 # Profondeur : view_x (le x du joueur, en local) est le point vers lequel fuient les les de la
 # moquette ; le fond defile moins vite (DepthRules), la cloison montre sa tranche et ses chants.
@@ -23,11 +24,8 @@ const FABRIC_DARK := Color(0.27, 0.31, 0.38, 1)
 const RAIL := Color(0.7, 0.72, 0.75, 1)
 const CARPET := Color(0.17, 0.19, 0.24, 1)
 const MARKING := Color(0.85, 0.75, 0.3, 0.8)
-const CARDBOARD := Color(0.6, 0.45, 0.28, 1)
-const CARDBOARD_DARK := Color(0.45, 0.33, 0.2, 1)
 const INK := Color(0.12, 0.12, 0.14, 1)
 const POST_SPACING := 120.0
-const BOX_SIZE := Vector2(34, 26)
 # Les de la moquette, halos des neons au sol, bandes plus sombres vers le fond
 const SEAM_SPACING := 48.0
 const SEAM := Color(0.24, 0.26, 0.32, 1)
@@ -52,7 +50,12 @@ const PARTITION_EDGE := Color(0.22, 0.25, 0.31, 1)
 	set(value):
 		passages = value
 		queue_redraw()
-# x du joueur en local : point de fuite des les, et aucun decalage la ou il est
+# Passages des portes (debut et fin en x local) : la cloison s'y arrete
+@export var cuts: Array[Vector2] = []:
+	set(value):
+		cuts = value
+		queue_redraw()
+# Centre de l'ecran en x local : point de fuite des les
 @export var view_x := 300.0:
 	set(value):
 		if is_equal_approx(view_x, value):
@@ -61,17 +64,18 @@ const PARTITION_EDGE := Color(0.22, 0.25, 0.31, 1)
 		queue_redraw()
 
 
-# Morceaux de cloison entre les ouvertures, en x local
-static func partition_spans(total: float, openings: PackedFloat32Array) -> Array[Vector2]:
+# Morceaux de cloison entre les ouvertures et les passages des portes (gaps), en x local
+static func partition_spans(total: float, openings: PackedFloat32Array, gaps: Array[Vector2] = []) -> Array[Vector2]:
+	var holes: Array[Vector2] = gaps.duplicate()
+	for middle: float in openings:
+		holes.append(Vector2(middle - LaneRules.PASSAGE_WIDTH / 2.0, middle + LaneRules.PASSAGE_WIDTH / 2.0))
+	holes.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	var spans: Array[Vector2] = []
-	var sorted := Array(openings)
-	sorted.sort()
 	var start := 0.0
-	for middle: float in sorted:
-		var gap_start := middle - LaneRules.PASSAGE_WIDTH / 2.0
-		if gap_start > start:
-			spans.append(Vector2(start, gap_start))
-		start = maxf(start, middle + LaneRules.PASSAGE_WIDTH / 2.0)
+	for hole: Vector2 in holes:
+		if hole.x > start:
+			spans.append(Vector2(start, minf(hole.x, total)))
+		start = maxf(start, hole.y)
 	if start < total:
 		spans.append(Vector2(start, total))
 	return spans
@@ -124,12 +128,6 @@ func _draw_floor() -> void:
 		draw_line(_at(middle, top + 4), _at(middle, FLOOR_Y - 6), MARKING, 2.0)
 		_draw_arrow_head(_at(middle, top + 2), -1.0, DepthRules.parallax_at_y(top))
 		_draw_arrow_head(_at(middle, FLOOR_Y - 4), 1.0, 1.0)
-	# Cartons empiles aux deux bouts : le couloir s'arrete la (a l'echelle du couloir 2)
-	var box := BOX_SIZE * LaneRules.LANE_2_SCALE
-	for end_x: float in [0.0, length - box.x]:
-		var foot := _at(end_x, LANE_2_FLOOR_Y)
-		_draw_box(Vector2(foot.x, LANE_2_FLOOR_Y - box.y), box)
-		_draw_box(Vector2(foot.x + 3, LANE_2_FLOOR_Y - box.y * 2), box)
 
 
 func _ellipse_at(center: Vector2, ellipse_size: Vector2) -> PackedVector2Array:
@@ -146,17 +144,9 @@ func _draw_arrow_head(tip: Vector2, direction: float, factor: float) -> void:
 	draw_colored_polygon(PackedVector2Array([tip, Vector2(tip.x - half, back), Vector2(tip.x + half, back)]), MARKING)
 
 
-func _draw_box(top_left: Vector2, box_size: Vector2) -> void:
-	var box := Rect2(top_left, box_size)
-	draw_rect(box, CARDBOARD)
-	draw_rect(Rect2(top_left, Vector2(box_size.x, 4)), CARDBOARD_DARK)
-	draw_line(Vector2(box.get_center().x, top_left.y), Vector2(box.get_center().x, top_left.y + 8), CARDBOARD_DARK, 2.0)
-	draw_rect(box, INK, false, 1.0)
-
-
 func _draw_partition() -> void:
 	var height := FLOOR_Y - PARTITION_TOP
-	var spans := partition_spans(length, passages)
+	var spans := partition_spans(length, passages, cuts)
 	for span: Vector2 in spans:
 		# Tranche du haut, vue d'au-dessus, et chants dans les ouvertures (du cote oppose au joueur)
 		draw_colored_polygon(DepthRules.partition_top_face(span.x, span.y, view_x, PARTITION_TOP), RAIL.darkened(0.1))

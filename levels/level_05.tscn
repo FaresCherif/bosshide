@@ -74,9 +74,9 @@ on a post-it.
 Memorize it."
 
 [node name="Couloir2" parent="." instance=ExtResource("92_corridor")]
-position = Vector2(-600, 0)
-length = 1850.0
-passages = PackedFloat32Array(100, 930, 1780)
+position = Vector2(-1380, 0)
+length = 2760.0
+passages = PackedFloat32Array(880, 1710, 2560)
 
 [node name="CleConcierge" parent="." instance=ExtResource("94_keys")]
 position = Vector2(-150, -104)

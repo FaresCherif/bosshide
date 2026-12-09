@@ -12,6 +12,9 @@ var _switch_tween: Tween
 # Marche de dos ou de face pendant le passage d'un couloir a l'autre
 var _switch_animation := ""
 var _shadow: ContactShadow
+# Plan du joueur pour la parallaxe : 1 au couloir 1, LANE_2_PARALLAX au fond (anime au passage)
+var depth_factor := 1.0
+var _view_x := NAN
 
 @onready var _visual: AnimatedSprite2D = $Visuel
 # Dessin du couloir 1, celui de la scene
@@ -33,6 +36,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("move_left") or event.is_action_pressed("move_right"):
 		_work.stop()
 		_refresh_display()
+
+
+func _process(_delta: float) -> void:
+	_apply_view()
 
 
 func _physics_process(_delta: float) -> void:
@@ -77,11 +84,14 @@ func set_lane(lane: LaneRules.Lane, animated := true) -> void:
 	var tint := LaneRules.LANE_2_TINT if back else Color.WHITE
 	if _switch_tween:
 		_switch_tween.kill()
+	var depth_to := DepthRules.LANE_2_PARALLAX if back else 1.0
 	if not animated:
 		position.y = y_to
 		_visual.scale = scale_to
 		_visual.modulate = tint
 		_shadow.size = shadow_to
+		depth_factor = depth_to
+		_apply_view()
 		_switch_animation = ""
 		_refresh_display()
 		return
@@ -91,8 +101,28 @@ func set_lane(lane: LaneRules.Lane, animated := true) -> void:
 	_switch_tween.tween_property(_visual, "scale", scale_to, LaneRules.SWITCH_DURATION).set_trans(Tween.TRANS_SINE)
 	_switch_tween.tween_property(_visual, "modulate", tint, LaneRules.SWITCH_DURATION)
 	_switch_tween.tween_property(_shadow, "size", shadow_to, LaneRules.SWITCH_DURATION).set_trans(Tween.TRANS_SINE)
+	_switch_tween.tween_property(self, "depth_factor", depth_to, LaneRules.SWITCH_DURATION).set_trans(Tween.TRANS_SINE)
 	_switch_tween.finished.connect(_end_switch)
 	_refresh_display()
+
+
+# Appele par le niveau a chaque image avec le centre de l'ecran : au fond, le joueur est dessine
+# comme son couloir (DepthRules), aligne avec les armoires et la patrouille du couloir 2. Seul le
+# dessin bouge, pas le corps.
+func set_view_x(ref_x: float) -> void:
+	_view_x = ref_x
+	_apply_view()
+
+
+func _apply_view() -> void:
+	var shift := 0.0 if is_nan(_view_x) else DepthRules.offset(global_position.x, _view_x, depth_factor)
+	_visual.position.x = shift
+	_shadow.position.x = shift
+
+
+# Decalage du dessin par rapport au corps (parallaxe du couloir 2)
+func visual_offset() -> float:
+	return _visual.position.x
 
 
 func _end_switch() -> void:

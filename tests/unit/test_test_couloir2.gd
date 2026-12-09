@@ -124,21 +124,61 @@ func test_depuis_le_couloir_2_le_couloir_1_est_flou() -> void:
 	assert_eq(level.get_node("Bureaux/Bureau1").visibility_layer, DepthRules.MAIN_LAYER, "Dessinee nette a nouveau")
 
 
-# Parallaxe : l'armoire du couloir 2 est alignee sous le joueur, et dessinee plus pres de lui quand il est loin
+# Parallaxe autour du centre de l'ecran : l'armoire du couloir 2 est dessinee vers lui, moins loin
 func test_le_couloir_2_defile_moins_vite() -> void:
 	var level: Node = await _add_level()
 	var desk: Area2D = level.get_node("Bureaux/BureauFond1")
 	var visual: Control = desk.get_node("Visuel")
 	var player: Node2D = level.get_node("Player")
 	player.position.x = desk.global_position.x
-	await wait_process_frames(2)
-	var aligned_x := visual.global_position.x
+	await wait_process_frames(3)
+	var aligned_x := visual.position.x
 	player.position.x = desk.global_position.x - 300.0
-	await wait_process_frames(2)
-	var shift := visual.global_position.x - aligned_x
-	assert_lt(shift, 0.0, "Le joueur a gauche : l'armoire est dessinee vers lui")
-	assert_almost_eq(shift, -300.0 * (1.0 - DepthRules.LANE_2_PARALLAX), 0.5, "Selon la vitesse du couloir 2")
+	await wait_process_frames(3)
+	assert_almost_eq(level._view_x(), player.position.x, 1.0, "Au milieu du niveau, la camera suit le joueur")
+	assert_almost_eq(visual.position.x - aligned_x, -300.0 * (1.0 - DepthRules.LANE_2_PARALLAX), 1.0, "L'armoire est dessinee vers le centre de l'ecran, selon la vitesse du couloir 2")
 	assert_eq(desk.global_position.x, player.position.x + 300.0, "La zone de l'armoire, elle, ne bouge pas")
+
+
+# Contre un mur, la camera est arretee : plus rien ne glisse quand le joueur avance
+func test_contre_un_mur_rien_ne_glisse() -> void:
+	var level: Node = await _add_level()
+	var player: Node2D = level.get_node("Player")
+	var desk_visual: Control = level.get_node("Bureaux/BureauFond1/Visuel")
+	var boss_visual: Node2D = level.get_node("Manager/Visuel")
+	var foreground: ForegroundProps = level.get_node("PremierPlan")
+	# La camera est arretee a gauche de -400, comme contre le mur (l'ecran headless est minuscule)
+	var camera: Camera2D = player.get_node("Camera2D")
+	camera.limit_left = -400
+	player.position.x = -840.0
+	await wait_process_frames(3)
+	var before := [desk_visual.position.x, boss_visual.position.x, foreground.view_x]
+	player.position.x = -760.0
+	await wait_process_frames(3)
+	assert_almost_eq(desk_visual.position.x, before[0], 0.01, "L'armoire du fond ne glisse pas")
+	assert_almost_eq(boss_visual.position.x, before[1], 0.01, "Le Boss non plus")
+	assert_almost_eq(foreground.view_x, before[2], 0.01, "Ni le premier plan")
+
+
+# Au fond, le joueur est dessine comme son couloir : aligne avec l'armoire du couloir 2
+func test_au_fond_le_joueur_est_aligne_avec_son_armoire() -> void:
+	var level: Node = await _add_level()
+	await _go_to_lane_2(level)
+	var player: Node2D = level.get_node("Player")
+	var desk: Area2D = level.get_node("Bureaux/BureauFond1")
+	player.position.x = desk.global_position.x - 250.0
+	await wait_process_frames(3)
+	var view_x: float = level._view_x()
+	assert_almost_eq(player.visual_offset(), DepthRules.offset(player.position.x, view_x, DepthRules.LANE_2_PARALLAX), 0.5)
+	# Camera arretee (comme contre le mur gauche) : le joueur et l'armoire du fond restent decales pareil
+	(player.get_node("Camera2D") as Camera2D).limit_left = -400
+	player.position.x = -850.0
+	desk.position.x = -800.0
+	await wait_process_frames(3)
+	view_x = level._view_x()
+	# Decalage du dessin de l'armoire : son Visuel part de -40 (desk.tscn)
+	var desk_shift: float = desk.get_node("Visuel").position.x + 40.0
+	assert_almost_eq(player.visual_offset() - desk_shift, (desk.global_position.x - player.position.x) * (1.0 - DepthRules.LANE_2_PARALLAX), 1.0, "Contre le mur, toujours le meme ecart qu'au milieu")
 
 
 func test_le_boss_au_fond_defile_et_son_regard_le_suit() -> void:
@@ -146,9 +186,30 @@ func test_le_boss_au_fond_defile_et_son_regard_le_suit() -> void:
 	var boss: Node2D = level.get_node("Manager")
 	var player: Node2D = level.get_node("Player")
 	player.position.x = boss.global_position.x + 200.0
-	await wait_process_frames(2)
-	var expected := 200.0 * (1.0 - DepthRules.BACK_PARALLAX)
-	assert_almost_eq(boss.get_node("Visuel").position.x, expected, 0.5, "Le Boss est dessine vers le joueur")
+	await wait_process_frames(3)
+	var expected := DepthRules.offset(boss.global_position.x, level._view_x(), DepthRules.BACK_PARALLAX)
+	assert_gt(expected, 0.0, "Le joueur a droite : le Boss est dessine vers lui")
+	assert_almost_eq(boss.get_node("Visuel").position.x, expected, 0.5)
 	assert_almost_eq(boss.eyes().x, expected, 0.5, "Ses yeux aussi")
 	assert_almost_eq((boss.get_node("SecteurVisuel") as VisionCone).apex.x, expected, 0.5, "Le cone part de ses yeux")
 	assert_lt(boss.get_node("Visuel").scale.x, 0.67 * 0.99, "Le Boss est a l'echelle du fond")
+
+
+func test_les_murs_et_les_portes_ont_une_face_en_profondeur() -> void:
+	var level: Node = await _add_level()
+	var walls: DepthWalls = level.get_node("MursProfondeur")
+	assert_eq(walls.z_index, -1, "Devant le couloir 2, derriere le couloir 1")
+	assert_eq(walls.building.x, -880.0, "Bord interieur du mur gauche")
+	assert_eq(walls.building.y, 880.0)
+	assert_eq(walls.part, DepthWalls.Part.FRONT)
+
+
+# Le long d'un mur, le joueur du couloir 2 passe devant la partie du fond de la face du mur
+func test_la_face_du_mur_au_fond_passe_derriere_le_couloir_2() -> void:
+	var level: Node = await _add_level()
+	var back: DepthWalls = level.get_node("MursProfondeurFond")
+	assert_eq(back.part, DepthWalls.Part.BACK)
+	assert_eq(back.z_index, -3, "Au niveau de la moquette du couloir 2")
+	assert_lt(back.z_index, level.get_node("Bureaux/BureauFond1").z_index, "Derriere ce qui est dans le couloir 2")
+	assert_gt(back.get_index(), level.get_node("Couloir2").get_index(), "Dessinee apres la moquette du couloir")
+	assert_eq(back.building, level.get_node("MursProfondeur").building)
