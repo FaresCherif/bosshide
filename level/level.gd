@@ -163,10 +163,16 @@ func _add_depth() -> void:
 	add_child(_floor_perspective)
 	move_child(_floor_perspective, floor_node.get_index() + 1)
 	var doors := [_door, _code_door].filter(func(door: Node) -> bool: return door != null)
+	var door_walls := doors.map(func(door: Node2D) -> Vector2:
+		return Vector2(door.position.x - DepthWalls.DOOR_HALF_WIDTH, door.position.x + DepthWalls.DOOR_HALF_WIDTH))
 	var lane_2_walls := []
+	var solid_spans: Array[Vector2] = []
 	for corridor: Corridor2 in _corridors:
-		corridor.set_cuts(doors.map(func(door: Node2D) -> Vector2:
-			return Vector2(door.position.x - DepthWalls.DOOR_HALF_WIDTH, door.position.x + DepthWalls.DOOR_HALF_WIDTH)))
+		corridor.set_door_walls(door_walls)
+		# Les portions sans ouverture deviennent un mur plein : plus de cloison basse devant
+		var closed := LaneRules.closed_portions(corridor.span(), corridor.blocks(), corridor.passages_x())
+		corridor.set_cuts(door_walls + closed)
+		solid_spans.append_array(closed)
 		lane_2_walls.append_array(corridor.walls_x())
 	var building := Vector2(_wall_rect($MurGauche).end.x, _wall_rect($MurDroit).position.x)
 	_depth_walls.clear()
@@ -177,6 +183,7 @@ func _add_depth() -> void:
 		walls.building = building
 		walls.doors = doors
 		walls.lane_2_walls = lane_2_walls
+		walls.solid_spans = solid_spans
 		add_child(walls)
 		_depth_walls.append(walls)
 	# Partie avant dessinee avant les cloisons des couloirs (meme z) ; celle du fond apres leur

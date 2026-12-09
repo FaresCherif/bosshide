@@ -1,13 +1,11 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=16 format=3 uid="uid://bul24groq0ecg"]
 
 [ext_resource type="Script" path="res://level/level.gd" id="1_level"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://manager/manager.tscn" id="3_manager"]
 [ext_resource type="PackedScene" path="res://level/desk.tscn" id="4_desk"]
 [ext_resource type="PackedScene" path="res://manager/patrolling_manager.tscn" id="5_patrol"]
-[ext_resource type="PackedScene" path="res://level/key.tscn" id="6_key"]
 [ext_resource type="PackedScene" path="res://level/post_it.tscn" id="8_post_it"]
-[ext_resource type="PackedScene" path="res://level/colleague.tscn" id="9_colleague"]
 [ext_resource type="PackedScene" path="res://level/hud.tscn" id="10_hud"]
 [ext_resource type="PackedScene" path="res://level/tutorial_sign.tscn" id="11_sign"]
 [ext_resource type="PackedScene" path="res://level/toilet_door.tscn" id="90_toilet_door"]
@@ -87,7 +85,6 @@ position = Vector2(1100, -104)
 [node name="Bureaux" type="Node2D" parent="."]
 
 [node name="Bureau1" parent="Bureaux" instance=ExtResource("4_desk")]
-position = Vector2(0, 0)
 
 [node name="Bureau2" parent="Bureaux" instance=ExtResource("4_desk")]
 position = Vector2(650, 0)
@@ -106,7 +103,6 @@ position = Vector2(-1100, 0)
 position = Vector2(-700, 0)
 
 [node name="Manager" parent="." instance=ExtResource("3_manager")]
-position = Vector2(0, 0)
 back_duration = 0.0
 
 [node name="ManagerPatrouille" parent="." instance=ExtResource("5_patrol")]

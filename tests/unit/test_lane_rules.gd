@@ -85,3 +85,21 @@ func test_les_zones_surveillees_de_couloirs_differents_peuvent_se_croiser() -> v
 	assert_true(LaneRules.watched_lanes_overlap([LaneRules.Lane.LANE_1], [LaneRules.Lane.LANE_1]))
 	assert_false(LaneRules.watched_lanes_overlap([LaneRules.Lane.LANE_1], [LaneRules.Lane.LANE_2]), "Deux patrouilles de couloirs differents")
 	assert_true(LaneRules.watched_lanes_overlap(both, [LaneRules.Lane.LANE_2]), "Le Boss voit les deux couloirs")
+
+
+# Portions du couloir 2 sans ouverture, entre deux murs : on n'y entre jamais, elles deviennent un mur plein
+func test_une_portion_sans_ouverture_est_fermee() -> void:
+	var door_wall := Vector2(-726.0, -674.0)
+	var closed := LaneRules.closed_portions(Vector2(-1380.0, 1380.0), [door_wall], [-500.0, 330.0, 1180.0])
+	assert_eq(closed, [Vector2(-1380.0, -726.0)], "De l'interieur du mur gauche jusqu'au mur de la porte")
+
+
+func test_un_couloir_avec_des_ouvertures_partout_reste_ouvert() -> void:
+	assert_eq(LaneRules.closed_portions(Vector2(-580.0, 580.0), [], [-350.0, 120.0]), [])
+	assert_eq(LaneRules.closed_portions(Vector2(-580.0, 580.0), [Vector2(-12.0, 12.0)], [-350.0, 120.0]), [], "Une ouverture de chaque cote du mur")
+
+
+func test_les_portions_fermees_suivent_l_ordre_des_murs() -> void:
+	var blocks := [Vector2(788.0, 812.0), Vector2(-226.0, -174.0)]
+	var closed := LaneRules.closed_portions(Vector2(-1000.0, 1000.0), blocks, [0.0])
+	assert_eq(closed, [Vector2(-1000.0, -226.0), Vector2(812.0, 1000.0)], "Les deux bouts sans ouverture, du plus a gauche au plus a droite")

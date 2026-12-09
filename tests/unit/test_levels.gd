@@ -433,6 +433,43 @@ func test_les_couloirs_du_fond_vont_d_un_mur_a_l_autre() -> void:
 				assert_between(span.x + wall, span.x + 100.0, span.y - 100.0, "Mur du couloir 2 dans le couloir : %s" % path)
 
 
+# Une portion du couloir 2 sans ouverture est un mur plein : plus de cloison basse, rien du fond dedans
+func test_les_portions_sans_ouverture_sont_un_mur_plein() -> void:
+	var closed_levels := []
+	for path: String in Game.LEVELS:
+		var level: Node = add_child_autofree(load(path).instantiate())
+		var walls: DepthWalls = level.get_node("MursProfondeur")
+		for corridor: Corridor2 in _corridors(level):
+			var cuts := _lane_2_cuts(level, corridor)
+			var bounds: Array = [corridor.span().x] + cuts + [corridor.span().y]
+			for i in bounds.size() - 1:
+				var a: float = bounds[i]
+				var b: float = bounds[i + 1]
+				var open: bool = corridor.passages_x().any(func(x: float) -> bool: return x > a and x < b)
+				var covered := walls.solid_spans.any(func(span: Vector2) -> bool: return span.x <= a + 30.0 and span.y >= b - 30.0)
+				assert_eq(covered, not open, "Portion %d..%d du couloir 2 en mur plein seulement sans ouverture : %s" % [a, b, path])
+		for span: Vector2 in walls.solid_spans:
+			closed_levels.append(path)
+			var partition: Corridor2Visual = level.get_node("Couloir2/Cloison")
+			var local: Vector2 = span - Vector2.ONE * (level.get_node("Couloir2") as Node2D).global_position.x
+			assert_true(partition.cuts.has(local), "Plus de cloison basse devant le mur plein : %s" % path)
+			for node: Node2D in _lane_2_things(level):
+				assert_false(node.global_position.x > span.x and node.global_position.x < span.y, "%s n'est pas dans le mur plein : %s" % [node.name, path])
+	assert_true(closed_levels.has("res://levels/level_05.tscn"), "Au niveau 5, la salle avant le digicode n'a pas de couloir 2")
+	assert_false(closed_levels.has("res://levels/level_04.tscn"), "Au niveau 4, le couloir 2 est ouvert partout")
+
+
+func _lane_2_things(level: Node) -> Array:
+	var things := []
+	for node: Node in _in_group(level, "desks") + _in_group(level, "managers"):
+		if node is Node2D and node.position.y < -50.0:
+			things.append(node)
+	for name: String in ["CleConcierge", "Placard"]:
+		if level.get_node_or_null(name) != null:
+			things.append(level.get_node(name))
+	return things
+
+
 # Portions du couloir 2 ou l'on peut marcher : coupees par les portes et les murs du couloir 2
 func _lane_2_cuts(level: Node, corridor: Corridor2) -> Array:
 	var cuts: Array = _doors_x(level) + corridor.walls_x()

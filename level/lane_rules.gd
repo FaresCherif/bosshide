@@ -93,3 +93,19 @@ static func can_switch(lane: Lane, wanted: Lane, in_reach: bool, working: bool, 
 # Opacite de tout le couloir 1 selon le couloir du joueur
 static func lane_1_alpha(player_lane: Lane) -> float:
 	return LANE_1_FADE if player_lane == Lane.LANE_2 else 1.0
+
+
+# Portions du couloir 2 (span, en x du niveau) entre ses murs (blocks : de x a x, murs des portes et
+# du couloir 2) qui n'ont aucune ouverture : on n'y entre jamais. Triees de gauche a droite.
+static func closed_portions(span: Vector2, blocks: Array, passages_x: Array) -> Array[Vector2]:
+	var sorted := blocks.duplicate()
+	sorted.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var closed: Array[Vector2] = []
+	var start := span.x
+	for block: Vector2 in sorted + [Vector2(span.y, span.y)]:
+		var end := minf(block.x, span.y)
+		var open := passages_x.any(func(x: float) -> bool: return x > start and x < end)
+		if end > start and not open:
+			closed.append(Vector2(start, end))
+		start = maxf(start, block.y)
+	return closed
