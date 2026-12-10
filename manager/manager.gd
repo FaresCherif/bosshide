@@ -46,6 +46,12 @@ func _ready() -> void:
 	_refresh_display()
 
 
+# Donne par le niveau quand il a un couloir 2 : un lisere rouge marque aussi son sol, la ou le Boss
+# voit a cette hauteur (lane_2_span)
+func show_lane_2_line(shown: bool) -> void:
+	_sector_floor_visual.lane_line_y = DepthRules.LANE_2_FEET_Y if shown else NAN
+
+
 # Yeux du Boss (la ou il est dessine, decalage de parallaxe compris)
 func eyes() -> Vector2:
 	var head_top := _body_visual.position.y + (_body_visual.offset.y + ManagerLook.HEAD_TOP) * _body_visual.scale.y

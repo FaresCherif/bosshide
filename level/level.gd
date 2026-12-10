@@ -151,6 +151,9 @@ func _hide_rooms_behind_doors() -> void:
 		door.cover_until(_wall_rect($MurDroit).position.x)
 	for manager in _managers:
 		manager.doors = _doors
+		# Le Boss marque aussi le sol du couloir 2 quand le niveau en a un
+		if manager.has_method("show_lane_2_line"):
+			manager.show_lane_2_line(not _corridors.is_empty())
 
 
 # Profondeur du decor : sol en perspective sur le Sol, premier plan flou, vue floue, et la liste de

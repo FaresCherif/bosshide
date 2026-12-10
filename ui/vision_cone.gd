@@ -32,6 +32,11 @@ extends Node2D
 	set(value):
 		bottom_y = value
 		queue_redraw()
+# Second sol marque d'un lisere (le couloir 2 pour le Boss) : NAN pour aucun
+@export var lane_line_y := NAN:
+	set(value):
+		lane_line_y = value
+		queue_redraw()
 # Lisere plus franc au sol regarde (pas sur le haut du regard du Boss, qui s'arrete a ses pieds)
 @export var floor_line := true:
 	set(value):
@@ -65,7 +70,15 @@ func span() -> Vector2:
 	return Vector2(left_x, right_x)
 
 
+# Bords du lisere du second sol : la tranche du cone a cette hauteur
+func lane_line_span() -> Vector2:
+	return DepthRules.cone_span_at(apex, left_x, right_x, floor_y, lane_line_y)
+
+
 func _draw() -> void:
 	draw_colored_polygon(points(), color)
 	if floor_line and bottom_y >= floor_y:
 		draw_line(Vector2(left_x, floor_y), Vector2(right_x, floor_y), Color(color, minf(1.0, color.a * 3.0)), 3.0)
+	if not is_nan(lane_line_y):
+		var span := lane_line_span()
+		draw_line(Vector2(span.x, lane_line_y), Vector2(span.y, lane_line_y), Color(color, minf(1.0, color.a * 3.0)), 3.0)

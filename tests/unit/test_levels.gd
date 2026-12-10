@@ -557,3 +557,14 @@ func test_ce_qui_est_dans_le_couloir_2_est_a_sa_hauteur_et_dans_un_couloir() -> 
 					var span := _corridor_span(corridor)
 					return patrol.left_limit >= span.x + margin and patrol.right_limit <= span.y - margin 						and _same_portion(_lane_2_cuts(level, corridor), patrol.left_limit, patrol.right_limit))
 				assert_true(same_corridor, "La ronde de %s reste dans une portion du couloir 2, sans traverser de porte ni de mur : %s" % [patrol.name, path])
+
+
+# Le lisere rouge du regard du Boss marque le sol de chaque couloir du niveau
+func test_le_regard_du_boss_marque_chaque_couloir() -> void:
+	for path: String in Game.LEVELS:
+		var level: Node = add_child_autofree(load(path).instantiate())
+		var has_lane_2 := not _corridors(level).is_empty()
+		for manager in _in_group(level, "managers"):
+			var back: VisionCone = manager.get_node_or_null("SecteurVisuelSol")
+			if back != null:
+				assert_eq(not is_nan(back.lane_line_y), has_lane_2, "Lisere au couloir 2 de %s seulement s'il existe : %s" % [manager.name, path])

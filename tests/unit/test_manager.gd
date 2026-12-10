@@ -280,3 +280,16 @@ func test_le_regard_du_boss_se_voit_au_couloir_1() -> void:
 	assert_true(front.visible)
 	manager._physics_process(ManagerWatch.FACING_DURATION)
 	assert_false(front.visible, "Cache de dos, comme le reste du cone")
+
+
+# Au couloir 2 aussi, un lisere rouge au sol montre ou le Boss voit : la tranche de la detection
+func test_le_regard_du_boss_marque_le_sol_du_couloir_2() -> void:
+	var manager := _add_manager()
+	var back: VisionCone = manager.get_node("SecteurVisuelSol")
+	assert_true(is_nan(back.lane_line_y), "Sans couloir 2, pas de lisere au fond")
+	manager.show_lane_2_line(true)
+	manager._physics_process(ManagerWatch.SECTOR_DURATION * 1.5)
+	assert_eq(back.lane_line_y, DepthRules.LANE_2_FEET_Y, "Aux pieds du couloir 2")
+	assert_eq(back.lane_line_span(), manager.lane_2_span(), "Exactement la ou le Boss voit au couloir 2")
+	manager.show_lane_2_line(false)
+	assert_true(is_nan(back.lane_line_y))

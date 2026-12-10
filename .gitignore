@@ -5,3 +5,6 @@
 .claude/
 skills-lock.json
 /builds/
+
+# Cles d API locales
+.env

@@ -246,3 +246,10 @@ func test_au_couloir_2_le_boss_voit_la_tranche_de_son_cone() -> void:
 	assert_between(drawn, span.x, span.y, "Dans le rouge dessine")
 	boss._physics_process(0.0)
 	assert_true(level._progress.is_game_over(), "Dans la tranche de son cone, le Boss le voit")
+
+
+func test_le_boss_marque_le_sol_des_deux_couloirs() -> void:
+	var level: Node = await _add_level()
+	var back: VisionCone = level.get_node("Manager/SecteurVisuelSol")
+	assert_eq(back.lane_line_y, DepthRules.LANE_2_FEET_Y, "Le niveau a un couloir 2 : lisere a son sol")
+	assert_true((level.get_node("Manager/SecteurVisuelCouloir1") as VisionCone).floor_line, "Et au sol du couloir 1")

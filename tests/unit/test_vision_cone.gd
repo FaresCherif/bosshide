@@ -39,3 +39,15 @@ func test_le_cone_peut_s_arreter_avant_le_sol() -> void:
 	points = VisionCone.polygon(Vector2(0, -100), -100.0, 100.0, 100.0, -50.0, 0.0)
 	assert_almost_eq(points[0].y, -50.0, 0.001, "Coupe en haut et en bas")
 	assert_almost_eq(points[2].y, 0.0, 0.001)
+
+
+# Lisere d'un sol intermediaire (le couloir 2) : la tranche du cone a cette hauteur
+func test_le_cone_peut_marquer_un_second_sol() -> void:
+	var cone: VisionCone = autofree(VisionCone.new())
+	cone.apex = Vector2(0, -100)
+	cone.left_x = -100.0
+	cone.right_x = 100.0
+	cone.floor_y = 100.0
+	assert_true(is_nan(cone.lane_line_y), "Pas de second sol par defaut")
+	cone.lane_line_y = 0.0
+	assert_eq(cone.lane_line_span(), Vector2(-50.0, 50.0), "A mi-hauteur, la moitie de la largeur au sol")
