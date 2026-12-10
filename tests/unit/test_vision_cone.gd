@@ -27,3 +27,15 @@ func test_le_cone_coupe_ne_garde_que_le_bas() -> void:
 	assert_eq(points[1], Vector2(50, 0), "Bord droit a mi-hauteur")
 	assert_eq(points[2], Vector2(100, 100))
 	assert_eq(points[3], Vector2(-100, 100))
+
+
+# Coupe du bas : seule la bande entre top_y et bottom_y est dessinee, sans lisere au sol
+func test_le_cone_peut_s_arreter_avant_le_sol() -> void:
+	var points := VisionCone.polygon(Vector2(0, -100), -100.0, 100.0, 100.0, -INF, 0.0)
+	assert_eq(points.size(), 3, "Un triangle des yeux a la coupe du bas")
+	assert_eq(points[0], Vector2(0, -100), "Il part des yeux")
+	assert_almost_eq(points[1].x, 50.0, 0.001, "A mi-hauteur, le cone fait la moitie de sa largeur au sol")
+	assert_almost_eq(points[1].y, 0.0, 0.001)
+	points = VisionCone.polygon(Vector2(0, -100), -100.0, 100.0, 100.0, -50.0, 0.0)
+	assert_almost_eq(points[0].y, -50.0, 0.001, "Coupe en haut et en bas")
+	assert_almost_eq(points[2].y, 0.0, 0.001)

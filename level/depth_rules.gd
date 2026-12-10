@@ -168,3 +168,10 @@ static func layer(blurred: bool, also_sharp := false, blur_layer := BLUR_LAYER) 
 # Ce que dessine la vue principale : tout sauf ce qui n'est que flou
 static func main_cull_mask() -> int:
 	return ALL_LAYERS & ~BLUR_LAYER & ~FOREGROUND_LAYER
+
+
+# Tranche a la hauteur y d'un cone de vision qui part des yeux (apex) et couvre left..right au sol
+# floor_y : la ou il est dessine a cette hauteur (plus etroit et vers les yeux en remontant)
+static func cone_span_at(apex: Vector2, left: float, right: float, floor_y: float, y: float) -> Vector2:
+	var t := (y - apex.y) / (floor_y - apex.y)
+	return Vector2(lerpf(apex.x, left, t), lerpf(apex.x, right, t))

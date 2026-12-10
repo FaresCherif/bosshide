@@ -20,11 +20,14 @@ var _textures := {}
 # Decalage de parallaxe du Boss, au fond (donne par le niveau)
 var _view_offset := 0.0
 
-# Regard en deux morceaux : le haut, des yeux aux pieds, derriere le Boss ; le bas, des pieds au
-# sol du couloir 1, par-dessus la moquette du couloir 2 mais derriere tout le reste
+# Regard en trois morceaux : le haut, des yeux aux pieds, derriere le Boss ; le bas, des pieds au
+# haut de la cloison basse, par-dessus la moquette du couloir 2 mais derriere tout le reste ; et
+# devant la cloison, jusqu'au sol du couloir 1, derriere ce qui y est
 @onready var _body_visual: Sprite2D = $Visuel
 @onready var _sector_visual: VisionCone = $SecteurVisuel
 @onready var _sector_floor_visual: VisionCone = $SecteurVisuelSol
+# Et devant la cloison basse, par-dessus elle, jusqu'au sol du couloir 1
+@onready var _sector_lane_1_visual: VisionCone = $SecteurVisuelCouloir1
 @onready var _zone: Area2D = $Zone
 @onready var _zone_width: float = $Zone/CollisionShape2D.shape.size.x
 @onready var _back_floor: Control = $SolFond
@@ -72,6 +75,13 @@ func _place_cone(upper: VisionCone, lower: VisionCone, center: float, width: flo
 	lower.right_x = center + width / 2.0
 	lower.floor_y = PlayerLook.FEET_Y
 	lower.top_y = feet
+	# Derriere la cloison basse, le bas s'arrete en haut de celle-ci et reprend devant elle
+	lower.bottom_y = Corridor2Visual.PARTITION_TOP
+	_sector_lane_1_visual.apex = apex
+	_sector_lane_1_visual.left_x = lower.left_x
+	_sector_lane_1_visual.right_x = lower.right_x
+	_sector_lane_1_visual.floor_y = PlayerLook.FEET_Y
+	_sector_lane_1_visual.top_y = Corridor2Visual.PARTITION_TOP
 
 
 
@@ -82,14 +92,33 @@ func _physics_process(delta: float) -> void:
 	_refresh_display()
 	# Test a chaque frame : couvre aussi le joueur deja la quand le regard arrive
 	for body in _zone.get_overlapping_bodies():
-		if _watch.sees(body.global_position.x - global_position.x, _zone_width) and LineOfSight.can_see(self, body, doors):
+		if _sees(body) and LineOfSight.can_see(self, body, doors):
 			body_spotted.emit(body)
+
+
+# Au couloir 1, le tiers regarde de sa zone ; au couloir 2, ce que couvre son cone a la hauteur des
+# pieds, la ou le joueur est dessine (le rouge que l'on voit)
+func _sees(body: Node2D) -> bool:
+	if body.has_method("lane") and body.lane() == LaneRules.Lane.LANE_2:
+		if not _watch.is_facing():
+			return false
+		var drawn: float = body.global_position.x - global_position.x + body.visual_offset()
+		var span := lane_2_span()
+		return drawn >= span.x and drawn <= span.y
+	return _watch.sees(body.global_position.x - global_position.x, _zone_width)
+
+
+# Tranche du cone regarde aux pieds du couloir 2 (x local au Boss, tel qu'il est dessine)
+func lane_2_span() -> Vector2:
+	var center := _watch.look_center(_zone_width)
+	var half := _zone_width / 6.0
+	return DepthRules.cone_span_at(eyes(), center - half, center + half, PlayerLook.FEET_Y, DepthRules.LANE_2_FEET_Y)
 
 
 func _refresh_display() -> void:
 	var facing := _watch.is_facing()
 	_body_visual.texture = _textures[ManagerLook.watch_frame(facing, _watch.current_sector())]
-	for cone: VisionCone in [_sector_visual, _sector_floor_visual]:
+	for cone: VisionCone in [_sector_visual, _sector_floor_visual, _sector_lane_1_visual]:
 		cone.visible = facing
 	# Le cone du tiers regarde glisse avec le regard, comme la detection
 	_place_cone(_sector_visual, _sector_floor_visual, _watch.look_center(_zone_width), _zone_width / 3.0)

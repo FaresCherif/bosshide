@@ -159,3 +159,17 @@ func test_calques_de_rendu() -> void:
 	assert_eq(DepthRules.main_cull_mask() & DepthRules.BLUR_LAYER, 0, "La vue principale ne dessine pas ce qui n'est que flou")
 	assert_eq(DepthRules.main_cull_mask() & DepthRules.FOREGROUND_LAYER, 0, "Ni le premier plan")
 	assert_ne(DepthRules.main_cull_mask() & DepthRules.MAIN_LAYER, 0)
+
+
+# Tranche d'un cone de vision (des yeux au sol du couloir 1) a la hauteur y : plus etroite et
+# resserree vers les yeux quand on monte vers le fond
+func test_la_tranche_du_cone_au_couloir_2_est_plus_etroite() -> void:
+	var apex := Vector2(20.0, -150.0)
+	var span := DepthRules.cone_span_at(apex, -300.0, -100.0, 32.0, 32.0)
+	assert_eq(span, Vector2(-300.0, -100.0), "Au sol du couloir 1, tout le tiers regarde")
+	span = DepthRules.cone_span_at(apex, -300.0, -100.0, 32.0, DepthRules.LANE_2_FEET_Y)
+	var t := (DepthRules.LANE_2_FEET_Y - apex.y) / (32.0 - apex.y)
+	assert_almost_eq(span.x, lerpf(20.0, -300.0, t), 0.001)
+	assert_almost_eq(span.y, lerpf(20.0, -100.0, t), 0.001)
+	assert_lt(span.y - span.x, 200.0, "Plus etroite au couloir 2")
+	assert_gt(span.x, -300.0, "Resserree vers les yeux")

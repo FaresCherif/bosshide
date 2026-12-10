@@ -422,6 +422,11 @@ func _lane_1_items() -> Array[CanvasItem]:
 	for node in [_key, _post_it, _colleague]:
 		if node != null:
 			items.append(node)
+	# Le regard du Boss sur le couloir 1 (devant la cloison basse)
+	for manager in _managers:
+		var cone: CanvasItem = manager.get_node_or_null("SecteurVisuelCouloir1")
+		if cone != null:
+			items.append(cone)
 	return items
 
 

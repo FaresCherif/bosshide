@@ -111,7 +111,7 @@ func test_depuis_le_couloir_2_le_couloir_1_est_flou() -> void:
 	assert_eq(blur.radius, 0.0, "Au depart tout est net")
 	await _go_to_lane_2(level)
 	assert_almost_eq(blur.radius, DepthRules.BLUR_RADIUS, 0.01, "Le couloir 1 est flou")
-	for path in ["Bureaux/Bureau1", "Couloir2/Cloison", "BureauPerso"]:
+	for path in ["Bureaux/Bureau1", "Couloir2/Cloison", "BureauPerso", "Manager/SecteurVisuelCouloir1"]:
 		var item: CanvasItem = level.get_node(path)
 		assert_true(blur.is_blurred(item), "%s est dans la vue floue" % path)
 		assert_eq(item.visibility_layer, DepthRules.BLUR_LAYER, "%s n'est plus dessine net" % path)
@@ -213,3 +213,36 @@ func test_la_face_du_mur_au_fond_passe_derriere_le_couloir_2() -> void:
 	assert_lt(back.z_index, level.get_node("Bureaux/BureauFond1").z_index, "Derriere ce qui est dans le couloir 2")
 	assert_gt(back.get_index(), level.get_node("Couloir2").get_index(), "Dessinee apres la moquette du couloir")
 	assert_eq(back.building, level.get_node("MursProfondeur").building)
+
+
+# Au couloir 2, le Boss voit ce que son cone couvre a la hauteur des pieds du joueur, la ou il est
+# dessine : pas le tiers du sol du couloir 1
+func test_au_couloir_2_le_boss_voit_la_tranche_de_son_cone() -> void:
+	var level: Node = await _add_level()
+	await _go_to_lane_2(level)
+	var boss: Node2D = level.get_node("Manager")
+	var player: Node2D = level.get_node("Player")
+	boss.set_physics_process(false)
+	# Regard fige au debut de son cycle : a gauche
+	boss._watch = ManagerWatch.new(boss.facing_duration, boss.back_duration, boss.sector_duration)
+	boss._watch.update(0.0)
+	var zone_width: float = boss.get_node("Zone/CollisionShape2D").shape.size.x
+	var center: float = boss._watch.look_center(zone_width)
+	assert_lt(center, -zone_width / 6.0, "Le Boss regarde a gauche")
+	# Au milieu du tiers regarde du couloir 1, mais hors de la tranche du cone au couloir 2
+	player.position.x = boss.global_position.x + center
+	await wait_process_frames(3)
+	var span: Vector2 = boss.lane_2_span()
+	var drawn: float = player.position.x - boss.global_position.x + player.visual_offset()
+	assert_false(drawn >= span.x and drawn <= span.y, "Hors du rouge dessine au couloir 2")
+	boss._physics_process(0.0)
+	assert_false(level._progress.is_game_over(), "Hors de la tranche de son cone, le Boss ne le voit pas")
+	# Dans la tranche du cone
+	player.position.x = boss.global_position.x + (span.x + span.y) / 2.0
+	await wait_process_frames(3)
+	await wait_physics_frames(2)
+	span = boss.lane_2_span()
+	drawn = player.position.x - boss.global_position.x + player.visual_offset()
+	assert_between(drawn, span.x, span.y, "Dans le rouge dessine")
+	boss._physics_process(0.0)
+	assert_true(level._progress.is_game_over(), "Dans la tranche de son cone, le Boss le voit")

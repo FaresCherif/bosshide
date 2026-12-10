@@ -261,3 +261,22 @@ func test_le_manager_voit_par_une_porte_ouverte() -> void:
 	var body := _add_body_at(LEFT_SECTOR_X)
 	await wait_physics_frames(5)
 	assert_signal_emitted_with_parameters(manager, "body_spotted", [body])
+
+
+# Au couloir 1, le regard du Boss passe par-dessus la cloison basse : le bas du cone est dessine
+# devant elle, jusqu'au sol du couloir 1, et celui de derriere s'arrete en haut de la cloison
+func test_le_regard_du_boss_se_voit_au_couloir_1() -> void:
+	var manager := _add_manager()
+	var back: VisionCone = manager.get_node("SecteurVisuelSol")
+	var front: VisionCone = manager.get_node("SecteurVisuelCouloir1")
+	assert_eq(back.bottom_y, Corridor2Visual.PARTITION_TOP, "Derriere la cloison, le cone s'arrete en haut de la cloison")
+	assert_eq(front.top_y, Corridor2Visual.PARTITION_TOP, "Devant, il reprend en haut de la cloison")
+	assert_eq(front.floor_y, PlayerLook.FEET_Y, "Jusqu'au sol du couloir 1")
+	assert_eq(front.z_index, -1, "Par-dessus la cloison basse (z -1), derriere le couloir 1")
+	assert_false(back.floor_line, "Le lisere du sol est sur la partie de devant")
+	manager._physics_process(ManagerWatch.SECTOR_DURATION * 1.5)
+	assert_eq(front.span(), back.span(), "Les deux parties suivent le meme regard")
+	assert_eq(front.apex, back.apex)
+	assert_true(front.visible)
+	manager._physics_process(ManagerWatch.FACING_DURATION)
+	assert_false(front.visible, "Cache de dos, comme le reste du cone")

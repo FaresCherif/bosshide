@@ -43,6 +43,12 @@ texture = ExtResource("2_boss")
 [node name="SecteurVisuelSol" type="Node2D" parent="."]
 z_index = -3
 script = ExtResource("3_cone")
+floor_line = false
+color = Color(0.9, 0.2, 0.2, 0.28)
+
+[node name="SecteurVisuelCouloir1" type="Node2D" parent="."]
+z_index = -1
+script = ExtResource("3_cone")
 color = Color(0.9, 0.2, 0.2, 0.28)
 
 [node name="Zone" type="Area2D" parent="."]

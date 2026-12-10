@@ -5,7 +5,8 @@ extends Node2D
 # Cone de vision d'un manager (affichage seulement) : un triangle translucide qui part de ses yeux
 # (apex) et couvre le sol regarde, de left_x a right_x a la hauteur floor_y (coordonnees locales).
 # top_y coupe le haut du cone : seule la bande de top_y a floor_y est dessinee (le Boss dessine le
-# haut de son regard derriere lui et le bas par-dessus la moquette du couloir 2).
+# haut de son regard derriere lui et le bas par-dessus la moquette du couloir 2) ; bottom_y coupe le
+# bas (derriere la cloison basse, le cone du Boss s'arrete en haut de celle-ci et reprend devant).
 
 @export var apex := Vector2(0, -150):
 	set(value):
@@ -27,6 +28,10 @@ extends Node2D
 	set(value):
 		top_y = value
 		queue_redraw()
+@export var bottom_y := INF:
+	set(value):
+		bottom_y = value
+		queue_redraw()
 # Lisere plus franc au sol regarde (pas sur le haut du regard du Boss, qui s'arrete a ses pieds)
 @export var floor_line := true:
 	set(value):
@@ -38,18 +43,21 @@ extends Node2D
 		queue_redraw()
 
 
-static func polygon(eyes: Vector2, left: float, right: float, ground: float, cut := -INF) -> PackedVector2Array:
+static func polygon(eyes: Vector2, left: float, right: float, ground: float, cut := -INF, bottom := INF) -> PackedVector2Array:
+	var low := minf(bottom, ground)
+	var t_low := (low - eyes.y) / (ground - eyes.y)
+	var low_left := eyes.lerp(Vector2(left, ground), t_low)
+	var low_right := eyes.lerp(Vector2(right, ground), t_low)
 	if cut <= eyes.y:
-		return PackedVector2Array([eyes, Vector2(left, ground), Vector2(right, ground)])
+		return PackedVector2Array([eyes, low_right, low_left]) if low < ground 			else PackedVector2Array([eyes, Vector2(left, ground), Vector2(right, ground)])
 	# Bande sous la coupe : les bords du triangle a la hauteur cut
 	var t := (cut - eyes.y) / (ground - eyes.y)
 	return PackedVector2Array([
-		eyes.lerp(Vector2(left, ground), t), eyes.lerp(Vector2(right, ground), t),
-		Vector2(right, ground), Vector2(left, ground)])
+		eyes.lerp(Vector2(left, ground), t), eyes.lerp(Vector2(right, ground), t), low_right, low_left])
 
 
 func points() -> PackedVector2Array:
-	return polygon(apex, left_x, right_x, floor_y, top_y)
+	return polygon(apex, left_x, right_x, floor_y, top_y, bottom_y)
 
 
 # Bord du sol regarde, de left_x a right_x
@@ -59,5 +67,5 @@ func span() -> Vector2:
 
 func _draw() -> void:
 	draw_colored_polygon(points(), color)
-	if floor_line:
+	if floor_line and bottom_y >= floor_y:
 		draw_line(Vector2(left_x, floor_y), Vector2(right_x, floor_y), Color(color, minf(1.0, color.a * 3.0)), 3.0)
