@@ -19,9 +19,8 @@ const LANE_2_WALL := Color(0.48, 0.48, 0.5, 1)
 const SOLID := Color(0.5, 0.5, 0.52, 1)
 const SOLID_SEAM := Color(0.44, 0.44, 0.47, 1)
 const SKIRTING := Color(0.28, 0.28, 0.31, 1)
-# Fond d'une porte ouverte : le mur de la porte vu dans son epaisseur, plus sombre
-const DOORWAY := Color(0.4, 0.4, 0.43, 1)
-const DOORWAY_SHADE := Color(0, 0, 0, 0.25)
+# Fond d'une porte ouverte : le mur de la porte, du meme beton que son mur au-dessus (Cloison)
+const DOORWAY_WALL := Color(0.52, 0.52, 0.54, 1)
 const SKIRTING_HEIGHT := 10.0
 const SEAM_SPACING := 160.0
 # Moitie de la largeur d'une porte (son mur) et haut de son encadrement
@@ -82,7 +81,7 @@ func _draw() -> void:
 	_draw_face(_face(building.y, false, DepthRules.LANE_1_PARALLAX))
 	for door: Node2D in doors:
 		# Le mur d'une porte traverse toute la profondeur : ses faces restent entieres, porte ouverte
-		# comprise, et par l'ouverture on voit ce mur qui continue (seul le couloir 1 y passe)
+		# comprise, et dans son encadrement on voit le mur (seul le couloir 1 y passe)
 		if part == Part.FRONT and door.is_open():
 			_draw_doorway(door)
 		for edge: float in [door.position.x - DOOR_HALF_WIDTH, door.position.x + DOOR_HALF_WIDTH]:
@@ -125,19 +124,14 @@ func _draw_face(points: PackedVector2Array) -> void:
 		draw_line(points[0], points[points.size() - 1], EDGE, 2.0)
 
 
-# Fond d'une porte ouverte : le mur de la porte, juste derriere le couloir 1, du linteau au sol
+# Fond d'une porte ouverte : le mur, dans l'encadrement, du linteau au sol (pas de trou)
 func doorway_rect(door: Node2D) -> Rect2:
-	var front := DepthRules.PARTITION_BACK_PARALLAX
-	var left := DepthRules.project(door.position.x - DOOR_HALF_WIDTH, view_x, front)
-	var right := DepthRules.project(door.position.x + DOOR_HALF_WIDTH, view_x, front)
-	return Rect2(left, DOOR_TOP_Y, right - left, DepthRules.LANE_1_FEET_Y - DOOR_TOP_Y)
+	return Rect2(door.position.x - DOOR_HALF_WIDTH, DOOR_TOP_Y, DOOR_HALF_WIDTH * 2.0, DepthRules.LANE_1_FEET_Y - DOOR_TOP_Y)
 
 
 func _draw_doorway(door: Node2D) -> void:
 	var rect := doorway_rect(door)
-	draw_rect(rect, DOORWAY)
-	# Ombre du linteau en haut et plinthe en bas : un passage dans l'epaisseur du mur
-	draw_rect(Rect2(rect.position, Vector2(rect.size.x, 12)), DOORWAY_SHADE)
+	draw_rect(rect, DOORWAY_WALL)
 	draw_rect(Rect2(rect.position.x, rect.end.y - SKIRTING_HEIGHT, rect.size.x, SKIRTING_HEIGHT), SKIRTING)
 
 

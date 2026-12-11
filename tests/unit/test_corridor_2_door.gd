@@ -51,6 +51,7 @@ func test_le_couloir_2_est_coupe_aux_portes() -> void:
 	assert_eq(segment.y, corridor.span().y)
 
 
+# Dans l'encadrement de la porte ouverte, on voit le mur, du linteau au sol (pas de trou)
 func test_porte_ouverte_on_voit_le_mur_derriere() -> void:
 	var level: Node = await _add_level()
 	var door: Node2D = level.get_node("PorteDigicode")
@@ -65,3 +66,36 @@ func test_porte_ouverte_on_voit_le_mur_derriere() -> void:
 	assert_gt(behind.end.x, door.position.x)
 	assert_almost_eq(behind.position.y, DepthWalls.DOOR_TOP_Y, 0.01, "Du linteau...")
 	assert_almost_eq(behind.end.y, DepthRules.LANE_1_FEET_Y, 0.01, "...jusqu'au sol du couloir 1")
+
+
+# Ouverte, l'encadrement montre le mur, et le battant tourne vers nous a droite, vu de biais
+func test_le_battant_ouvert_depasse_vers_nous() -> void:
+	var level: Node = await _add_level()
+	var door: Node2D = level.get_node("PorteDigicode")
+	door.open()
+	var visual: DoorVisual = door.get_node("Visuel")
+	var frame := visual.frame_rect()
+	var leaf := DoorVisual.open_leaf(frame)
+	assert_eq(leaf.size(), 4)
+	assert_eq(leaf[0].x, frame.end.x, "Les gonds sont au montant droit")
+	assert_gt(leaf[1].x, frame.end.x, "Le battant depasse a droite de l'encadrement")
+	assert_lte(leaf[1].x - frame.end.x, DoorVisual.LEAF_SWING, "Vu de biais : etroit")
+	assert_lt(leaf[1].y, leaf[0].y, "Plus pres de nous, son bord libre est plus grand en haut")
+	assert_gt(leaf[2].y, leaf[3].y, "Et en bas")
+
+
+# Vue de cote : ouverte, plus d'encadrement ni de contour, juste un trait gris la ou le battant est fixe
+func test_la_porte_ouverte_n_a_plus_qu_un_trait() -> void:
+	var level: Node = await _add_level()
+	var door: Node2D = level.get_node("PorteDigicode")
+	door.open()
+	var visual: DoorVisual = door.get_node("Visuel")
+	var frame := visual.frame_rect()
+	assert_eq(DoorVisual.frame_rects(frame, true).size(), 0, "Plus d'encadrement peint")
+	var line := DoorVisual.hinge_line(frame)
+	assert_eq(line.size(), 2, "Un seul trait, pas de contour")
+	assert_eq(line[0], Vector2(frame.end.x, frame.position.y), "Du haut de la porte...")
+	assert_eq(line[1], frame.end, "...au sol, la ou le battant est fixe")
+	assert_eq(DoorVisual.open_leaf(frame)[0].x, line[0].x, "Le battant part de ce trait")
+	assert_gt(DoorVisual.HINGE_LINE_COLOR.get_luminance(), 0.25, "Gris beton, pas noir")
+	assert_lt(DoorVisual.OUTLINE_WIDTH, DoorVisual.JAMB, "Un trait fin")
