@@ -546,6 +546,14 @@ func test_la_roue_est_inclinee_avec_sa_tranche_en_haut() -> void:
 	assert_almost_eq(wheel.project(0.0, r), wheel.wheel_center() + Vector2(r, 0), Vector2(0.01, 0.01))
 
 
+func test_la_roue_inclinee_ne_parait_pas_aplatie() -> void:
+	# Vue a peine du dessus : la face reste presque ronde et la tranche fine devant le rayon
+	assert_gte(RewardWheelVisual.TILT, 0.9, "Face presque ronde")
+	var panel := _add_panel(0)
+	var wheel: RewardWheelVisual = panel.get_node("Roue")
+	assert_lt(RewardWheelVisual.DEPTH, wheel.wheel_radius() * 0.06, "Tranche fine devant le rayon")
+
+
 func test_le_decor_est_l_open_space_le_soir() -> void:
 	var panel := _add_panel(0)
 	var backdrop: RewardsBackdrop = panel.get_node("Fiche")

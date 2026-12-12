@@ -35,8 +35,8 @@ const SHADOW_COLOR := Color(0, 0, 0, 0.22)
 const SHADOW_OFFSET := Vector2(5, 7)
 const RIM_WIDTH := 16.0
 # Inclinaison : la face est aplatie verticalement de TILT, et le dos est DEPTH pixels plus haut
-const TILT := 0.8
-const DEPTH := 22.0
+const TILT := 0.92
+const DEPTH := 18.0
 const SIDE_LIGHT := Color(1, 0.86, 0.45, 1)
 const SIDE_DARK := Color(0.6, 0.42, 0.12, 1)
 const SIDE_RIBS := 48
