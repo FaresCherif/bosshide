@@ -31,6 +31,9 @@ const KEY_FLIGHT_DURATION := 0.5
 const KEY_TEXT_DURATION := 1.2
 const KEY_TEXT_RISE := 30.0
 const KEY_TEXT_SIZE := 16
+const HR_GROUP := "hr_managers"
+# Notes du sifflement, au-dessus de la tete du joueur
+const WHISTLE_NOTES_LIFT := 14.0
 
 # Limite de temps en secondes (0 = aucune) : le chrono compte a rebours et le depassement est un game over
 @export var time_limit := 0.0
@@ -46,6 +49,11 @@ var _quiz := ColleagueQuiz.new(ColleagueQuiz.pick_question(QuizQuestions.QUESTIO
 var _managers: Array[Node] = []
 var _doors: Array = []
 var _patrolling_managers: Array[Node] = []
+# RH postees : le sifflement du joueur (Whistle) les attire
+var _hr_managers: Array[Node] = []
+var _whistle := Whistle.new()
+var _whistle_notes: WhistleNotes
+var _whistle_wave: WhistleWave
 var _desks: Array[Node] = []
 var _corridors: Array[Node] = []
 # Profondeur : vue floue (couloir 1 vu du fond, premier plan), sol en perspective, premier plan,
@@ -77,6 +85,7 @@ var _spotter := HrWarning.Spotter.WATCHING
 @onready var _janitor_keys: Area2D = get_node_or_null("CleConcierge")
 @onready var _key_indicator: Label = $Interface/IndicateurCle
 @onready var _janitor_indicator: Label = $Interface/IndicateurConcierge
+@onready var _whistle_indicator: Label = $Interface/IndicateurSifflet
 @onready var _success_message: Control = $Interface/MessageSucces
 @onready var _success_title: Label = $Interface/MessageSucces/Titre
 @onready var _success_details: Label = $Interface/MessageSucces/Details
@@ -116,6 +125,8 @@ func _ready() -> void:
 	_limit_camera_to_walls()
 	_managers = _find_in_group("managers")
 	_patrolling_managers = _find_in_group("patrolling_managers")
+	_hr_managers = _find_in_group(HR_GROUP)
+	_add_whistle_visuals()
 	_add_home_desk()
 	_desks = _find_in_group("desks")
 	_corridors = _find_in_group(Corridor2.GROUP)
@@ -323,6 +334,7 @@ func _physics_process(delta: float) -> void:
 		Sfx.play(SoundBank.HEARTBEAT)
 	if _progress.can_move() and _score.is_time_up(time_limit):
 		_fail(HrWarning.Spotter.TIME_UP)
+	_update_whistle(delta)
 	_update_quiz_reaction(delta)
 	_refresh_desks()
 	if _has_key_door():
@@ -362,6 +374,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		restart_requested.emit()
 	elif event.is_action_pressed("next_level") and _progress.can_continue():
 		next_requested.emit()
+	elif _whistle.is_frozen():
+		# Il siffle : rien d'autre pendant ce temps
+		pass
+	elif event.is_action_pressed("whistle") and _progress.can_move():
+		_try_whistle()
 	elif event.is_action_pressed("work") and _progress.can_move():
 		_press_work()
 	elif event.is_action_pressed("grab_key") and _progress.can_move():
@@ -419,7 +436,7 @@ func _lane_1_items() -> Array[CanvasItem]:
 	var items: Array[CanvasItem] = []
 	for corridor in _corridors:
 		items.append(corridor.get_node("Cloison"))
-	for node in _desks + _patrolling_managers:
+	for node in _desks + _patrolling_managers + _hr_managers:
 		if node.lane == LaneRules.Lane.LANE_1:
 			items.append(node)
 	for node in [_key, _post_it, _colleague]:
@@ -655,6 +672,63 @@ func _submit_code() -> void:
 			Sfx.play(SoundBank.CODE_RIGHT)
 			_code_door.open()
 			_player.set_busy(false)
+
+
+# Le sifflement : notes au-dessus du joueur, onde au sol (en dessous des personnages), et le sifflet
+# du HUD, seulement dans les niveaux qui ont une RH
+func _add_whistle_visuals() -> void:
+	_whistle_indicator.visible = not _hr_managers.is_empty()
+	_whistle_notes = WhistleNotes.new()
+	_whistle_notes.name = "NotesSifflet"
+	_whistle_notes.visible = false
+	_player.add_child(_whistle_notes)
+	_whistle_wave = WhistleWave.new()
+	_whistle_wave.name = "OndeSifflet"
+	_whistle_wave.visible = false
+	_whistle_wave.z_index = -1
+	add_child(_whistle_wave)
+
+
+# Debout et libre seulement : ni travail, ni digicode, ni question, ni changement de couloir
+func _can_whistle() -> bool:
+	var free: bool = not _hr_managers.is_empty() and not _player.is_working() and not _player.is_busy() \
+		and not _player.is_switching() and not _in_conversation() and not _door_code.is_keypad_open()
+	return _whistle.can_whistle(free)
+
+
+func _try_whistle() -> void:
+	if not _can_whistle():
+		return
+	_whistle.start()
+	_player.set_busy(true)
+	Sfx.play(SoundBank.WHISTLE)
+	var feet := Vector2(_player.visual_offset(), PlayerLook.FEET_Y)
+	_whistle_notes.position = Vector2(_player.visual_offset(), PlayerLook.FEET_Y - PlayerLook.HEIGHT - WHISTLE_NOTES_LIFT)
+	_whistle_notes.play()
+	_whistle_wave.position = _player.position + feet
+	_whistle_wave.play()
+	var closed_doors := LineOfSight.closed_doors_x(_doors)
+	for hr in _hr_managers:
+		if Whistle.hears(hr.position.x, _player.position.x, closed_doors):
+			hr.hear(_hr_target(hr, _player.position.x))
+			Sfx.play(SoundBank.HR_HEARS)
+
+
+# Une RH du couloir 2 va au point de son couloir le plus proche du bruit, sans en sortir
+func _hr_target(hr: Node, target_x: float) -> float:
+	var corridor := _corridor_at(hr.position.x) if hr.lane == LaneRules.Lane.LANE_2 else null
+	if corridor == null:
+		return target_x
+	return LaneRules.clamp_to_span(target_x, corridor.segment_span(hr.post_x()), Corridor2.END_MARGIN)
+
+
+# Le joueur est libere a la fin du sifflement ; le sifflet du HUD se remplit pendant le delai
+func _update_whistle(delta: float) -> void:
+	var was_frozen := _whistle.is_frozen()
+	_whistle.update(delta)
+	if was_frozen and not _whistle.is_frozen():
+		_player.set_busy(false)
+	_whistle_indicator.get_node("Icone").progress = _whistle.cooldown_ratio()
 
 
 # Un manager attire ne traverse pas une porte fermee : il s'arrete dans la piece noire. Une
@@ -904,7 +978,10 @@ func _print_receipt() -> void:
 
 func _remember_spotter(body: Node2D, manager: Node) -> void:
 	if body == _player and _progress.can_move():
-		_spotter = HrWarning.Spotter.PATROLLING if manager in _patrolling_managers else HrWarning.Spotter.WATCHING
+		if manager in _hr_managers:
+			_spotter = HrWarning.Spotter.HR
+		else:
+			_spotter = HrWarning.Spotter.PATROLLING if manager in _patrolling_managers else HrWarning.Spotter.WATCHING
 
 
 func _on_manager_body_spotted(body: Node2D) -> void:
@@ -934,7 +1011,7 @@ func _fail(cause: HrWarning.Spotter) -> void:
 func _fill_hr_warning() -> void:
 	var has_key := _has_key_door() and _door_key.has_key()
 	var knows_code := _has_code() and _door_code.has_read_code()
-	_game_over_form.text = HrWarning.form_text(_spotter, has_key, knows_code, _level_number)
+	_game_over_form.text = HrWarning.form_text(_spotter, has_key, knows_code, _level_number, not _hr_managers.is_empty())
 	_game_over_stamp.text = HrWarning.stamp_text(_spotter)
 	var time_text := LevelScore.format_time(_score.elapsed())
 	_game_over_details.text = HrWarning.stats(time_text, _score.wrong_codes(), _score.wrong_answers())
@@ -968,5 +1045,7 @@ func _freeze_level() -> void:
 	_player.set_physics_process(_progress.can_move())
 	if not _progress.can_move():
 		_player.stand_still()
+		# Le sifflet du HUD ne passe pas sur l'ecran de fin
+		_whistle_indicator.visible = false
 	for manager in _managers:
 		manager.set_physics_process(_progress.can_move())

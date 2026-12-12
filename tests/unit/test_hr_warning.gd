@@ -65,3 +65,16 @@ func test_une_sanction_differente_pour_chacun_des_dix_niveaux() -> void:
 	for number in range(1, 11):
 		sanctions[HrWarning.sanction(number)] = true
 	assert_eq(sanctions.size(), 10, "Chaque niveau a sa propre sanction")
+
+
+func test_la_rh_a_sa_case_seulement_dans_les_niveaux_qui_en_ont_une() -> void:
+	assert_eq(HrWarning.spotted_by(HrWarning.Spotter.HR, true), [
+		"[  ] The boss (watching)",
+		"[  ] The boss (patrolling)",
+		"[X] HR (in person)",
+	])
+	assert_eq(HrWarning.spotted_by(HrWarning.Spotter.WATCHING, true)[2], "[  ] HR (in person)")
+	assert_eq(HrWarning.spotted_by(HrWarning.Spotter.WATCHING).size(), 2, "Sans RH dans le niveau, pas de case RH")
+	var text := HrWarning.form_text(HrWarning.Spotter.HR, false, false, 11, true)
+	assert_string_contains(text, "[X] HR (in person)")
+	assert_eq(HrWarning.stamp_text(HrWarning.Spotter.HR), "BUSTED!")

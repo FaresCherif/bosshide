@@ -7,7 +7,7 @@ extends RefCounted
 
 enum Result { OK, SWAPPED, RESERVED, DENIED, UNCHANGED }
 
-const ACTIONS := ["move_left", "move_right", "move_up", "move_down", "work", "grab_key", "restart", "next_level"]
+const ACTIONS := ["move_left", "move_right", "move_up", "move_down", "work", "grab_key", "whistle", "restart", "next_level"]
 const NAMES := {
 	"move_left": "Walk left",
 	"move_right": "Walk right",
@@ -15,6 +15,7 @@ const NAMES := {
 	"move_down": "Step forward",
 	"work": "Work / interact",
 	"grab_key": "Grab the key",
+	"whistle": "Whistle innocently",
 	"restart": "Redo the mission",
 	"next_level": "Next mission",
 }
@@ -27,6 +28,8 @@ const DEFAULTS := {
 	"move_down": [KEY_DOWN, KEY_S],
 	"work": [KEY_E, KEY_NONE],
 	"grab_key": [KEY_F, KEY_NONE],
+	# Siffloter attire la RH (Whistle)
+	"whistle": [KEY_A, KEY_NONE],
 	"restart": [KEY_R, KEY_NONE],
 	"next_level": [KEY_ENTER, KEY_KP_ENTER],
 }

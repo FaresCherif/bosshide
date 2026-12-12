@@ -178,5 +178,5 @@ func test_les_lignes_ne_depassent_pas_leur_cadre() -> void:
 	await wait_process_frames(3)
 	var rows: VBoxContainer = form.get_node("Lignes")
 	var planned := rows.offset_bottom - rows.offset_top
-	assert_lte(rows.get_combined_minimum_size().y, planned, "Les 8 lignes tiennent dans la place prevue par la scene")
+	assert_lte(rows.get_combined_minimum_size().y, planned, "Les 9 lignes tiennent dans la place prevue par la scene")
 	assert_lte(rows.get_global_rect().end.y, form.get_node("Note").get_global_rect().position.y, "Les lignes ne passent pas sous la note")

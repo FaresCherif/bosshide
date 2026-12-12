@@ -139,20 +139,23 @@ func test_le_joueur_demarre_a_son_bureau() -> void:
 # Contenu attendu de chaque niveau : managers fixes, patrouilleurs, obstacles optionnels, affiche,
 # couloir du fond avec trousseau et placard de menage, limite de temps
 const EXPECTED := [
-	{"watching": 1, "patrolling": 0, "nodes": [], "sign": true, "closet": false, "patrolling_lane_2": 0, "timed": false},
-	{"watching": 2, "patrolling": 0, "nodes": [], "sign": false, "closet": false, "patrolling_lane_2": 0, "timed": false},
-	{"watching": 1, "patrolling": 0, "nodes": ["Cle", "Porte"], "sign": true, "closet": false, "patrolling_lane_2": 0, "timed": false},
-	{"watching": 0, "patrolling": 1, "nodes": [], "sign": true, "closet": true, "patrolling_lane_2": 0, "timed": false},
-	{"watching": 1, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode"], "sign": true, "closet": true, "patrolling_lane_2": 0, "timed": false},
-	{"watching": 1, "patrolling": 1, "nodes": ["Collegue"], "sign": true, "closet": true, "patrolling_lane_2": 0, "timed": false},
-	{"watching": 1, "patrolling": 1, "nodes": ["Cle", "Porte"], "sign": false, "closet": true, "patrolling_lane_2": 1, "timed": false},
-	{"watching": 2, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode", "Collegue"], "sign": false, "closet": true, "patrolling_lane_2": 1, "timed": false},
-	{"watching": 2, "patrolling": 1, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": true, "closet": true, "patrolling_lane_2": 1, "timed": true},
-	{"watching": 2, "patrolling": 2, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": false, "closet": true, "patrolling_lane_2": 1, "timed": true},
+	{"watching": 1, "patrolling": 0, "nodes": [], "sign": true, "closet": false, "patrolling_lane_2": 0, "timed": false, "hr": 0},
+	{"watching": 2, "patrolling": 0, "nodes": [], "sign": false, "closet": false, "patrolling_lane_2": 0, "timed": false, "hr": 0},
+	{"watching": 1, "patrolling": 0, "nodes": ["Cle", "Porte"], "sign": true, "closet": false, "patrolling_lane_2": 0, "timed": false, "hr": 0},
+	{"watching": 0, "patrolling": 1, "nodes": [], "sign": true, "closet": true, "patrolling_lane_2": 0, "timed": false, "hr": 0},
+	{"watching": 1, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode"], "sign": true, "closet": true, "patrolling_lane_2": 0, "timed": false, "hr": 0},
+	{"watching": 1, "patrolling": 1, "nodes": ["Collegue"], "sign": true, "closet": true, "patrolling_lane_2": 0, "timed": false, "hr": 0},
+	{"watching": 1, "patrolling": 1, "nodes": ["Cle", "Porte"], "sign": false, "closet": true, "patrolling_lane_2": 1, "timed": false, "hr": 0},
+	{"watching": 2, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode", "Collegue"], "sign": false, "closet": true, "patrolling_lane_2": 1, "timed": false, "hr": 0},
+	{"watching": 2, "patrolling": 1, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": true, "closet": true, "patrolling_lane_2": 1, "timed": true, "hr": 0},
+	{"watching": 2, "patrolling": 2, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": false, "closet": true, "patrolling_lane_2": 1, "timed": true, "hr": 0},
+	{"watching": 2, "patrolling": 2, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": true, "closet": true, "patrolling_lane_2": 1, "timed": true, "hr": 2},
 ]
 const OPTIONAL_NODES := ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"]
 const DESK_HALF_WIDTH := 40.0
 const PATROL_SCRIPT := preload("res://manager/patrolling_manager.gd")
+const HR_SCRIPT := preload("res://manager/hr_manager.gd")
+const HR_GROUP := "hr_managers"
 
 
 func _in_group(level: Node, group: String) -> Array:
@@ -172,13 +175,13 @@ func _patrols(level: Node, lane: LaneRules.Lane) -> Array:
 
 # Couloirs que voit un manager : le Boss voit les deux, une patrouille seulement le sien
 func _watched_lanes(manager: Node) -> Array:
-	if manager.is_in_group("patrolling_managers"):
+	if manager.is_in_group("patrolling_managers") or manager.is_in_group(HR_GROUP):
 		return [manager.lane]
 	return [LaneRules.Lane.LANE_1, LaneRules.Lane.LANE_2]
 
 
-func test_le_jeu_compte_dix_niveaux() -> void:
-	assert_eq(Game.LEVELS.size(), 10, "Le jeu doit avoir 10 niveaux")
+func test_le_jeu_compte_onze_niveaux() -> void:
+	assert_eq(Game.LEVELS.size(), 11, "Le jeu doit avoir 11 niveaux")
 	assert_eq(EXPECTED.size(), Game.LEVELS.size(), "Chaque niveau a son contenu attendu")
 
 
@@ -188,9 +191,11 @@ func test_chaque_niveau_introduit_ses_mecaniques() -> void:
 		var level := _instantiate(path)
 		var expected: Dictionary = EXPECTED[i]
 		var patrols := _in_group(level, "patrolling_managers").size()
+		var hr := _in_group(level, HR_GROUP).size()
 		assert_eq(_patrols(level, LaneRules.Lane.LANE_1).size(), expected["patrolling"], "Nombre de patrouilleurs du couloir 1 : %s" % path)
 		assert_eq(_patrols(level, LaneRules.Lane.LANE_2).size(), expected["patrolling_lane_2"], "Nombre de patrouilleurs du couloir 2 : %s" % path)
-		assert_eq(_in_group(level, "managers").size() - patrols, expected["watching"], "Nombre de managers fixes : %s" % path)
+		assert_eq(hr, expected["hr"], "Nombre de RH : %s" % path)
+		assert_eq(_in_group(level, "managers").size() - patrols - hr, expected["watching"], "Nombre de managers fixes : %s" % path)
 		for name: String in OPTIONAL_NODES:
 			assert_eq(level.has_node(name), name in expected["nodes"], "%s present ou absent comme prevu : %s" % [name, path])
 
@@ -227,9 +232,7 @@ func test_seuls_les_derniers_niveaux_ont_une_limite_de_temps() -> void:
 func test_chaque_manager_fixe_a_un_bureau_dans_sa_zone() -> void:
 	for path: String in Game.LEVELS:
 		var level := _instantiate(path)
-		for manager: Node2D in _in_group(level, "managers"):
-			if manager.is_in_group("patrolling_managers"):
-				continue
+		for manager: Node2D in _watching_managers(level):
 			var half_zone: float = manager.get_node("Zone/CollisionShape2D").shape.size.x / 2.0
 			var covered := _desks_x(level).filter(
 				func(x: float) -> bool: return absf(x - manager.position.x) <= half_zone - DESK_HALF_WIDTH)
@@ -250,11 +253,10 @@ func test_les_managers_fixes_d_un_niveau_ne_sont_pas_synchrones() -> void:
 	for path: String in Game.LEVELS:
 		var level := _instantiate(path)
 		var offsets := {}
-		for manager: Node2D in _in_group(level, "managers"):
-			if not manager.is_in_group("patrolling_managers"):
-				offsets[manager.start_offset] = true
-		var watching: int = _in_group(level, "managers").size() - _in_group(level, "patrolling_managers").size()
-		assert_eq(offsets.size(), watching, "Chaque manager fixe a son propre decalage : %s" % path)
+		var watching := _watching_managers(level)
+		for manager: Node2D in watching:
+			offsets[manager.start_offset] = true
+		assert_eq(offsets.size(), watching.size(), "Chaque manager fixe a son propre decalage : %s" % path)
 
 
 func test_les_obstacles_sont_dans_l_ordre_sur_le_chemin() -> void:
@@ -287,15 +289,19 @@ func test_les_niveaux_s_allongent() -> void:
 		previous = width
 
 
+# Les Boss : ni patrouilleurs, ni RH
 func _watching_managers(level: Node) -> Array:
 	return _in_group(level, "managers").filter(
-		func(manager: Node) -> bool: return not manager.is_in_group("patrolling_managers"))
+		func(manager: Node) -> bool: return not manager.is_in_group("patrolling_managers") and not manager.is_in_group(HR_GROUP))
 
 
-# Etendue surveillee : la zone d'un manager fixe, ou la ronde d'un patrouilleur plus sa vision
+# Etendue surveillee : la zone d'un manager fixe, la ronde d'un patrouilleur plus sa vision, ou la
+# bande d'une RH a son poste
 func _watched_span(manager: Node2D) -> Vector2:
 	if manager.is_in_group("patrolling_managers"):
 		return Vector2(manager.left_limit - PATROL_SCRIPT.VISION_LENGTH, manager.right_limit + PATROL_SCRIPT.VISION_LENGTH)
+	if manager.is_in_group(HR_GROUP):
+		return Vector2(manager.position.x - HR_SCRIPT.ZONE_WIDTH / 2.0, manager.position.x + HR_SCRIPT.ZONE_WIDTH / 2.0)
 	var half_zone: float = manager.get_node("Zone/CollisionShape2D").shape.size.x / 2.0
 	return Vector2(manager.position.x - half_zone, manager.position.x + half_zone)
 
@@ -550,6 +556,10 @@ func test_ce_qui_est_dans_le_couloir_2_est_a_sa_hauteur_et_dans_un_couloir() -> 
 			assert_eq(desk.position.y, LaneRules.lane_y(desk.lane), "%s a la hauteur de son couloir : %s" % [desk.name, path])
 			if desk.lane == LaneRules.Lane.LANE_2:
 				assert_true(_in_a_corridor(level, desk.global_position.x, margin, margin), "%s dans un couloir 2, loin des murs : %s" % [desk.name, path])
+		for hr: Node2D in _in_group(level, HR_GROUP):
+			assert_eq(hr.position.y, LaneRules.lane_y(hr.lane), "%s a la hauteur de son couloir : %s" % [hr.name, path])
+			if hr.lane == LaneRules.Lane.LANE_2:
+				assert_true(_in_a_corridor(level, hr.position.x, margin, margin), "%s dans un couloir 2, loin des murs : %s" % [hr.name, path])
 		for patrol: Node2D in _in_group(level, "patrolling_managers"):
 			assert_eq(patrol.position.y, LaneRules.lane_y(patrol.lane), "%s a la hauteur de son couloir : %s" % [patrol.name, path])
 			if patrol.lane == LaneRules.Lane.LANE_2:
@@ -568,3 +578,32 @@ func test_le_regard_du_boss_marque_chaque_couloir() -> void:
 			var back: VisionCone = manager.get_node_or_null("SecteurVisuelSol")
 			if back != null:
 				assert_eq(not is_nan(back.lane_line_y), has_lane_2, "Lisere au couloir 2 de %s seulement s'il existe : %s" % [manager.name, path])
+
+
+# Chaque RH peut etre contournee : une ouverture du couloir 2 a portee de sifflet, hors de sa bande, dans
+# la meme portion qu'elle, d'ou siffler puis changer de couloir sans etre vu
+func test_chaque_rh_a_une_ouverture_a_portee_de_sifflet_hors_de_sa_bande() -> void:
+	for path: String in Game.LEVELS:
+		var level: Node = add_child_autofree(load(path).instantiate())
+		for hr: Node2D in _in_group(level, HR_GROUP):
+			var span := _watched_span(hr)
+			var found := false
+			for corridor: Corridor2 in _corridors(level):
+				var cuts := _lane_2_cuts(level, corridor)
+				for x: float in corridor.passages_x():
+					var outside := x + LaneRules.PASSAGE_WIDTH / 2.0 < span.x or x - LaneRules.PASSAGE_WIDTH / 2.0 > span.y
+					if outside and absf(x - hr.position.x) <= Whistle.RADIUS and _same_portion(cuts, x, hr.position.x):
+						found = true
+			assert_true(found, "%s a une ouverture d'ou l'attirer : %s" % [hr.name, path])
+
+
+func test_la_rh_apparait_au_niveau_11() -> void:
+	for i in Game.LEVELS.size():
+		var hr := _in_group(_instantiate(Game.LEVELS[i]), HR_GROUP)
+		assert_eq(hr.size() > 0, i == 10, "Seul le niveau 11 a des RH : %s" % Game.LEVELS[i])
+	var level := _instantiate("res://levels/level_11.tscn")
+	var lanes := _in_group(level, HR_GROUP).map(func(hr: Node) -> int: return hr.lane)
+	assert_true(LaneRules.Lane.LANE_1 in lanes and LaneRules.Lane.LANE_2 in lanes, "Une RH dans chaque couloir")
+	var signs := level.find_children("*", "Node2D", true, false).filter(func(node: Node) -> bool: return node is TutorialSign)
+	assert_true(signs.any(func(sign: TutorialSign) -> bool: return sign.displayed_text().contains(KeyBindings.label("whistle"))),
+		"L'affiche du niveau 11 nomme la touche du sifflet")

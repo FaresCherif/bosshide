@@ -4,7 +4,7 @@
 
 Un employé veut passer son après-midi aux toilettes. Il doit traverser l'open space sans se faire repérer par le patron, et franchir des obstacles (codes, clés, questions) que le patron multiplie d'un niveau à l'autre pour l'en empêcher.
 
-- **Version finale** : 10 niveaux de difficulté croissante, avec score et chrono.
+- **Version finale** : 11 niveaux de difficulté croissante, avec score et chrono.
 - **Échéance** : aucune.
 - **Hors périmètre (pour l'instant)** : multijoueur, éditeur de niveaux, histoire à embranchements.
 
@@ -57,10 +57,12 @@ Progression indicative, à ajuster en jouant :
 | 6 | Collègue et QCM |
 | 7–8 | Combinaisons, plusieurs managers |
 | 9–10 | Tout à la fois, limite de temps (compte à rebours, game over « TOO LATE! ») |
+| 11 | La RH immobile et le sifflet, avec tout le reste |
 
-- [x] P1 – Niveaux 1 à 10 jouables du début à la fin (managers réglables par niveau, affiches de tutoriel, limite de temps aux niveaux 9–10)
+- [x] P1 – Niveaux 1 à 11 jouables du début à la fin (managers réglables par niveau, affiches de tutoriel, limite de temps aux niveaux 9–10)
 - [ ] P2 – Courbe de difficulté validée par des tests manuels
 - [x] P2 – Sorties alternatives : couloirs 1 (devant) et 2 (derrière une cloison basse, plus haut, avec son propre sol, ses armoires et sa patrouille aux niveaux 7–10 ; Haut/Bas aux ouvertures, la caméra suit ; le Boss voit les deux couloirs, une patrouille seulement le sien ; visions en cônes, plus de flèche ; les portes coupent les deux couloirs ; depuis le couloir 2, le couloir 1 est vu en transparence ; le Boss statique est à l'arrière-plan) et placard de ménage secret aux niveaux 4–10 (trousseau du concierge à trouver au fond, bonus +200, tampon « JANITOR'S CLOSET », note du Boss à part, balai sur le post-it du niveau, sauvegardé)
+- [x] P2 – RH et sifflet (niveau 11) : une RH postée de face surveille une bande de 200 px ; le joueur sifflote (A, délai 5 s, immobile 1 s) pour l'attirer dans un rayon de 450 px (pas à travers une porte fermée) ; elle marche de profil vers le bruit, cherche 3 s à gauche et à droite, puis rentre à son poste ; « ? », notes, onde au sol et sifflet au HUD ; une RH dans chaque couloir au niveau 11
 - [x] P2 – Scènes de scénario : une petite animation dans le décor du jeu pour l'introduction (lundi 9 h, discours « grande famille » du patron toxique, l'employé s'enferme aux toilettes pour ne rien faire) et pour la fin (vendredi 9 h, les toilettes sont déjà prises : inspirés par le joueur, les collègues ont mis en place des réservations), jouées à chaque fois ; Entrée passe à l'étape suivante, Échap passe la scène
 
 ### M4 – Habillage

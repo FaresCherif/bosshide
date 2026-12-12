@@ -300,6 +300,18 @@ def s_focus(mix, rng):
     tone(mix, 1800, 1500, dur=0.025, vol=0.07)
 
 
+def s_whistle(mix, rng):
+    # Le joueur sifflote l'air de rien : trois notes qui montent puis redescendent, un peu de souffle
+    for f, at, dur in [(784, 0.0, 0.16), (988, 0.2, 0.16), (880, 0.4, 0.38)]:
+        tone(mix, f, at=at, a=0.03, hold=0.05, dur=dur, vol=0.11, vib=9, vib_rate=6)
+    noise(mix, rng, a=0.05, hold=0.6, dur=0.2, kind="highpass", f=5000, vol=0.02)
+
+
+def s_hr_hears(mix, rng):
+    # La RH a entendu quelque chose : un petit « hm ? » fredonne qui monte
+    tone(mix, 220, 330, kind="triangle", a=0.03, dur=0.25, vol=0.2, lp=900, vib=4, vib_rate=7)
+
+
 SOUNDS = {
     "step": s_step,
     "search_drawer": s_search_drawer,
@@ -326,6 +338,8 @@ SOUNDS = {
     "coffee_done": s_coffee_done,
     "focus": s_focus,
     "photo_snap": s_photo_snap,
+    "whistle": s_whistle,
+    "hr_hears": s_hr_hears,
 }
 for _key in DTMF:
     SOUNDS["keypad_" + _key] = dtmf(_key)

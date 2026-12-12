@@ -62,3 +62,19 @@ func test_les_poses_de_la_collegue_existent() -> void:
 		assert_true(ManagerLook.COLLEAGUE_POSES.has(pose), "La collegue doit avoir la pose %s" % pose)
 	for path: String in ManagerLook.COLLEAGUE_POSES.values():
 		assert_true(ResourceLoader.exists(path), "Image manquante : %s" % path)
+
+
+func test_les_images_de_la_rh_existent() -> void:
+	var paths := ManagerLook.hr_paths()
+	assert_eq(paths.keys(), [ManagerLook.IDLE, ManagerLook.WALK, ManagerLook.FRONT], "La RH a une pose de face, immobile et la marche")
+	assert_eq(paths[ManagerLook.WALK].size(), ManagerLook.WALK_FRAMES)
+	for animation in paths:
+		for path in paths[animation]:
+			assert_string_starts_with(path, ManagerLook.HR_ROOT, "Ses images sont dans son dossier")
+			assert_true(ResourceLoader.exists(path), "Image manquante : %s" % path)
+
+
+func test_la_rh_est_de_face_a_son_poste_et_de_profil_ailleurs() -> void:
+	assert_eq(ManagerLook.hr_animation(true, 0.0), ManagerLook.FRONT, "A son poste, elle est de face")
+	assert_eq(ManagerLook.hr_animation(false, 0.0), ManagerLook.IDLE, "Quand elle cherche, elle est de profil, immobile")
+	assert_eq(ManagerLook.hr_animation(false, HrDuty.SPEED), ManagerLook.WALK, "Quand elle va voir, elle marche")

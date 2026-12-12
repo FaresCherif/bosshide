@@ -222,3 +222,9 @@ func test_le_volume_et_les_touches_partagent_le_fichier_sans_s_effacer() -> void
 	assert_eq(loaded_keys.keys("grab_key"), [KEY_G, KEY_NONE], "Sauver le volume ne doit pas effacer les touches")
 	assert_eq(loaded_keys.keys("restart"), [KEY_T, KEY_NONE])
 	assert_almost_eq(loaded_sound.volume(), 0.3, 0.0001, "Sauver les touches ne doit pas effacer le volume")
+
+
+func test_siffloter_se_remappe_et_vaut_a_par_defaut() -> void:
+	assert_true("whistle" in KeyBindings.ACTIONS, "Siffloter se remappe")
+	assert_eq(KeyBindings.DEFAULTS["whistle"], [KEY_A, KEY_NONE])
+	assert_eq(KeyBindings.NAMES["whistle"], "Whistle innocently")

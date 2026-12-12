@@ -8,6 +8,9 @@ extends RefCounted
 
 const BOSS_ROOT := "res://assets/characters/boss/"
 const PATROL_ROOT := "res://assets/characters/manager/"
+# La RH postee : de face a son poste, de profil (immobile et marche) quand elle va voir un bruit
+const HR_ROOT := "res://assets/characters/hr/"
+const FRONT := "front"
 const COLLEAGUE_IDLE := "res://assets/characters/colleague/idle.svg"
 const COLLEAGUE_ASK := "res://assets/characters/colleague/ask.svg"
 const COLLEAGUE_ROOT := "res://assets/characters/colleague/"
@@ -52,6 +55,19 @@ static func patrol_paths() -> Dictionary:
 	for i in WALK_FRAMES:
 		walk.append(PATROL_ROOT + "walk_%d.svg" % i)
 	return {IDLE: [PATROL_ROOT + "idle.svg"], WALK: walk}
+
+
+static func hr_paths() -> Dictionary:
+	var paths := patrol_paths()
+	for animation in paths:
+		paths[animation] = paths[animation].map(func(path: String) -> String: return path.replace(PATROL_ROOT, HR_ROOT))
+	paths[FRONT] = [HR_ROOT + FRONT + ".svg"]
+	return paths
+
+
+# De face a son poste ; de profil, immobile en cherchant ou en marche
+static func hr_animation(front: bool, speed: float) -> String:
+	return FRONT if front else patrol_animation(speed)
 
 
 static func patrol_animation(speed: float) -> String:

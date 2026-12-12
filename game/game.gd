@@ -16,6 +16,7 @@ const LEVELS := [
 	"res://levels/level_08.tscn",
 	"res://levels/level_09.tscn",
 	"res://levels/level_10.tscn",
+	"res://levels/level_11.tscn",
 ]
 const LEVEL_NODE_NAME := "Niveau"
 # Scenes animees : l'intro apres Clock in, avant le niveau 1, et la fin avant le bilan annuel
@@ -23,7 +24,7 @@ const INTRO_SCENE := "res://story/intro.tscn"
 const ENDING_SCENE := "res://story/ending.tscn"
 const STORY_NODE_NAME := "Cinematique"
 # Angle de chaque post-it du selecteur : toujours le meme pour un niveau donne
-const TILTS := [-0.05, 0.035, -0.02, 0.045, -0.03, 0.025, -0.04, 0.015, -0.025, 0.04]
+const TILTS := [-0.05, 0.035, -0.02, 0.045, -0.03, 0.025, -0.04, 0.015, -0.025, 0.04, -0.035]
 
 # Badge du menu : le niveau demarre apres le bip de la pointeuse
 const CLOCK_IN_DELAY := 0.5
