@@ -35,6 +35,7 @@ func test_aller_retour_complet() -> void:
 	sequence.record_score(780)
 	sequence.advance()
 	sequence.record_score(640)
+	profile.unlock("mug")
 	profile.select("mug")
 	assert_eq(SaveData.save(sequence, profile, FILE), OK, "L'ecriture doit reussir")
 	var loaded := _loaded()
@@ -125,3 +126,35 @@ func test_sans_placards_dans_le_fichier_aucun_n_est_trouve() -> void:
 	_write_raw("[progress]\nunlocked=2\n")
 	var loaded: LevelSequence = _loaded()[0]
 	assert_eq(loaded.closets(), [])
+
+
+func test_les_pieces_et_les_tenues_sont_sauvees() -> void:
+	var profile := EmployeeProfile.new()
+	profile.earn(345)
+	profile.unlock("hacker")
+	profile.unlock("chef")
+	profile.select("chef")
+	SaveData.save(LevelSequence.new(PATHS), profile, FILE)
+	var loaded: EmployeeProfile = _loaded()[1]
+	assert_eq(loaded.coins(), 345, "Le solde doit etre relu")
+	assert_true(loaded.owns("hacker"), "Les tenues gagnees doivent etre relues")
+	assert_true(loaded.owns("chef"))
+	assert_false(loaded.owns("mug"))
+	assert_eq(loaded.icon_id(), "chef", "La tenue portee doit etre relue")
+
+
+func test_pieces_et_tenues_fausses_sont_ignorees() -> void:
+	_write_raw("[profile]\nicon=\"mug\"\nowned=[\"classic\", \"dragon\", 5]\ncoins=\"plein\"\n")
+	var loaded: EmployeeProfile = _loaded()[1]
+	assert_eq(loaded.coins(), 0, "Un solde faux donne 0")
+	assert_eq(loaded.owned(), ["classic"], "Les tenues fausses sont ignorees")
+	assert_eq(loaded.icon_id(), "classic", "Une tenue pas gagnee ne peut pas etre portee")
+
+
+func test_une_ancienne_sauvegarde_garde_sa_photo() -> void:
+	_write_raw("[profile]\nicon=\"mug\"\n")
+	var loaded: EmployeeProfile = _loaded()[1]
+	assert_eq(loaded.icon_id(), "mug", "La photo choisie avant la roue reste au joueur")
+	assert_true(loaded.owns("mug"))
+	assert_false(loaded.owns("tie"), "Les autres tenues restent a gagner")
+	assert_eq(loaded.coins(), 0)

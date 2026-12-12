@@ -312,6 +312,24 @@ def s_hr_hears(mix, rng):
     tone(mix, 220, 330, kind="triangle", a=0.03, dur=0.25, vol=0.2, lp=900, vib=4, vib_rate=7)
 
 
+def s_wheel_tick(mix, rng):
+    # Un picot de la roue des recompenses passe sous l'aiguille : languette en plastique
+    click(mix, rng, 0.0, 3000, 0.22)
+    tone(mix, 2200, dur=0.015, vol=0.04)
+
+
+def s_wheel_win(mix, rng):
+    # Nouvelle tenue gagnee : carillon de quatre notes qui montent
+    for i, f in enumerate([784, 988, 1175, 1568]):
+        tone(mix, f, kind="triangle", at=i * 0.08, a=0.01, dur=0.45, vol=0.08)
+
+
+def s_wheel_joke(mix, rng):
+    # Case blague : « womp womp » doux, deux notes qui tombent
+    tone(mix, 330, 311, kind="triangle", a=0.02, dur=0.22, vol=0.14, lp=900)
+    tone(mix, 262, 233, kind="triangle", at=0.26, a=0.02, dur=0.45, vol=0.14, lp=900, vib=5, vib_rate=5)
+
+
 SOUNDS = {
     "step": s_step,
     "search_drawer": s_search_drawer,
@@ -340,6 +358,9 @@ SOUNDS = {
     "photo_snap": s_photo_snap,
     "whistle": s_whistle,
     "hr_hears": s_hr_hears,
+    "wheel_tick": s_wheel_tick,
+    "wheel_win": s_wheel_win,
+    "wheel_joke": s_wheel_joke,
 }
 for _key in DTMF:
     SOUNDS["keypad_" + _key] = dtmf(_key)

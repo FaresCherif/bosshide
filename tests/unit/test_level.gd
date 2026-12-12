@@ -1150,7 +1150,7 @@ func _get_spotted(level: Node) -> void:
 func test_l_ecran_de_reussite_propose_trois_boutons() -> void:
 	var screen: Control = _instantiate_level().get_node("Interface/MessageSucces")
 	assert_eq(screen.get_node("Boutons/Suivant").text, "Next mission")
-	assert_eq(screen.get_node("Boutons/Rejouer").text, "Redo it (unpaid)")
+	assert_eq(screen.get_node("Boutons/Rejouer").text, "Redo it (half pay)")
 	assert_eq(screen.get_node("Boutons/Selection").text, "Mission list")
 
 

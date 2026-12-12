@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3 uid="uid://dosi1160s6bds"]
+
+[ext_resource type="Script" path="res://levels/test_roue.gd" id="1_roue"]
+[ext_resource type="PackedScene" path="res://Game.tscn" id="2_game"]
+
+[node name="TestRoue" type="Node"]
+script = ExtResource("1_roue")
+
+[node name="Jeu" parent="." instance=ExtResource("2_game")]

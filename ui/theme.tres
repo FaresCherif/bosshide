@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=37 format=3 uid="uid://c3xd83oqks3uo"]
+[gd_resource type="Theme" load_steps=41 format=3 uid="uid://c3xd83oqks3uo"]
 
 [ext_resource type="FontFile" uid="uid://bfvdcvtih7db8" path="res://assets/fonts/PatrickHand-Regular.ttf" id="1_hand"]
 [ext_resource type="FontFile" uid="uid://dq1qk1l4is342" path="res://assets/fonts/PermanentMarker-Regular.ttf" id="2_marker"]
@@ -341,6 +341,82 @@ shadow_color = Color(0, 0, 0, 0.4)
 shadow_size = 8
 shadow_offset = Vector2(6, 6)
 
+[sub_resource type="StyleBoxFlat" id="RewardWheelDisabled"]
+content_margin_left = 6.0
+content_margin_top = 112.0
+content_margin_right = 6.0
+content_margin_bottom = 8.0
+bg_color = Color(0.42, 0.44, 0.48, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 6
+border_color = Color(0.6, 0.6, 0.6, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 2
+shadow_offset = Vector2(2, 3)
+
+[sub_resource type="StyleBoxFlat" id="RewardWheelHover"]
+content_margin_left = 6.0
+content_margin_top = 112.0
+content_margin_right = 6.0
+content_margin_bottom = 8.0
+bg_color = Color(0.25, 0.34, 0.53, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 6
+border_color = Color(0.86, 0.68, 0.28, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 2
+shadow_offset = Vector2(2, 3)
+
+[sub_resource type="StyleBoxFlat" id="RewardWheelNormal"]
+content_margin_left = 6.0
+content_margin_top = 112.0
+content_margin_right = 6.0
+content_margin_bottom = 8.0
+bg_color = Color(0.2, 0.28, 0.45, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 6
+border_color = Color(0.86, 0.68, 0.28, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 2
+shadow_offset = Vector2(2, 3)
+
+[sub_resource type="StyleBoxFlat" id="RewardWheelPressed"]
+content_margin_left = 6.0
+content_margin_top = 112.0
+content_margin_right = 6.0
+content_margin_bottom = 8.0
+bg_color = Color(0.17, 0.24, 0.39, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 6
+border_color = Color(0.86, 0.68, 0.28, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 2
+shadow_offset = Vector2(2, 3)
+
 [sub_resource type="StyleBoxFlat" id="ShredderDisabled"]
 content_margin_left = 22.0
 content_margin_top = 46.0
@@ -646,6 +722,18 @@ KeyboardButton/styles/normal = SubResource("KeyboardNormal")
 KeyboardButton/styles/pressed = SubResource("KeyboardPressed")
 Label/colors/font_color = Color(0.17, 0.17, 0.17, 1)
 Panel/styles/panel = SubResource("Memo")
+RewardWheelButton/base_type = &"Button"
+RewardWheelButton/colors/font_color = Color(1, 0.95, 0.82, 1)
+RewardWheelButton/colors/font_disabled_color = Color(0.75, 0.75, 0.75, 1)
+RewardWheelButton/colors/font_focus_color = Color(1, 0.95, 0.82, 1)
+RewardWheelButton/colors/font_hover_color = Color(1, 0.95, 0.82, 1)
+RewardWheelButton/colors/font_hover_pressed_color = Color(1, 0.95, 0.82, 1)
+RewardWheelButton/colors/font_pressed_color = Color(1, 0.95, 0.82, 1)
+RewardWheelButton/font_sizes/font_size = 19
+RewardWheelButton/styles/disabled = SubResource("RewardWheelDisabled")
+RewardWheelButton/styles/hover = SubResource("RewardWheelHover")
+RewardWheelButton/styles/normal = SubResource("RewardWheelNormal")
+RewardWheelButton/styles/pressed = SubResource("RewardWheelPressed")
 ShredderButton/base_type = &"Button"
 ShredderButton/colors/font_color = Color(0.95, 0.95, 0.93, 1)
 ShredderButton/colors/font_disabled_color = Color(0.3, 0.3, 0.32, 1)

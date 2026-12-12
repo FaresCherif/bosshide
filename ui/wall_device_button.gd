@@ -3,12 +3,12 @@ class_name WallDeviceButton
 extends GlowButton
 
 # Bouton du menu dessine comme un objet fixe au mur, avec le halo de GlowButton. Le fond vient du theme
-# (TimeClockButton, ClipboardButton, ShredderButton, AlarmButton, KeyboardButton) ; ce script ajoute les details
+# (TimeClockButton, ClipboardButton, ShredderButton, AlarmButton, KeyboardButton, RewardWheelButton) ; ce script ajoute les details
 # dans le haut de l'objet, au-dessus du texte (affichage seulement).
 
-const DEVICES := ["time_clock", "clipboard", "shredder", "alarm", "keyboard"]
+const DEVICES := ["time_clock", "clipboard", "shredder", "alarm", "keyboard", "wheel"]
 
-@export_enum("time_clock", "clipboard", "shredder", "alarm", "keyboard") var device := "time_clock":
+@export_enum("time_clock", "clipboard", "shredder", "alarm", "keyboard", "wheel") var device := "time_clock":
 	set(value):
 		device = value if DEVICES.has(value) else "time_clock"
 		queue_redraw()
@@ -26,6 +26,8 @@ func _draw() -> void:
 			_draw_alarm()
 		"keyboard":
 			_draw_keyboard()
+		"wheel":
+			_draw_wheel()
 	# Halo d'interaction par-dessus l'objet
 	super()
 
@@ -100,3 +102,30 @@ func _draw_keyboard() -> void:
 	var space := Rect2(size.x / 2.0 - 28, 8 + 3 * (key_size.y + gap), 56, key_size.y - 2)
 	draw_rect(space, key_edge)
 	draw_rect(space.grow_individual(-1, -1, -1, -2), key_color)
+
+
+# Petite roue des recompenses fixee sur son panneau : cases colorees, picots, moyeu et aiguille rouge
+func _draw_wheel() -> void:
+	var center := Vector2(size.x / 2.0, 62)
+	var radius := 38.0
+	var count := 8
+	var width := TAU / count
+	draw_circle(center + Vector2(2, 3), radius + 6.0, Color(0, 0, 0, 0.3))
+	draw_circle(center, radius + 6.0, RewardWheelVisual.RIM_COLOR)
+	for i in count:
+		var start := -PI / 2.0 + i * width
+		var points := PackedVector2Array([center])
+		for s in 7:
+			points.append(center + Vector2.from_angle(start + width * s / 6.0) * radius)
+		var color: Color = RewardWheelVisual.JOKE_COLOR if i % 4 == 3 else RewardWheelVisual.OUTFIT_COLORS[i % RewardWheelVisual.OUTFIT_COLORS.size()]
+		draw_colored_polygon(points, color)
+	for i in count:
+		var edge := Vector2.from_angle(-PI / 2.0 + i * width)
+		draw_line(center, center + edge * radius, Color(1, 1, 1, 0.8), 1.5)
+		draw_circle(center + edge * (radius + 3.0), 2.0, RewardWheelVisual.PEG_COLOR)
+	draw_circle(center, 9.0, RewardWheelVisual.RIM_COLOR)
+	draw_circle(center, 6.5, RewardWheelVisual.PEG_COLOR)
+	var tip := center - Vector2(0, radius - 8.0)
+	var base_y := center.y - radius - 12.0
+	draw_colored_polygon(PackedVector2Array([Vector2(center.x - 8, base_y), Vector2(center.x + 8, base_y), tip]), RewardWheelVisual.POINTER_COLOR)
+	draw_circle(Vector2(center.x, base_y), 4.0, RewardWheelVisual.RIM_COLOR)

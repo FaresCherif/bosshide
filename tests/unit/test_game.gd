@@ -623,6 +623,8 @@ func test_cliquer_la_photo_ouvre_le_choix_des_icones() -> void:
 
 func test_choisir_une_icone_change_la_photo_du_badge() -> void:
 	var game := _add_game()
+	# Le mug se gagne a la roue des recompenses
+	game._profile.unlock("mug")
 	_photo_button(game).pressed.emit()
 	_icon_button(game, "mug").pressed.emit()
 	await wait_frames(2)
@@ -646,6 +648,8 @@ func test_echap_et_keep_this_one_ferment_sans_rien_changer() -> void:
 
 func test_l_icone_est_gardee_et_passee_au_niveau() -> void:
 	var game := _add_game()
+	# Le mug se gagne a la roue des recompenses
+	game._profile.unlock("mug")
 	_photo_button(game).pressed.emit()
 	_icon_button(game, "mug").pressed.emit()
 	_button(game, "MenuPrincipal/Boutons/Jouer").pressed.emit()
@@ -746,6 +750,8 @@ func test_une_reussite_est_sauvegardee_et_relue_au_lancement() -> void:
 
 func test_l_icone_choisie_est_relue_au_lancement() -> void:
 	var game := _add_game()
+	# Cette photo se gagne a la roue des recompenses
+	game._profile.unlock("plant")
 	_photo_button(game).pressed.emit()
 	_icon_button(game, "plant").pressed.emit()
 	var next_game := _add_game()
@@ -766,6 +772,8 @@ func _add_game_with_progress() -> Node:
 	_level(game).succeeded.emit(650)
 	_level(game).menu_requested.emit()
 	_show_main_menu(game)
+	# Cette photo se gagne a la roue des recompenses
+	game._profile.unlock("mug")
 	_photo_button(game).pressed.emit()
 	_icon_button(game, "mug").pressed.emit()
 	return game
@@ -1010,6 +1018,8 @@ func test_survoler_une_option_inactive_ne_fait_rien() -> void:
 
 func test_changer_de_photo_fait_le_declic_d_un_appareil_photo() -> void:
 	var game := _add_game()
+	# Le mug se gagne a la roue des recompenses
+	game._profile.unlock("mug")
 	_photo_button(game).pressed.emit()
 	Sfx.played.clear()
 	_icon_button(game, "mug").pressed.emit()
@@ -1050,6 +1060,8 @@ func test_l_ecran_de_fin_est_un_diplome() -> void:
 
 func test_le_diplome_porte_la_photo_du_badge() -> void:
 	var game := _add_game()
+	# Cette photo se gagne a la roue des recompenses
+	game._profile.unlock("mug")
 	game._choose_icon("mug")
 	_button(game, "MenuPrincipal/Boutons/Jouer").pressed.emit()
 	_finish_all_levels(game, 300)
@@ -1169,6 +1181,8 @@ func test_echap_pendant_l_intro_lance_le_niveau_1() -> void:
 
 func test_l_intro_porte_la_photo_du_badge() -> void:
 	var game := _add_game_with_story()
+	# Cette photo se gagne a la roue des recompenses
+	game._profile.unlock("mug")
 	game._choose_icon("mug")
 	_button(game, "MenuPrincipal/Boutons/Jouer").pressed.emit()
 	assert_string_contains(_story(game).actor_node("player").texture_path(), "/player/mug/", "Le joueur de l'intro a la photo du badge")

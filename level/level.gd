@@ -90,6 +90,7 @@ var _spotter := HrWarning.Spotter.WATCHING
 @onready var _success_title: Label = $Interface/MessageSucces/Titre
 @onready var _success_details: Label = $Interface/MessageSucces/Details
 @onready var _success_record: Label = $Interface/MessageSucces/Record
+@onready var _success_coins: Label = $Interface/MessageSucces/Pieces
 @onready var _success_sign: Label = $Interface/MessageSucces/Plaque
 @onready var _success_rank: Label = $Interface/MessageSucces/Rang
 @onready var _success_paper: ToiletPaper = $Interface/MessageSucces/Papier
@@ -303,6 +304,12 @@ func set_employee_icon(id: String) -> void:
 func show_best(best: int, is_new: bool) -> void:
 	_success_record.text = LevelResult.best_line(best, is_new)
 	_success_record.visible = true
+
+
+# Pieces gagnees pour la roue des recompenses, imprimees sous le meilleur score
+func show_coins(amount: int, replay: bool) -> void:
+	_success_coins.text = RewardWheel.coins_line(amount, replay)
+	_success_coins.visible = true
 
 
 # Cherche dans le niveau seulement, pas dans tout l'arbre
@@ -967,7 +974,7 @@ func _succeed(score: int, via_closet := false) -> void:
 # Le ticket sort du distributeur, chaque ligne apparait quand le papier l'atteint,
 # puis le tampon tombe au bas de la bande
 func _print_receipt() -> void:
-	var lines: Array[Control] = [_success_title, _success_details, _success_rank, _success_record, $Interface/MessageSucces/Pied]
+	var lines: Array[Control] = [_success_title, _success_details, _success_rank, _success_record, _success_coins, $Interface/MessageSucces/Pied]
 	_success_paper.unroll(lines)
 	Sfx.play(SoundBank.PAPER_UNROLL)
 	_success_stamp.modulate.a = 0.0

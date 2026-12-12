@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://game/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://ui/cork_board.gd" id="2_cork"]
@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://ui/annual_review.tscn" id="11_review"]
 [ext_resource type="PackedScene" path="res://ui/key_form.tscn" id="12_keys"]
 [ext_resource type="Script" path="res://ui/key_hint_label.gd" id="13_key_hint"]
+[ext_resource type="PackedScene" path="res://ui/reward_wheel_panel.tscn" id="14_wheel"]
 
 [sub_resource type="StyleBoxFlat" id="GrantedBorder"]
 content_margin_left = 14.0
@@ -226,9 +227,9 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 grow_horizontal = 0
-offset_left = -230.0
+offset_left = -218.0
 offset_top = 40.0
-offset_right = -30.0
+offset_right = -22.0
 offset_bottom = 300.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("PosterDark")
@@ -343,6 +344,20 @@ text = "Remap keys"
 script = ExtResource("8_device")
 device = "keyboard"
 
+[node name="Roue" type="Button" parent="Interface/MenuPrincipal"]
+offset_left = 818.0
+offset_top = 92.0
+offset_right = 918.0
+offset_bottom = 290.0
+focus_neighbor_left = NodePath("../Badge/BoutonPhoto")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../Boutons/Quitter")
+theme_type_variation = &"RewardWheelButton"
+text = "Rewards
+0 coins"
+script = ExtResource("8_device")
+device = "wheel"
+
 [node name="Badge" type="Control" parent="Interface/MenuPrincipal"]
 anchors_preset = 5
 anchor_left = 0.5
@@ -427,6 +442,7 @@ offset_left = 20.0
 offset_top = 58.0
 offset_right = 140.0
 offset_bottom = 210.0
+focus_neighbor_right = NodePath("../../Roue")
 focus_neighbor_bottom = NodePath("../../Boutons/Jouer")
 mouse_default_cursor_shape = 2
 flat = true
@@ -551,7 +567,7 @@ layout_mode = 2
 focus_neighbor_bottom = NodePath("../../HautParleur/Volume")
 custom_minimum_size = Vector2(150, 116)
 theme_type_variation = &"AlarmButton"
-focus_neighbor_top = NodePath("../../Badge/BoutonPhoto")
+focus_neighbor_top = NodePath("../../Roue")
 text = "Resign"
 script = ExtResource("8_device")
 device = "alarm"
@@ -581,10 +597,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -400.0
-offset_top = -260.0
-offset_right = 400.0
-offset_bottom = 260.0
+offset_left = -496.0
+offset_top = -270.0
+offset_right = 496.0
+offset_bottom = 262.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -616,14 +632,32 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = 0.0
-offset_top = -14.0
+offset_top = 6.0
 offset_right = 0.0
-offset_bottom = -14.0
+offset_bottom = 6.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
-columns = 5
+columns = 7
+
+[node name="Note" type="Label" parent="Interface/MenuPrincipal/ChoixPhoto"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -188.0
+offset_right = 380.0
+offset_bottom = -160.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.45, 0.43, 0.4, 1)
+theme_override_font_sizes/font_size = 19
+text = "Locked outfits are won at the Rewards wheel. Ask HR. Or don't."
+horizontal_alignment = 1
 
 [node name="Garder" type="Button" parent="Interface/MenuPrincipal/ChoixPhoto"]
 layout_mode = 1
@@ -742,6 +776,10 @@ grow_horizontal = 2
 grow_vertical = 2
 focus_neighbor_left = NodePath("../Broyer")
 text = "Keep it"
+
+[node name="RoueGrande" parent="Interface/MenuPrincipal" instance=ExtResource("14_wheel")]
+visible = false
+layout_mode = 1
 
 [node name="Selecteur" type="Control" parent="Interface"]
 visible = false

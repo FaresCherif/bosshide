@@ -3,7 +3,7 @@ extends Node
 
 # Menu principal, selecteur de niveau, puis niveaux charges un par un avec leurs scores
 
-enum Screen { MENU, PHOTO, SHRED, SELECTOR, LEVEL, PAUSE, STORY, END, KEYS }
+enum Screen { MENU, PHOTO, SHRED, SELECTOR, LEVEL, PAUSE, STORY, END, KEYS, WHEEL }
 
 const LEVELS := [
 	"res://levels/level_01.tscn",
@@ -32,6 +32,17 @@ const BADGE_PIVOT := Vector2(220, -64)
 const BADGE_SWING := 0.035
 const LED_RED := Color(0.85, 0.15, 0.2, 1)
 const LED_GREEN := Color(0.25, 0.85, 0.4, 1)
+# Post-its du choix de photo ; une tenue pas encore gagnee a sa photo assombrie
+const ICON_CHOICE_SIZE := Vector2(124, 140)
+const LOCKED_PHOTO_TINT := Color(0.45, 0.45, 0.45, 1)
+const LOCKED_TOOLTIP := "Win it at the Rewards wheel"
+const LOCKED_STAMP_WIDTH := 96.0
+const PICKER_NOTE := "Locked outfits are won at the Rewards wheel. Ask HR. Or don't."
+const PICKER_LOCKED_NOTE := "%s is locked. Win it at the Rewards wheel."
+const PICKER_NOTE_COLOR := Color(0.45, 0.43, 0.4, 1)
+const PICKER_LOCKED_COLOR := Color(0.84, 0.15, 0.22, 1)
+const PICKER_LOCKED_NOTE_TIME := 2.5
+const WHEEL_BUTTON_TITLE := "Rewards"
 # Touches qui font passer d'une option a l'autre (petit bruit de focus)
 const NAVIGATION_ACTIONS := ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_focus_prev"]
 
@@ -85,6 +96,8 @@ var _screen := Screen.MENU
 @onready var _keyboard_button: Button = $Interface/MenuPrincipal/Clavier
 @onready var _pause_keys_button: Button = $Interface/Pause/Boutons/Touches
 @onready var _key_form: KeyForm = $Interface/Touches
+@onready var _wheel_button: Button = $Interface/MenuPrincipal/Roue
+@onready var _wheel_panel: RewardWheelPanel = $Interface/MenuPrincipal/RoueGrande
 
 
 func _ready() -> void:
@@ -96,6 +109,12 @@ func _ready() -> void:
 	_key_form.closed.connect(_close_key_form)
 	_key_form.bindings_changed.connect(_on_bindings_changed)
 	_keyboard_button.pressed.connect(_open_key_form)
+	_wheel_panel.setup(_profile)
+	_wheel_panel.closed.connect(_close_wheel)
+	_wheel_panel.changed.connect(_on_rewards_changed)
+	_wheel_panel.outfit_worn.connect(_wear_outfit)
+	_wheel_button.pressed.connect(_open_wheel)
+	_show_coins()
 	_pause_keys_button.pressed.connect(_open_key_form)
 	for slider in [_menu_volume, _pause_volume]:
 		slider.value_changed.connect(_on_volume_changed)
@@ -110,6 +129,9 @@ func _ready() -> void:
 	_select_button.pressed.connect(_on_choisir_pressed)
 	_quit_button.pressed.connect(_on_quitter_pressed)
 	_quit_button.visible = can_quit(OS.has_feature("web"))
+	# Sans Resign (version Web), Bas depuis la roue mene a la broyeuse
+	if not _quit_button.visible:
+		_wheel_button.focus_neighbor_bottom = _wheel_button.get_path_to(_shred_button)
 	_back_button.pressed.connect(_on_retour_pressed)
 	_resume_button.pressed.connect(_on_reprendre_pressed)
 	_pause_select_button.pressed.connect(_on_selection_pressed)
@@ -141,6 +163,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.is_action_pressed("ui_cancel"):
 				get_viewport().set_input_as_handled()
 				_close_shred_dialog()
+		Screen.WHEEL:
+			# Pendant la rotation, Echap ne fait rien : on attend le lot
+			if event.is_action_pressed("ui_cancel"):
+				get_viewport().set_input_as_handled()
+				if not _wheel_panel.is_spinning():
+					_close_wheel()
 		Screen.KEYS:
 			if event.is_action_pressed("ui_cancel"):
 				get_viewport().set_input_as_handled()
@@ -173,7 +201,7 @@ func _add_click(node: Node) -> void:
 	button.mouse_entered.connect(_on_button_hovered.bind(button))
 	if button in _menu_buttons():
 		button.pressed.connect(_play_clock_in)
-	elif not (button in [_shred_confirm_button, _resume_button] or button.get_parent() == _picker_icons):
+	elif not (button in [_shred_confirm_button, _resume_button, _wheel_panel.wear_button] or button.get_parent() == _picker_icons):
 		button.pressed.connect(_play_click)
 
 
@@ -219,32 +247,84 @@ func _show_volume() -> void:
 	AudioServer.set_bus_mute(0, _sound.is_muted())
 
 
-# Choix d'icone : post-it avec la photo dessinee et son nom
+# Choix d'icone : post-it avec la photo dessinee et son nom ; une tenue pas encore gagnee
+# porte le tampon LOCKED (voir _refresh_picker)
 func _new_icon_choice(id: String, icon_name: String) -> Button:
 	var button := Button.new()
 	button.name = id
-	button.custom_minimum_size = Vector2(140, 150)
+	button.custom_minimum_size = ICON_CHOICE_SIZE
 	button.pressed.connect(_choose_icon.bind(id))
 	var photo := IdPhoto.new()
+	photo.name = "Photo"
 	photo.icon_id = id
-	photo.position = Vector2(30, 10)
+	photo.position = Vector2((ICON_CHOICE_SIZE.x - 80) / 2.0, 8)
 	photo.size = Vector2(80, 100)
 	photo.clip_contents = true
 	photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(photo)
 	var label := Label.new()
+	label.name = "Nom"
+	# Coupe le texte avant de le donner, sinon le label s'elargit a sa taille
+	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.add_theme_font_size_override("font_size", 15)
 	label.text = icon_name
-	label.position = Vector2(0, 112)
-	label.size = Vector2(140, 30)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 16)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.position = Vector2(4, 102)
+	label.size = Vector2(ICON_CHOICE_SIZE.x - 8, 37)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(label)
+	var stamp := Label.new()
+	stamp.name = "Tampon"
+	stamp.text = "LOCKED"
+	stamp.theme_type_variation = &"StampLabel"
+	stamp.add_theme_font_size_override("font_size", 18)
+	stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stamp.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# Centre sur la photo, tourne autour de son centre : il ne deborde pas du post-it
+	stamp.size = Vector2(LOCKED_STAMP_WIDTH, 34)
+	stamp.position = Vector2((ICON_CHOICE_SIZE.x - LOCKED_STAMP_WIDTH) / 2.0, 41)
+	stamp.pivot_offset = stamp.size / 2.0
+	stamp.rotation = -0.2
+	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stamp.visible = false
+	button.add_child(stamp)
 	return button
+
+
+# Les tenues pas encore gagnees restent atteignables au clavier, mais palies avec le tampon LOCKED :
+# les choisir fait le buzzer et explique ou les gagner
+func _refresh_picker() -> void:
+	_show_picker_note(PICKER_NOTE, PICKER_NOTE_COLOR)
+	for button: Button in _picker_icons.get_children():
+		var owned := _profile.owns(button.name)
+		button.set_meta(&"locked", not owned)
+		button.get_node("Tampon").visible = not owned
+		button.get_node("Photo").modulate = Color.WHITE if owned else LOCKED_PHOTO_TINT
+		button.tooltip_text = "" if owned else LOCKED_TOOLTIP
+		for state in ["normal", "hover", "pressed"]:
+			if owned:
+				button.remove_theme_stylebox_override(state)
+			else:
+				button.add_theme_stylebox_override(state, _picker.get_theme_stylebox("disabled", "Button"))
+
+
+# Remet la note normale, sauf si une autre tenue verrouillee a ete choisie entre-temps
+func _reset_picker_note(shown: String) -> void:
+	if _picker.get_node("Note").text == shown:
+		_show_picker_note(PICKER_NOTE, PICKER_NOTE_COLOR)
+
+
+func _show_picker_note(text: String, color: Color) -> void:
+	var note: Label = _picker.get_node("Note")
+	note.text = text
+	note.add_theme_color_override("font_color", color)
 
 
 # Le menu reste visible sous le choix, mais ses boutons sont inactifs
 func _open_photo_picker() -> void:
+	_refresh_picker()
 	_set_screen(Screen.PHOTO)
 	_set_menu_enabled(false)
 	_picker_icons.get_node(_profile.icon_id()).call_deferred("grab_focus")
@@ -257,6 +337,13 @@ func _close_photo_picker() -> void:
 
 
 func _choose_icon(id: String) -> void:
+	if not _profile.owns(id):
+		Sfx.play(SoundBank.CODE_WRONG)
+		var locked_note := PICKER_LOCKED_NOTE % EmployeeProfile.icon_name(id)
+		_show_picker_note(locked_note, PICKER_LOCKED_COLOR)
+		get_tree().create_timer(PICKER_LOCKED_NOTE_TIME).timeout.connect(_reset_picker_note.bind(locked_note))
+		UiFx.shake(_picker_icons.get_node(id).get_node("Tampon"))
+		return
 	Sfx.play(SoundBank.PHOTO_SNAP)
 	if _profile.select(id):
 		_badge_photo.icon_id = id
@@ -284,6 +371,7 @@ func _shred_file() -> void:
 	_sequence.reset_progress()
 	_profile.reset()
 	_badge_photo.icon_id = _profile.icon_id()
+	_show_coins()
 	_close_shred_dialog()
 
 
@@ -314,9 +402,41 @@ func _save() -> void:
 	SaveData.save(_sequence, _profile)
 
 
+# La roue s'ouvre par-dessus le menu, inactif dessous, comme le choix de photo
+func _open_wheel() -> void:
+	_set_screen(Screen.WHEEL)
+	_set_menu_enabled(false)
+	_wheel_panel.open()
+
+
+func _close_wheel() -> void:
+	_set_screen(Screen.MENU)
+	_set_menu_enabled(true)
+	_wheel_button.call_deferred("grab_focus")
+
+
+# Un tour vient d'etre paye : solde et tenues sauvegardes tout de suite
+func _on_rewards_changed() -> void:
+	_save()
+	_show_coins()
+
+
+# « Wear it » sur une tenue gagnee : elle devient la photo du badge
+func _wear_outfit(id: String) -> void:
+	Sfx.play(SoundBank.PHOTO_SNAP)
+	if _profile.select(id):
+		_badge_photo.icon_id = id
+		_save()
+
+
+# Le solde s'affiche sous la petite roue du mur (sans le remboursement d'une blague pas encore revelee)
+func _show_coins() -> void:
+	_wheel_button.text = "%s\n%s" % [WHEEL_BUTTON_TITLE, RewardWheel.balance_line(_wheel_panel.displayed_coins())]
+
+
 # Les choix de l'ecran de menu : objets du mur (clavier compris) et photo du badge
 func _menu_buttons() -> Array[BaseButton]:
-	return [_play_button, _select_button, _shred_button, _quit_button, _photo_button, _keyboard_button]
+	return [_play_button, _select_button, _shred_button, _quit_button, _photo_button, _keyboard_button, _wheel_button]
 
 
 func _set_menu_enabled(enabled: bool) -> void:
@@ -372,8 +492,9 @@ func _set_screen(screen: Screen) -> void:
 	_screen = screen
 	# Sous le formulaire des touches, l'ecran d'ou il a ete ouvert reste affiche
 	var shown := _keys_return if screen == Screen.KEYS else screen
-	_background.visible = shown in [Screen.MENU, Screen.PHOTO, Screen.SHRED, Screen.SELECTOR, Screen.END]
-	_menu.visible = shown in [Screen.MENU, Screen.PHOTO, Screen.SHRED]
+	_background.visible = shown in [Screen.MENU, Screen.PHOTO, Screen.SHRED, Screen.WHEEL, Screen.SELECTOR, Screen.END]
+	_menu.visible = shown in [Screen.MENU, Screen.PHOTO, Screen.SHRED, Screen.WHEEL]
+	_wheel_panel.visible = shown == Screen.WHEEL
 	_picker.visible = shown == Screen.PHOTO
 	_shred_dialog.visible = shown == Screen.SHRED
 	_selector.visible = shown == Screen.SELECTOR
@@ -546,10 +667,17 @@ func _on_level_button_pressed(number: int) -> void:
 		_load_current_level()
 
 
+# Chaque reussite paie des pieces, la moitie pour un niveau deja reussi
 func _on_level_succeeded(score: int) -> void:
+	var number := _sequence.level_number()
+	var replay := _sequence.has_best_score(number)
 	var is_new := _sequence.record_score(score)
+	var coins := RewardWheel.coins_for(score, number, replay)
+	_profile.earn(coins)
 	_save()
-	_level.show_best(_sequence.best_score(_sequence.level_number()), is_new)
+	_show_coins()
+	_level.show_best(_sequence.best_score(number), is_new)
+	_level.show_coins(coins, replay)
 
 
 func _on_level_restart_requested() -> void:
