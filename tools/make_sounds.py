@@ -325,9 +325,8 @@ def s_wheel_win(mix, rng):
 
 
 def s_wheel_joke(mix, rng):
-    # Case blague : « womp womp » doux, deux notes qui tombent
-    tone(mix, 330, 311, kind="triangle", a=0.02, dur=0.22, vol=0.14, lp=900)
-    tone(mix, 262, 233, kind="triangle", at=0.26, a=0.02, dur=0.45, vol=0.14, lp=900, vib=5, vib_rate=5)
+    # Case blague : ballon qui se degonfle, un petit glissement qui retombe en tremblant
+    tone(mix, 700, 220, a=0.02, dur=0.5, vol=0.08, vib=25, vib_rate=14)
 
 
 def _rocket(mix, rng, at, vol=0.07):
