@@ -93,7 +93,7 @@ In headless tests, events sent with `Input.parse_input_event` stay buffered unti
 
 ## Cycle
 
-The project skills in `.claude/skills/` hold the details of these steps: `suite` (the whole cycle, with `related_tests.py` to pick the tests to run), `capture-scene` (screenshots to check a screen before showing it), `cutscene` (story scenes and game texts), `fabrique-pose` (character images), `add-sfx` (sounds), `record-gameplay` and `tiktok-sketch` (videos).
+The project skills in `.claude/skills/` hold the details of these steps: `suite` (the whole cycle, with `related_tests.py` to pick the tests to run), `capture-scene` (screenshots to check a screen before showing it), `cutscene` (story scenes and game texts), `fabrique-pose` (character images), `add-sfx` (sounds), `record-gameplay` and `tiktok-sketch` (videos), `reddit-post` (a Reddit post kit for a release, posted by hand by the user).
 
 For each new feature:
 
