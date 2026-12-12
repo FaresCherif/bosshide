@@ -2,17 +2,18 @@
 class_name RewardWheelVisual
 extends Control
 
-# Roue des recompenses facon jeu tele (affichage seulement), en relief : cases en degrade aux
-# couleurs de leur rarete avec un motif par rarete (rayures Rare, etoiles Epic, eclats qui
-# scintillent Legendary), fins separateurs blancs ombres, portrait en couleur de chaque tenue dans un
-# rond pres du bord (toujours droit), bord dore metallique avec ombre portee, ampoules, moyeu « HR »
-# brillant et aiguille rouge en haut qui bascule quand une case passe. Une tenue deja gagnee garde sa
-# case, grise et sans motif, avec une coche verte. Un seul reflet fait le tour de la roue et ne se
-# voit que sur les cases Legendary encore a gagner.
+# Roue des recompenses facon jeu tele (affichage seulement), inclinee et en relief : vue d'un peu
+# au-dessus, sa face est une ellipse (TILT) et sa tranche doree epaisse (DEPTH) se voit le long du
+# haut. Cases en degrade aux couleurs de leur rarete avec un motif par rarete (rayures Rare, etoiles
+# Epic, eclats qui scintillent Legendary), fins separateurs blancs ombres, portrait en couleur de
+# chaque tenue dans un rond pres du bord (toujours droit), bord dore metallique, ampoules, moyeu
+# « HR » en dome et aiguille rouge en haut qui bascule quand une case passe. Une tenue deja gagnee
+# garde sa case, grise et sans motif, avec une coche verte. Un reflet balaie toute la roue en tournant.
 # Au repos la roue ne tourne pas, mais les lumieres vivent : les ampoules ondulent en vagues et un
 # eclat court regulierement sur le bord dore. Pendant la rotation, les ampoules font un chenillard.
 # La case i commence a l'aiguille et suit le sens horaire, decalee de angle (voir RewardWheel.segment_at).
 # Avec top_only, la roue est grande et centree sur le bord bas : seule sa moitie haute se voit.
+# Les angles et rayons sont ceux du plan de la roue ; project() les place a l'ecran.
 
 const JOKE_COLORS := {"email": Color(0.7, 0.66, 0.6, 1), "pizza": Color(0.86, 0.71, 0.5, 1)}
 const JOKE_COLOR := Color(0.74, 0.74, 0.72, 1)
@@ -33,6 +34,12 @@ const BULB_OFF := Color(0.62, 0.45, 0.2, 1)
 const SHADOW_COLOR := Color(0, 0, 0, 0.22)
 const SHADOW_OFFSET := Vector2(5, 7)
 const RIM_WIDTH := 16.0
+# Inclinaison : la face est aplatie verticalement de TILT, et le dos est DEPTH pixels plus haut
+const TILT := 0.8
+const DEPTH := 22.0
+const SIDE_LIGHT := Color(1, 0.86, 0.45, 1)
+const SIDE_DARK := Color(0.6, 0.42, 0.12, 1)
+const SIDE_RIBS := 48
 # Place laissee au-dessus de la roue pour l'aiguille et son pivot
 const POINTER_ROOM := 16.0
 # Relief des cases : plus sombres au centre, plus claires au bord
@@ -75,7 +82,7 @@ const SPARKLE_SPEED := 3.0
 # Reflet qui fait le tour de la roue (radians par seconde, largeur en radians)
 const SHINE_SPEED := 1.4
 const SHINE_WIDTH := 0.5
-const SHINE_ALPHA := 0.55
+const SHINE_ALPHA := 0.4
 # Bascule de l'aiguille quand une case la pousse, puis retour en FLAP_DECAY par seconde
 const FLAP_ANGLE := 0.45
 const FLAP_DECAY := 6.0
@@ -126,14 +133,35 @@ func _process(delta: float) -> void:
 
 func wheel_radius() -> float:
 	if top_only:
-		return minf(size.x / 2.0 - RIM_WIDTH - 2.0, size.y - RIM_WIDTH - POINTER_ROOM)
-	return minf(size.x, size.y) / 2.0 - RIM_WIDTH - 2.0
+		return minf(size.x / 2.0 - RIM_WIDTH - 2.0, (size.y - DEPTH - POINTER_ROOM) / TILT - RIM_WIDTH)
+	return minf(size.x / 2.0 - RIM_WIDTH - 2.0, (size.y - DEPTH) / 2.0 / TILT - RIM_WIDTH - 2.0)
 
 
 func wheel_center() -> Vector2:
 	if top_only:
 		return Vector2(size.x / 2.0, size.y)
 	return size / 2.0
+
+
+# Centre du dos de la roue : au-dessus de la face, la tranche est entre les deux
+func back_center() -> Vector2:
+	return wheel_center() - Vector2(0, DEPTH)
+
+
+# Demi-axes a l'ecran de l'ellipse de la roue, bord compris
+func outer_radii() -> Vector2:
+	var outer := wheel_radius() + RIM_WIDTH
+	return Vector2(outer, outer * TILT)
+
+
+# Haut de la roue a l'ecran (haut de la tranche)
+func top_y() -> float:
+	return back_center().y - outer_radii().y
+
+
+# Point du plan de la roue (angle a l'ecran, distance au centre) place a l'ecran
+func project(screen_angle: float, distance: float) -> Vector2:
+	return wheel_center() + Vector2(cos(screen_angle), sin(screen_angle) * TILT) * distance
 
 
 # Case sous l'aiguille, -1 sans case
@@ -149,7 +177,7 @@ func slice_start(i: int) -> float:
 # Centre du rond blanc de l'icone de la case i, en coordonnees du noeud
 func icon_center(i: int) -> Vector2:
 	var width := TAU / maxi(segments.size(), 1)
-	return wheel_center() + Vector2.from_angle(slice_start(i) + width / 2.0) * wheel_radius() * ICON_AT
+	return project(slice_start(i) + width / 2.0, wheel_radius() * ICON_AT)
 
 
 # Couleur de chaque case : celle de sa rarete (chaque blague a la sienne), grisee si la tenue est gagnee
@@ -220,6 +248,9 @@ func _rebuild_icons() -> void:
 			portrait.size = Vector2.ONE * PORTRAIT_RADIUS * 2.0
 			icon = portrait
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Couche sur la face inclinee
+		icon.pivot_offset = icon.size / 2.0
+		icon.scale = Vector2(1, TILT)
 		add_child(icon)
 		_icons.append(icon)
 	_place_icons()
@@ -259,36 +290,67 @@ func _draw() -> void:
 	if radius <= 0.0:
 		return
 	var now := _now()
-	draw_circle(center + SHADOW_OFFSET, radius + RIM_WIDTH + 1.0, SHADOW_COLOR)
-	_draw_rim(center, radius)
+	var outer := radius + RIM_WIDTH
+	var face := Vector2(1, TILT)
+	# Ombre sur le mur derriere, puis la tranche
+	draw_set_transform(back_center() + SHADOW_OFFSET, 0.0, face)
+	draw_circle(Vector2.ZERO, outer + 2.0, SHADOW_COLOR)
+	_draw_side(outer)
+	# La face, dessinee dans le plan de la roue puis aplatie
+	draw_set_transform(center, 0.0, face)
+	var origin := Vector2.ZERO
+	_draw_rim(origin, radius)
 	var count := segments.size()
 	if count == 0:
-		draw_circle(center, radius, JOKE_COLOR)
+		draw_circle(origin, radius, JOKE_COLOR)
 	var width := TAU / maxi(count, 1)
 	var colors := colors_for(segments)
 	for i in count:
 		var start := slice_start(i)
-		_draw_slice(center, radius, start, width, colors[i])
-		_draw_pattern(center, radius, start, width, pattern_for(segments[i]), now)
-		if segments[i].get("rarity", "") == Rarity.LEGENDARY and not segments[i].get("owned", false):
-			_draw_shine(center, radius, start, width)
+		_draw_slice(origin, radius, start, width, colors[i])
+		_draw_pattern(origin, radius, start, width, pattern_for(segments[i]), now)
+	_draw_shine(origin, radius)
 	# Biseau : un liseré clair sous le bord, une ombre autour du moyeu
-	draw_arc(center, radius - 3.0, 0.0, TAU, 160, Color(1, 1, 1, 0.22), 4.0)
-	draw_arc(center, radius * HUB_SHARE + 8.0, 0.0, TAU, 64, Color(0, 0, 0, 0.12), 10.0)
+	draw_arc(origin, radius - 3.0, 0.0, TAU, 160, Color(1, 1, 1, 0.22), 4.0)
+	draw_arc(origin, radius * HUB_SHARE + 8.0, 0.0, TAU, 64, Color(0, 0, 0, 0.14), 10.0)
 	for i in count:
 		var direction := Vector2.from_angle(slice_start(i))
 		var normal := direction.orthogonal() * 1.5
-		draw_line(center + normal, center + normal + direction * radius, SEPARATOR_SHADOW, 3.0)
-		draw_line(center, center + direction * radius, SEPARATOR_COLOR, 2.0)
-	draw_arc(center, radius, 0.0, TAU, 160, RIM_DARK, 2.5)
+		draw_line(origin + normal, origin + normal + direction * radius, SEPARATOR_SHADOW, 3.0)
+		draw_line(origin, origin + direction * radius, SEPARATOR_COLOR, 2.0)
+	draw_arc(origin, radius, 0.0, TAU, 160, RIM_DARK, 2.5)
 	for i in count:
 		var fade := slice_fade(i)
 		if fade > 0.0:
-			_draw_icon_plate(icon_center(i), colors[i], segments[i].get("owned", false), fade)
-	_draw_bulbs(center, radius, now)
-	_draw_glint(center, radius, now)
-	_draw_hub(center, radius)
+			var at := Vector2.from_angle(slice_start(i) + width / 2.0) * radius * ICON_AT
+			_draw_icon_plate(at, colors[i], segments[i].get("owned", false), fade)
+	_draw_bulbs(origin, radius, now)
+	_draw_glint(origin, radius, now)
+	_draw_hub(origin, radius)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_hub_text(center, radius)
 	_draw_pointer(center, radius)
+
+
+# Tranche doree : des ellipses empilees du dos vers la face (claire en haut, plus sombre contre la
+# face), des nervures, et un liseré clair sur l'arete du dos. Dessinee dans le plan aplati, a partir
+# du dos (transformation deja posee par _draw, decalee de l'ombre)
+func _draw_side(outer: float) -> void:
+	var face := Vector2(1, TILT)
+	var steps := int(DEPTH / 1.5)
+	for s in steps + 1:
+		var k := float(s) / steps
+		draw_set_transform(back_center() + Vector2(0, DEPTH * k), 0.0, face)
+		draw_circle(Vector2.ZERO, outer, SIDE_LIGHT.lerp(SIDE_DARK, k))
+	# Nervures sur la moitie haute, entre l'arete du dos et celle de la face
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for r in SIDE_RIBS:
+		var a := PI + PI * (r + 0.5) / SIDE_RIBS
+		var top := back_center() + Vector2(cos(a), sin(a) * TILT) * outer
+		draw_line(top, top + Vector2(0, DEPTH), Color(RIM_DARK, 0.28), 1.0)
+	draw_set_transform(back_center(), 0.0, face)
+	draw_arc(Vector2.ZERO, outer - 0.5, PI, TAU, 96, Color(1, 0.97, 0.8, 0.9), 2.0)
+	draw_arc(Vector2.ZERO, outer, 0.0, TAU, 128, RIM_DARK, 1.5)
 
 
 # Bord dore metallique : sombre dehors, une bande claire au milieu, un reflet en haut a gauche
@@ -355,24 +417,19 @@ func shine_angle() -> float:
 	return -PI / 2.0 + angle + fposmod(_now() * SHINE_SPEED, TAU)
 
 
-# On ne dessine que la partie du reflet commun qui tombe dans cette case, plus claire au milieu
-# du reflet et vers le bord
-func _draw_shine(center: Vector2, radius: float, start: float, width: float) -> void:
-	var sweep := start + width / 2.0 + wrapf(shine_angle() - (start + width / 2.0), -PI, PI)
-	var lo := maxf(start, sweep - SHINE_WIDTH / 2.0)
-	var hi := minf(start + width, sweep + SHINE_WIDTH / 2.0)
-	if hi <= lo:
-		return
-	var steps := 6
+# Le reflet balaie toute la roue : un secteur clair, plus vif au milieu et vers le bord
+func _draw_shine(center: Vector2, radius: float) -> void:
+	var sweep := shine_angle()
+	var steps := 8
 	for s in steps:
-		var a := lerpf(lo, hi, float(s) / steps)
-		var b := lerpf(lo, hi, float(s + 1) / steps)
+		var a := sweep - SHINE_WIDTH / 2.0 + SHINE_WIDTH * s / steps
+		var b := sweep - SHINE_WIDTH / 2.0 + SHINE_WIDTH * (s + 1) / steps
 		var points := PackedVector2Array([
-			center + Vector2.from_angle(a) * radius * 0.3, center + Vector2.from_angle(a) * radius,
-			center + Vector2.from_angle(b) * radius, center + Vector2.from_angle(b) * radius * 0.3])
+			center + Vector2.from_angle(a) * radius * 0.25, center + Vector2.from_angle(a) * radius,
+			center + Vector2.from_angle(b) * radius, center + Vector2.from_angle(b) * radius * 0.25])
 		var colors := PackedColorArray([
-			Color(1, 1, 1, _shine_alpha(a, sweep) * 0.15), Color(1, 1, 1, _shine_alpha(a, sweep)),
-			Color(1, 1, 1, _shine_alpha(b, sweep)), Color(1, 1, 1, _shine_alpha(b, sweep) * 0.15)])
+			Color(1, 1, 1, _shine_alpha(a, sweep) * 0.1), Color(1, 1, 1, _shine_alpha(a, sweep)),
+			Color(1, 1, 1, _shine_alpha(b, sweep)), Color(1, 1, 1, _shine_alpha(b, sweep) * 0.1)])
 		draw_polygon(points, colors)
 
 
@@ -421,24 +478,30 @@ func _draw_glint(center: Vector2, radius: float, now: float) -> void:
 		draw_arc(center, ring, b, a, 4, Color(1, 1, 0.95, alpha), RIM_WIDTH * 0.5)
 
 
+# Moyeu en dome (dans le plan de la roue) : plus clair en haut a gauche, un reflet
 func _draw_hub(center: Vector2, radius: float) -> void:
 	var hub := radius * HUB_SHARE
+	draw_circle(center + Vector2(0, 5), hub + 3.0, Color(0, 0, 0, 0.25))
 	draw_circle(center, hub + 3.0, RIM_DARK)
-	# Degrade : plus clair en haut a gauche
 	var points := PackedVector2Array()
 	var tints := PackedColorArray()
-	var light := center + Vector2(-hub * 0.3, -hub * 0.35)
-	points.append(light)
+	points.append(center + Vector2(-hub * 0.3, -hub * 0.35))
 	tints.append(RIM_LIGHT)
-	for s in 49:
+	for s in 48:
 		points.append(center + Vector2.from_angle(TAU * s / 48.0) * hub)
-		tints.append(RIM_COLOR.darkened(0.12))
+		tints.append(RIM_COLOR.darkened(0.15))
 	draw_polygon(points, tints)
 	draw_arc(center, hub * 0.75, 0.0, TAU, 48, Color(RIM_DARK, 0.7), 2.0)
+	draw_circle(center + Vector2(-hub * 0.62, -hub * 0.5), hub * 0.1, Color(1, 1, 0.95, 0.5))
+
+
+# « HR » droit sur le moyeu ; roue coupee par le bas : le texte remonte dans la moitie visible
+func _draw_hub_text(center: Vector2, radius: float) -> void:
+	var hub := radius * HUB_SHARE
 	var font := get_theme_font("font", "Label")
-	# Roue coupee par le bas : le texte remonte dans la moitie visible du moyeu
 	var size_px := int(hub * (0.5 if top_only else 0.8))
-	var baseline := -hub * 0.18 if top_only else font.get_ascent(size_px) / 2.0 - 2.0
+	# Assez haut pour passer au-dessus de l'estrade qui cache le bas de la roue
+	var baseline := -hub * TILT * 0.42 if top_only else font.get_ascent(size_px) / 2.0 - 2.0
 	var text_width := font.get_string_size("HR", HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
 	draw_string(font, center + Vector2(-text_width / 2.0, baseline), "HR",
 		HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, RIM_DARK)
@@ -446,8 +509,9 @@ func _draw_hub(center: Vector2, radius: float) -> void:
 
 # Aiguille au-dessus de la roue, pointe vers le bas, pivot en haut ; elle bascule a gauche quand une case passe
 func _draw_pointer(center: Vector2, radius: float) -> void:
-	var pivot := center - Vector2(0, radius + RIM_WIDTH + 6.0)
-	var length := RIM_WIDTH + 28.0
+	var pivot := Vector2(center.x, top_y() - 6.0)
+	# La pointe passe la tranche et le bord, et touche les cases
+	var length := center.y - radius * TILT + 10.0 - pivot.y
 	draw_set_transform(pivot, -_flap * FLAP_ANGLE, Vector2.ONE)
 	var left := Vector2(-12, 0)
 	var right := Vector2(12, 0)

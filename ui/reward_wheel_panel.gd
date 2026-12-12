@@ -28,21 +28,23 @@ const ALL_CLAIMED_TEXT := "You own every outfit. HR is out of ideas."
 # Nom de la case sous l'aiguille, et sa marque quand la tenue est deja gagnee
 const OWNED_SUFFIX := " (owned)"
 const POINTER_JOKE_COLOR := Color(0.62, 0.55, 0.45, 1)
-const STATUS_COLOR := Color(0.45, 0.43, 0.4, 1)
+const STATUS_COLOR := Color(0.8, 0.82, 0.88, 1)
 # Couleur des textes au-dessus du fond sombre
 const STATUS_DARK_COLOR := Color(1, 0.9, 0.6, 1)
 const DARKEN_DURATION := 0.35
 const RAYS_FADE := 0.3
 # Faisceau du projecteur : son sommet au-dessus de l'ecran, sa marge autour de la roue
 const BEAM_APEX_Y := -90.0
-const BEAM_MARGIN := 24.0
+const BEAM_MARGIN := 6.0
+# L'estrade, devant la roue, s'assombrit avec la piece
+const PODIUM_DARK := Color(0.4, 0.4, 0.46, 1)
 # Hauteur du carillon d'une tenue Rare
 const RARE_PITCH := 1.26
 # Texte de la carte : a droite de l'image, ou sur toute la largeur sans image
 const TEXT_LEFT_WITH_ICON := 118.0
 const TEXT_RIGHT_MARGIN := 4.0
-# Roue estompee sous le tampon ALL CLAIMED
-const CLAIMED_WHEEL_TINT := Color(1, 1, 1, 0.3)
+# Roue assombrie sous le tampon ALL CLAIMED (opaque : une roue transparente laisserait voir sa tranche)
+const CLAIMED_WHEEL_TINT := Color(0.45, 0.46, 0.52, 1)
 # Pendant la rotation, le nom sous l'aiguille ne s'affiche que si les cases passent moins vite que
 # ca (secondes entre deux cases) : au debut, trop rapide, il montre POINTER_FAST_TEXT au lieu de clignoter
 const NAME_MIN_GAP := 0.12
@@ -72,6 +74,7 @@ var _last_change_ms := 0
 @onready var _all_claimed: Label = $Epuise
 @onready var _status: Label = $Statut
 @onready var _shade: ColorRect = $Obscurite
+@onready var _podium: Control = $Estrade
 @onready var _rays: PrizeRays = $CadreRayons/Rayons
 @onready var _confetti: PrizeConfetti = $Confettis
 @onready var _legendary_stamp: Label = $TamponLegendaire
@@ -104,6 +107,7 @@ func open() -> void:
 		_wheel.angle = -TAU / maxi(_wheel.segments.size(), 1) / 2.0
 	_clear_prize()
 	_set_dark(false, true)
+	_aim_spotlight()
 	_refresh()
 	_show_pointer_name()
 	_focus_main()
@@ -247,23 +251,42 @@ func _set_dark(dark: bool, now := false) -> void:
 	var alpha := 1.0 if dark else 0.0
 	# Le solde est dans le noir ; la ligne d'etat reste dans le faisceau clair, elle garde sa couleur
 	_balance_label.add_theme_color_override("font_color", STATUS_DARK_COLOR if dark else STATUS_COLOR)
+	var podium := PODIUM_DARK if dark else Color.WHITE
 	if now:
 		_shade.modulate.a = alpha
+		_podium.modulate = podium
 		return
-	_shade_tween = create_tween()
+	_shade_tween = create_tween().set_parallel()
 	_shade_tween.tween_property(_shade, "modulate:a", alpha, DARKEN_DURATION)
+	_shade_tween.tween_property(_podium, "modulate", podium, DARKEN_DURATION)
 
 
-# Le faisceau tombe d'au-dessus de l'ecran et couvre juste la roue et son bord
+# Faisceau qui epouse une roue dont la face est centree en face, le dos en back, de demi-axes radii
+# (marge comprise) : un cone depuis un sommet a apex_y au-dessus du dos, tangent a l'ellipse du dos
+# (spread, demi-largeur par pixel de hauteur ; tangent_y, hauteur des points de contact), puis la
+# silhouette de la roue elle-meme
+static func beam(face: Vector2, back: Vector2, radii: Vector2, apex_y: float) -> Dictionary:
+	var drop := maxf(back.y - apex_y, radii.y + 1.0)
+	return {
+		"apex": Vector2(back.x, apex_y),
+		"spread": radii.x / sqrt(drop * drop - radii.y * radii.y),
+		"tangent_y": back.y - radii.y * radii.y / drop,
+		"face_center": face,
+		"back_center": back,
+		"radii": radii,
+	}
+
+
+# Le faisceau tombe d'au-dessus de l'ecran et ne couvre que la roue
 func _aim_spotlight() -> void:
 	var material := _shade.material as ShaderMaterial
 	if material == null:
 		return
-	var center := _wheel.position + _wheel.wheel_center() - _shade.position
-	var apex := Vector2(center.x, BEAM_APEX_Y)
-	material.set_shader_parameter("apex", apex)
-	var reach := _wheel.wheel_radius() + RewardWheelVisual.RIM_WIDTH + BEAM_MARGIN
-	material.set_shader_parameter("spread", reach / maxf(center.y - apex.y, 1.0))
+	var offset := _wheel.position - _shade.position
+	var radii := _wheel.outer_radii() + Vector2.ONE * BEAM_MARGIN
+	var shape := beam(offset + _wheel.wheel_center(), offset + _wheel.back_center(), radii, BEAM_APEX_Y)
+	for key: String in shape:
+		material.set_shader_parameter(key, shape[key])
 
 
 # Sans image a gauche, le texte de la carte prend toute sa largeur et reste centre

@@ -107,7 +107,7 @@ func test_seule_la_moitie_haute_de_la_roue_est_dessinee() -> void:
 	assert_eq(wheel.wheel_center(), Vector2(wheel.size.x / 2.0, wheel.size.y), "Le centre est au milieu du bord bas")
 	var outer := wheel.wheel_radius() + RewardWheelVisual.RIM_WIDTH
 	assert_true(outer <= wheel.size.x / 2.0, "La roue tient en largeur")
-	assert_true(outer + RewardWheelVisual.POINTER_ROOM <= wheel.size.y, "L'aiguille tient en haut")
+	assert_true(wheel.top_y() >= RewardWheelVisual.POINTER_ROOM - 0.01, "L'aiguille tient au-dessus de la tranche")
 	assert_gt(wheel.wheel_radius(), 300.0, "Une grande roue")
 
 
@@ -264,7 +264,9 @@ func test_chaque_case_a_son_icone_droite_pres_du_bord() -> void:
 		assert_eq(icon.rotation, 0.0, "L'icone reste droite")
 		assert_eq(icon.visible, wheel.slice_fade(i) > 0.0, "Cachee seulement contre la coupe")
 		var center := icon.position + icon.size / 2.0
-		assert_almost_eq(center.distance_to(wheel.wheel_center()), wheel.wheel_radius() * RewardWheelVisual.ICON_AT, 0.5, "Pres du bord")
+		var middle := wheel.slice_start(i) + TAU / wheel.segments.size() / 2.0
+		assert_almost_eq(center, wheel.project(middle, wheel.wheel_radius() * RewardWheelVisual.ICON_AT), Vector2(0.5, 0.5), "Pres du bord, sur la face inclinee")
+		assert_eq(icon.scale, Vector2(1, RewardWheelVisual.TILT), "Couchee sur la face")
 	# Pas de texte sur les cases : rien ne saute pendant la rotation
 	for child in wheel.get_children():
 		assert_false(child is Label, "Aucun nom sur la roue")
@@ -330,20 +332,28 @@ func test_un_seul_reflet_fait_le_tour_de_la_roue() -> void:
 	assert_almost_eq(wheel.shine_angle() - shine, 1.0, 0.05, "Le reflet suit la roue")
 
 
-func test_le_projecteur_tombe_sur_la_roue() -> void:
+func test_le_projecteur_epouse_la_roue() -> void:
 	var panel := _add_panel(100)
 	panel.spin()
 	var wheel: RewardWheelVisual = panel.get_node("Roue")
 	var shade: ColorRect = panel.get_node("Obscurite")
 	var material := shade.material as ShaderMaterial
+	var offset := wheel.position - shade.position
 	var apex: Vector2 = material.get_shader_parameter("apex")
-	var center := wheel.position + wheel.wheel_center() - shade.position
-	assert_almost_eq(apex.x, center.x, 0.5, "Le faisceau est centre sur la roue")
+	var back: Vector2 = material.get_shader_parameter("back_center")
+	var radii: Vector2 = material.get_shader_parameter("radii")
+	assert_almost_eq(apex.x, offset.x + wheel.wheel_center().x, 0.5, "Le faisceau est centre sur la roue")
 	assert_lt(apex.y, 0.0, "Il vient d'au-dessus de l'ecran")
+	assert_eq(back, offset + wheel.back_center())
+	assert_eq(material.get_shader_parameter("face_center"), offset + wheel.wheel_center())
+	assert_almost_eq(radii.x, wheel.outer_radii().x + RewardWheelPanel.BEAM_MARGIN, 0.01, "Juste la roue et une petite marge")
+	# Le cone touche l'ellipse du dos sans la couper : le point de contact est sur l'ellipse
 	var spread: float = material.get_shader_parameter("spread")
-	var half_width := spread * (center.y - apex.y)
-	assert_true(half_width >= wheel.wheel_radius() + RewardWheelVisual.RIM_WIDTH, "Il couvre toute la roue")
-	assert_true(half_width <= wheel.wheel_radius() + RewardWheelVisual.RIM_WIDTH + 2.0 * RewardWheelPanel.BEAM_MARGIN, "Sans eclairer tout l'ecran")
+	var tangent_y: float = material.get_shader_parameter("tangent_y")
+	assert_lt(tangent_y, back.y, "Contact au-dessus du centre")
+	var contact := Vector2(apex.x + spread * (tangent_y - apex.y), tangent_y)
+	var on_ellipse := pow((contact.x - back.x) / radii.x, 2) + pow((contact.y - back.y) / radii.y, 2)
+	assert_almost_eq(on_ellipse, 1.0, 0.001, "Le bord du cone est tangent a la roue")
 
 
 func test_la_derniere_tenue_n_est_pas_trahie_pendant_la_rotation() -> void:
@@ -521,3 +531,67 @@ func test_un_eclat_court_sur_le_bord_au_repos() -> void:
 func test_les_eclats_legendary_scintillent_chacun_a_son_rythme() -> void:
 	assert_ne(RewardWheelVisual.sparkle_level(0, 0.5), RewardWheelVisual.sparkle_level(1, 0.5))
 	assert_between(RewardWheelVisual.sparkle_level(2, 0.9), 0.0, 1.0)
+
+
+func test_la_roue_est_inclinee_avec_sa_tranche_en_haut() -> void:
+	var panel := _add_panel(0)
+	var wheel: RewardWheelVisual = panel.get_node("Roue")
+	assert_eq(wheel.back_center(), wheel.wheel_center() - Vector2(0, RewardWheelVisual.DEPTH), "Le dos est au-dessus de la face")
+	var radii := wheel.outer_radii()
+	assert_almost_eq(radii.y, radii.x * RewardWheelVisual.TILT, 0.01, "La face est une ellipse")
+	assert_almost_eq(wheel.top_y(), wheel.wheel_center().y - RewardWheelVisual.DEPTH - radii.y, 0.01, "La tranche depasse en haut")
+	# Le haut de la face est aplati, les cotes gardent leur largeur
+	var r := wheel.wheel_radius()
+	assert_almost_eq(wheel.project(-PI / 2.0, r), wheel.wheel_center() - Vector2(0, r * RewardWheelVisual.TILT), Vector2(0.01, 0.01))
+	assert_almost_eq(wheel.project(0.0, r), wheel.wheel_center() + Vector2(r, 0), Vector2(0.01, 0.01))
+
+
+func test_le_decor_est_l_open_space_le_soir() -> void:
+	var panel := _add_panel(0)
+	var backdrop: RewardsBackdrop = panel.get_node("Fiche")
+	assert_false(backdrop.front, "Le decor derriere")
+	assert_eq(backdrop.size, Vector2(1152, 648), "Il couvre tout l'ecran du jeu")
+	assert_almost_eq(backdrop.get_rect().get_center(), panel.size / 2.0, Vector2(0.01, 0.01))
+	var podium: RewardsBackdrop = panel.get_node("Estrade")
+	assert_true(podium.front, "L'estrade devant")
+	assert_eq(podium.get_rect(), backdrop.get_rect(), "Dessinee dans le meme repere que le decor")
+	var wheel: RewardWheelVisual = panel.get_node("Roue")
+	assert_gt(podium.get_index(), wheel.get_index(), "L'estrade passe devant la roue")
+	assert_lt(podium.position.y + RewardsBackdrop.PODIUM_TOP, wheel.position.y + wheel.size.y, "Elle cache la coupe de la roue")
+	assert_lt(podium.position.x + RewardsBackdrop.PODIUM_INSET, wheel.position.x + wheel.wheel_center().x - wheel.outer_radii().x, "Elle est plus large que la roue")
+
+
+func test_l_estrade_s_assombrit_avec_la_piece() -> void:
+	var panel := _add_panel(100)
+	var podium: Control = panel.get_node("Estrade")
+	assert_eq(podium.modulate, Color.WHITE)
+	panel.spin()
+	await wait_seconds(RewardWheelPanel.DARKEN_DURATION + 0.1)
+	assert_eq(podium.modulate, RewardWheelPanel.PODIUM_DARK)
+	panel.skip_spin()
+	await wait_seconds(RewardWheelPanel.DARKEN_DURATION + 0.1)
+	assert_eq(podium.modulate, Color.WHITE)
+
+
+func test_la_ville_remplit_la_fenetre_et_les_fanions_pendent() -> void:
+	var buildings := RewardsBackdrop.skyline(240.0, 270.0, 3)
+	var x := 0.0
+	for building: Array in buildings:
+		var rect: Rect2 = building[0]
+		assert_almost_eq(rect.position.x, x, 0.001, "Pas de trou entre deux immeubles")
+		assert_almost_eq(rect.end.y, 270.0, 0.001, "Pose en bas de la fenetre")
+		x = rect.end.x
+	assert_almost_eq(x, 240.0, 0.001, "Jusqu'au bord")
+	var points := RewardsBackdrop.garland_points(Vector2(0, 40), Vector2(300, 40), 20.0, 5)
+	assert_eq(points.size(), 5)
+	assert_almost_eq(points[2].y, 60.0, 0.01, "Le milieu pend le plus")
+	assert_almost_eq(points[0].y, points[4].y, 0.01, "Symetrique")
+
+
+func test_quand_tout_est_gagne_la_roue_s_assombrit_sans_devenir_transparente() -> void:
+	var panel := _add_panel(0, _all_but(""))
+	var wheel: Control = panel.get_node("Roue")
+	assert_true(panel.get_node("Epuise").visible)
+	assert_eq(wheel.modulate, RewardWheelPanel.CLAIMED_WHEEL_TINT)
+	assert_eq(wheel.modulate.a, 1.0, "Opaque : la tranche ne se voit pas a travers la face")
+	assert_lt(wheel.modulate.v, 0.6, "Assombrie")
