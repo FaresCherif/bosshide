@@ -330,6 +330,44 @@ def s_wheel_joke(mix, rng):
     tone(mix, 262, 233, kind="triangle", at=0.26, a=0.02, dur=0.45, vol=0.14, lp=900, vib=5, vib_rate=5)
 
 
+def _rocket(mix, rng, at, vol=0.07):
+    noise(mix, rng, at=at, dur=0.32, f=600, f2=2600, q=3, vol=vol)
+
+
+def _pop(mix, rng, at, vol=0.28):
+    tone(mix, 180, 60, at=at, dur=0.12, vol=vol)
+    noise(mix, rng, at=at, dur=0.08, kind="lowpass", f=1200, vol=vol * 0.8)
+
+
+def _crackle(mix, rng, at, n=14, span=0.6, vol=0.07):
+    for _ in range(n):
+        click(mix, rng, at + rng.uniform(0, span), rng.uniform(4000, 7500), vol)
+
+
+def s_wheel_epic(mix, rng):
+    # Tenue Epic gagnee : une fusee, un pop etouffe, des crepitements fins
+    _rocket(mix, rng, 0.0)
+    _pop(mix, rng, 0.34)
+    _crackle(mix, rng, 0.42)
+
+
+def s_wheel_legendary(mix, rng):
+    # Tenue Legendary gagnee : ta-ta-ta-taaa feutre, puis trois bouquets
+    for i, f in enumerate([523, 659, 784]):
+        tone(mix, f, kind="triangle", at=i * 0.12, dur=0.1, vol=0.12)
+    tone(mix, 1047, kind="triangle", at=0.36, hold=0.3, dur=0.5, vol=0.12)
+    for t in [0.55, 0.8, 1.05]:
+        _pop(mix, rng, t, 0.22)
+        _crackle(mix, rng, t + 0.06, 10, 0.5)
+
+
+def s_wheel_drumroll(mix, rng):
+    # Roulement feutre de caisse claire pendant les 4 s de rotation, qui monte jusqu'a l'arret
+    hits = 112
+    for i in range(hits):
+        noise(mix, rng, at=i * 0.035, dur=0.03, f=1800, q=1, vol=0.02 + 0.06 * i / hits)
+
+
 SOUNDS = {
     "step": s_step,
     "search_drawer": s_search_drawer,
@@ -361,6 +399,9 @@ SOUNDS = {
     "wheel_tick": s_wheel_tick,
     "wheel_win": s_wheel_win,
     "wheel_joke": s_wheel_joke,
+    "wheel_epic": s_wheel_epic,
+    "wheel_legendary": s_wheel_legendary,
+    "wheel_drumroll": s_wheel_drumroll,
 }
 for _key in DTMF:
     SOUNDS["keypad_" + _key] = dtmf(_key)

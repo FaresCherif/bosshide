@@ -37,6 +37,10 @@ const ICON_CHOICE_SIZE := Vector2(124, 140)
 const LOCKED_PHOTO_TINT := Color(0.45, 0.45, 0.45, 1)
 const LOCKED_TOOLTIP := "Win it at the Rewards wheel"
 const LOCKED_STAMP_WIDTH := 96.0
+# Post-it du choix de photo : bandeau de rarete en haut, photo, puis le nom
+const ICON_CHOICE_BAND := Rect2(10, 3, 104, 17)
+const ICON_CHOICE_PHOTO := Rect2(29, 21, 66, 82)
+const ICON_CHOICE_NAME := Rect2(4, 103, 116, 37)
 const PICKER_NOTE := "Locked outfits are won at the Rewards wheel. Ask HR. Or don't."
 const PICKER_LOCKED_NOTE := "%s is locked. Win it at the Rewards wheel."
 const PICKER_NOTE_COLOR := Color(0.45, 0.43, 0.4, 1)
@@ -167,7 +171,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Pendant la rotation, Echap ne fait rien : on attend le lot
 			if event.is_action_pressed("ui_cancel"):
 				get_viewport().set_input_as_handled()
-				if not _wheel_panel.is_spinning():
+				if not _wheel_panel.is_busy():
 					_close_wheel()
 		Screen.KEYS:
 			if event.is_action_pressed("ui_cancel"):
@@ -257,8 +261,8 @@ func _new_icon_choice(id: String, icon_name: String) -> Button:
 	var photo := IdPhoto.new()
 	photo.name = "Photo"
 	photo.icon_id = id
-	photo.position = Vector2((ICON_CHOICE_SIZE.x - 80) / 2.0, 8)
-	photo.size = Vector2(80, 100)
+	photo.position = ICON_CHOICE_PHOTO.position
+	photo.size = ICON_CHOICE_PHOTO.size
 	photo.clip_contents = true
 	photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(photo)
@@ -271,8 +275,8 @@ func _new_icon_choice(id: String, icon_name: String) -> Button:
 	label.text = icon_name
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.position = Vector2(4, 102)
-	label.size = Vector2(ICON_CHOICE_SIZE.x - 8, 37)
+	label.position = ICON_CHOICE_NAME.position
+	label.size = ICON_CHOICE_NAME.size
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(label)
 	var stamp := Label.new()
@@ -284,13 +288,35 @@ func _new_icon_choice(id: String, icon_name: String) -> Button:
 	stamp.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	# Centre sur la photo, tourne autour de son centre : il ne deborde pas du post-it
 	stamp.size = Vector2(LOCKED_STAMP_WIDTH, 34)
-	stamp.position = Vector2((ICON_CHOICE_SIZE.x - LOCKED_STAMP_WIDTH) / 2.0, 41)
+	stamp.position = Vector2((ICON_CHOICE_SIZE.x - LOCKED_STAMP_WIDTH) / 2.0, ICON_CHOICE_PHOTO.get_center().y - 17)
 	stamp.pivot_offset = stamp.size / 2.0
 	stamp.rotation = -0.2
 	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stamp.visible = false
 	button.add_child(stamp)
+	button.add_child(_new_rarity_band(Rarity.of(id)))
 	return button
+
+
+# Bandeau a la couleur de la rarete de la tenue, son nom en petit (rien sur la tenue gratuite)
+func _new_rarity_band(tier: String) -> Label:
+	var band := Label.new()
+	band.name = "Rarete"
+	band.set_meta(&"tier", tier)
+	band.visible = tier != ""
+	band.text = Rarity.label(tier)
+	band.position = ICON_CHOICE_BAND.position
+	band.size = ICON_CHOICE_BAND.size
+	band.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	band.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	band.add_theme_font_size_override("font_size", 12)
+	band.add_theme_color_override("font_color", Color(0.13, 0.12, 0.12, 1))
+	var style := StyleBoxFlat.new()
+	style.bg_color = Rarity.color(tier)
+	style.set_corner_radius_all(3)
+	band.add_theme_stylebox_override("normal", style)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return band
 
 
 # Les tenues pas encore gagnees restent atteignables au clavier, mais palies avec le tampon LOCKED :

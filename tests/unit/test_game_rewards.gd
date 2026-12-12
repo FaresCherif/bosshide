@@ -95,18 +95,21 @@ func test_cliquer_la_roue_ouvre_l_ecran_de_la_roue() -> void:
 	assert_eq(_panel(game).get_node("Solde").text, "0 coins")
 
 
-func test_la_case_gagnee_disparait_apres_le_lot() -> void:
+func test_la_case_gagnee_reste_grisee_apres_le_lot() -> void:
 	var game := _add_game()
 	game._profile.earn(100)
 	_wall_wheel(game).pressed.emit()
 	_panel(game).rng.seed = _seed_for(RewardWheel.OUTFIT, ["classic"])
 	var result := _panel(game).spin()
-	_panel(game).skip_spin()
 	var wheel: RewardWheelVisual = _panel(game).get_node("Roue")
-	assert_eq(wheel.segments.size(), result["count"], "La case gagnee reste visible sous l'aiguille un instant")
-	await wait_seconds(RewardWheelPanel.COLLAPSE_DELAY + RewardWheelPanel.COLLAPSE_DURATION + 0.3)
-	assert_eq(wheel.segments.size(), result["count"] - 1, "Puis elle se referme et disparait")
-	assert_false(wheel.segments.map(func(s): return s["id"]).has(result["segment"]["id"]))
+	var index: int = wheel.segments.map(func(s): return s["id"]).find(result["segment"]["id"])
+	assert_false(wheel.segments[index]["owned"], "Pendant la rotation, rien ne trahit le lot")
+	_panel(game).skip_spin()
+	await wait_seconds(0.5)
+	assert_eq(wheel.segments.size(), result["count"], "La case gagnee ne disparait pas")
+	assert_eq(wheel.segments[index]["id"], result["segment"]["id"], "Elle reste a sa place")
+	assert_true(wheel.segments[index]["owned"], "Elle est marquee gagnee")
+	assert_eq(wheel.segment_under_pointer(), index, "La roue ne saute pas")
 
 
 func test_sans_100_pieces_on_ne_peut_pas_tourner() -> void:
@@ -234,8 +237,8 @@ func test_quand_tout_est_gagne_spin_est_inactif() -> void:
 	assert_true(_panel(game).spin_button.disabled)
 	assert_eq(_panel(game).get_node("Raison").text, RewardWheel.ALL_CLAIMED)
 	assert_true(_panel(game).get_node("Epuise").visible, "Un tampon ALL CLAIMED sur la roue")
-	assert_eq(_panel(game).get_node("Resultat/Texte").text, RewardWheelPanel.ALL_CLAIMED_TEXT, "Plus de lot mystere")
-	assert_false(_panel(game).get_node("Resultat/Blague").visible)
+	assert_eq(_panel(game).get_node("Statut").text, RewardWheelPanel.ALL_CLAIMED_TEXT, "Plus de lot mystere")
+	assert_false(_panel(game).get_node("Resultat").visible)
 
 
 func test_les_tenues_pas_gagnees_sont_verrouillees_dans_le_choix_de_photo() -> void:
@@ -338,8 +341,46 @@ func test_l_ecran_de_la_roue_tient_dans_l_ecran() -> void:
 		if control.is_visible_in_tree():
 			assert_true(bounds.encloses(control.get_global_rect()), "%s doit rester dans l'ecran : %s" % [control.name, control.get_global_rect()])
 	var sheet: Rect2 = _panel(game).get_node("Fiche").get_global_rect()
-	for path in ["Roue", "Solde", "Tourner", "Raison", "Resultat", "Retour"]:
+	for path in ["Roue", "Solde", "Tourner", "Raison", "Statut", "Resultat", "Retour"]:
 		assert_true(sheet.encloses(_panel(game).get_node(path).get_global_rect()), path + " doit etre sur la feuille")
 	var wall: Button = _wall_wheel(game)
 	for other in ["Badge/Carte", "Decor/Affiche", "Boutons"]:
 		assert_false(wall.get_global_rect().intersects(game.get_node("Interface/MenuPrincipal/" + other).get_global_rect()), "La roue du mur ne chevauche pas " + other)
+
+
+func test_echap_pendant_la_revelation_ne_ferme_pas() -> void:
+	var game := _add_game()
+	game._profile.earn(100)
+	_wall_wheel(game).pressed.emit()
+	_panel(game).spin()
+	_panel(game).skip_rotation()
+	game._unhandled_input(_cancel())
+	assert_true(_panel(game).visible, "On regarde le lot jusqu'au bout")
+	_panel(game).skip_reveal()
+	game._unhandled_input(_cancel())
+	assert_false(_panel(game).visible)
+
+
+func test_les_post_its_montrent_la_rarete() -> void:
+	var size := Vector2i(
+		ProjectSettings.get_setting("display/window/size/viewport_width"),
+		ProjectSettings.get_setting("display/window/size/viewport_height"))
+	var viewport: SubViewport = add_child_autofree(SubViewport.new())
+	viewport.size = size
+	var game: Game = load(GAME_SCENE_PATH).instantiate()
+	game.story_enabled = false
+	viewport.add_child(game)
+	await wait_frames(1)
+	game._open_photo_picker()
+	await wait_frames(3)
+	var icons: Node = game.get_node("Interface/MenuPrincipal/ChoixPhoto/Icones")
+	assert_false(icons.get_node("classic/Rarete").visible, "The Classic n'a pas de rarete")
+	for id in ["tie", "mug", "chef", "alien"]:
+		var post_it: Control = icons.get_node(id)
+		var band: Label = post_it.get_node("Rarete")
+		var tier := Rarity.of(id)
+		assert_true(band.visible, id + " montre sa rarete")
+		assert_eq(band.text, Rarity.label(tier))
+		assert_eq(band.get_meta(&"tier"), tier)
+		assert_true(post_it.get_global_rect().grow(0.5).encloses(band.get_global_rect()), id + " : le bandeau tient dans le post-it")
+		assert_false(band.get_global_rect().intersects(post_it.get_node("Nom").get_global_rect()), id + " : le bandeau ne couvre pas le nom")

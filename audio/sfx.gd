@@ -22,8 +22,8 @@ func _ready() -> void:
 		_players.append(player)
 
 
-# Un son inconnu est ignore ; pitch_jitter fait varier un peu la hauteur (les pas)
-func play(id: String, pitch_jitter := 0.0) -> void:
+# Un son inconnu est ignore ; pitch_jitter fait varier un peu la hauteur (les pas), pitch la fixe
+func play(id: String, pitch_jitter := 0.0, pitch := 1.0) -> void:
 	var stream := _stream(id)
 	if stream == null:
 		return
@@ -33,7 +33,7 @@ func play(id: String, pitch_jitter := 0.0) -> void:
 	var player := _players[_next]
 	_next = (_next + 1) % _players.size()
 	player.stream = stream
-	player.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
+	player.pitch_scale = pitch + randf_range(-pitch_jitter, pitch_jitter)
 	player.play()
 
 

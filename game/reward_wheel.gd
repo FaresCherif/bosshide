@@ -2,7 +2,8 @@ class_name RewardWheel
 extends RefCounted
 
 # Regles de la roue des recompenses : pieces gagnees a chaque reussite, cases de la roue
-# (une par tenue encore verrouillee, plus des cases blagues) et angles de la rotation.
+# (une par tenue a gagner, gardee une fois gagnee mais plus jamais tiree, plus des cases blagues)
+# et angles de la rotation.
 # Les pieces et les tenues possedees sont gardees par EmployeeProfile.
 
 const COST := 100
@@ -17,6 +18,11 @@ const JOKE := "joke"
 const JOKES := [
 	{"id": "email", "name": "Thank-you email", "refund": 0, "text": "The Boss sent a thank-you email.\nNothing else."},
 	{"id": "pizza", "name": "Pizza party", "refund": 50, "text": "Pizza party!\n50 coins back (no pizza)."},
+]
+# Ordre des cases sur la roue : les raretes alternent, deux voisines n'ont jamais la meme
+const WHEEL_ORDER := [
+	"tie", "mug", "email", "glasses", "safety", "shades", "hacker", "bun",
+	"plant", "chef", "pizza", "cap", "stapler", "alien", "paper",
 ]
 # Part de la largeur d'une case ou l'aiguille peut s'arreter, de part et d'autre du centre
 const JITTER_SPREAD := 0.35
@@ -35,19 +41,28 @@ static func coins_for(score: int, level_number: int, replay: bool) -> int:
 	return amount
 
 
-# Cases de la roue : les tenues pas encore possedees dans l'ordre d'EmployeeProfile.ICONS,
-# les blagues reparties entre elles
+# Cases de la roue dans l'ordre de WHEEL_ORDER : chaque tenue a gagner (une tenue deja possedee garde
+# sa case, marquee owned, avec un poids nul : elle n'est plus tiree) et les blagues
 static func segments(owned_ids: Array) -> Array:
 	var list := []
-	for icon: Dictionary in EmployeeProfile.ICONS:
-		if not owned_ids.has(icon["id"]):
-			list.append({"kind": OUTFIT, "id": icon["id"], "name": icon["name"], "refund": 0})
-	var outfits := list.size()
-	for k in JOKES.size():
-		var joke: Dictionary = JOKES[k]
-		var at := (k + 1) * (outfits + JOKES.size()) / (JOKES.size() + 1)
-		list.insert(mini(at, list.size()), {"kind": JOKE, "id": joke["id"], "name": joke["name"], "refund": joke["refund"]})
+	for id: String in WHEEL_ORDER:
+		var joke := _joke(id)
+		if not joke.is_empty():
+			list.append({"kind": JOKE, "id": id, "name": joke["name"], "refund": joke["refund"], "rarity": "",
+				"weight": Rarity.JOKE_WEIGHT, "owned": false})
+			continue
+		var owned := owned_ids.has(id)
+		var tier := Rarity.of(id)
+		list.append({"kind": OUTFIT, "id": id, "name": EmployeeProfile.icon_name(id), "refund": 0, "rarity": tier,
+			"weight": 0 if owned else Rarity.weight(tier), "owned": owned})
 	return list
+
+
+static func _joke(id: String) -> Dictionary:
+	for joke: Dictionary in JOKES:
+		if joke["id"] == id:
+			return joke
+	return {}
 
 
 static func has_outfits_left(owned_ids: Array) -> bool:
@@ -70,9 +85,22 @@ static func blocked_reason(coins: int, owned_ids: Array) -> String:
 	return READY
 
 
-# Cases equiprobables
+# Tirage selon les poids caches des cases (elles ont toutes la meme largeur sur la roue)
 static func pick(list: Array, rng: RandomNumberGenerator) -> int:
-	return rng.randi_range(0, list.size() - 1)
+	var weights := PackedFloat32Array()
+	for segment: Dictionary in list:
+		weights.append(segment.get("weight", 1))
+	return rng.rand_weighted(weights)
+
+
+# Chance de tomber sur la case index
+static func chance(list: Array, index: int) -> float:
+	var total := 0.0
+	for segment: Dictionary in list:
+		total += segment.get("weight", 1)
+	if total <= 0.0 or index < 0 or index >= list.size():
+		return 0.0
+	return list[index].get("weight", 1) / total
 
 
 # Case sous l'aiguille (en haut) quand la roue a tourne de angle radians dans le sens horaire.

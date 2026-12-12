@@ -3,9 +3,9 @@ class_name JokePrizeIcon
 extends Control
 
 # Lot d'une case blague de la roue : une enveloppe (« Thank-you email ») ou une part de pizza
-# vide, juste la boite (« Pizza party ») ; avant le tirage, un paquet cadeau mystere (affichage seulement)
+# vide, juste la boite (« Pizza party ») (affichage seulement)
 
-@export_enum("email", "pizza", "mystery") var prize := "email":
+@export_enum("email", "pizza") var prize := "email":
 	set(value):
 		prize = value
 		queue_redraw()
@@ -19,32 +19,8 @@ func _draw() -> void:
 	match prize:
 		"pizza":
 			_draw_pizza_box()
-		"mystery":
-			_draw_gift()
 		_:
 			_draw_envelope()
-
-
-# Paquet cadeau a ruban rouge, un gros point d'interrogation dessus
-func _draw_gift() -> void:
-	var paper := Color(0.47, 0.68, 0.92, 1)
-	var ribbon := Color(0.84, 0.15, 0.22, 1)
-	var box := Rect2(size.x * 0.14, size.y * 0.38, size.x * 0.72, size.y * 0.5)
-	var lid := Rect2(size.x * 0.08, size.y * 0.26, size.x * 0.84, size.y * 0.14)
-	draw_rect(Rect2(box.position + Vector2(3, 4), box.size), Color(0, 0, 0, 0.2))
-	draw_rect(box, paper)
-	draw_rect(lid, paper.lightened(0.15))
-	draw_rect(Rect2(size.x * 0.45, lid.position.y, size.x * 0.1, box.end.y - lid.position.y), ribbon)
-	for side in [-1.0, 1.0]:
-		var knot := Vector2(size.x * 0.5, lid.position.y)
-		draw_colored_polygon(PackedVector2Array([knot, knot + Vector2(side * size.x * 0.2, -size.y * 0.14),
-			knot + Vector2(side * size.x * 0.22, size.y * 0.02)]), ribbon)
-	draw_rect(box, paper.darkened(0.35), false, 2.0)
-	draw_rect(lid, paper.darkened(0.35), false, 2.0)
-	var font := get_theme_font("font", "Label")
-	var size_px := int(size.y * 0.32)
-	draw_string(font, Vector2(box.position.x, box.end.y - size.y * 0.08), "?", HORIZONTAL_ALIGNMENT_CENTER,
-		box.size.x * 0.42, size_px, Color(1, 1, 1, 0.95))
 
 
 func _draw_envelope() -> void:

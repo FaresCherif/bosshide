@@ -34,10 +34,14 @@ const PHOTO_SNAP := "photo_snap"
 # Le joueur sifflote, et la RH qui l'entend (« hm? »)
 const WHISTLE := "whistle"
 const HR_HEARS := "hr_hears"
-# Roue des recompenses : un picot sous l'aiguille, une tenue gagnee, une case blague
+# Roue des recompenses : un picot sous l'aiguille, une tenue gagnee (Common et Rare ; Epic et
+# Legendary ont leur feu d'artifice), une case blague et le roulement pendant la rotation
 const WHEEL_TICK := "wheel_tick"
 const WHEEL_WIN := "wheel_win"
 const WHEEL_JOKE := "wheel_joke"
+const WHEEL_EPIC := "wheel_epic"
+const WHEEL_LEGENDARY := "wheel_legendary"
+const WHEEL_DRUMROLL := "wheel_drumroll"
 const KEYPAD_PREFIX := "keypad_"
 # Touches du digicode qui ont leur tonalite (la touche ok joue le bon ou le mauvais code)
 const KEYPAD_KEYS := ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "back"]
@@ -46,7 +50,7 @@ const IDS := [
 	STEP, SEARCH_DRAWER, TYPE_KEYS, BUSTED, HEARTBEAT, KEY_GRAB, DOOR_UNLOCK, LIGHTS_ON,
 	CODE_WRONG, CODE_RIGHT, POSTIT_PEEL, QUIZ_BUBBLE, QUIZ_RIGHT, QUIZ_WRONG, RUSH_STEP,
 	SUCCESS, PAPER_UNROLL, STAMP, CLOCK_IN, CLICK, SHREDDER, COFFEE, COFFEE_DONE, FOCUS, PHOTO_SNAP,
-	WHISTLE, HR_HEARS, WHEEL_TICK, WHEEL_WIN, WHEEL_JOKE,
+	WHISTLE, HR_HEARS, WHEEL_TICK, WHEEL_WIN, WHEEL_JOKE, WHEEL_EPIC, WHEEL_LEGENDARY, WHEEL_DRUMROLL,
 	"keypad_0", "keypad_1", "keypad_2", "keypad_3", "keypad_4", "keypad_5", "keypad_6",
 	"keypad_7", "keypad_8", "keypad_9", "keypad_back",
 ]

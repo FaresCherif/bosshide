@@ -7,6 +7,8 @@ extends GlowButton
 # dans le haut de l'objet, au-dessus du texte (affichage seulement).
 
 const DEVICES := ["time_clock", "clipboard", "shredder", "alarm", "keyboard", "wheel"]
+# Raretes des cases de la petite roue du mur (une case blague grise toutes les quatre)
+const WALL_WHEEL_TIERS := [Rarity.COMMON, Rarity.RARE, Rarity.LEGENDARY, Rarity.EPIC, Rarity.COMMON, Rarity.RARE]
 
 @export_enum("time_clock", "clipboard", "shredder", "alarm", "keyboard", "wheel") var device := "time_clock":
 	set(value):
@@ -104,7 +106,8 @@ func _draw_keyboard() -> void:
 	draw_rect(space.grow_individual(-1, -1, -1, -2), key_color)
 
 
-# Petite roue des recompenses fixee sur son panneau : cases colorees, picots, moyeu et aiguille rouge
+# Petite roue des recompenses fixee sur son panneau : cases aux couleurs des raretes, picots, moyeu
+# et aiguille rouge
 func _draw_wheel() -> void:
 	var center := Vector2(size.x / 2.0, 62)
 	var radius := 38.0
@@ -117,7 +120,7 @@ func _draw_wheel() -> void:
 		var points := PackedVector2Array([center])
 		for s in 7:
 			points.append(center + Vector2.from_angle(start + width * s / 6.0) * radius)
-		var color: Color = RewardWheelVisual.JOKE_COLOR if i % 4 == 3 else RewardWheelVisual.OUTFIT_COLORS[i % RewardWheelVisual.OUTFIT_COLORS.size()]
+		var color: Color = RewardWheelVisual.JOKE_COLOR if i % 4 == 3 else Rarity.color(WALL_WHEEL_TIERS[i % WALL_WHEEL_TIERS.size()])
 		draw_colored_polygon(points, color)
 	for i in count:
 		var edge := Vector2.from_angle(-PI / 2.0 + i * width)

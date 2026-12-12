@@ -5,21 +5,22 @@ extends RefCounted
 # et ses pieces pour la roue des recompenses (sauvegardes par SaveData).
 
 const DEFAULT_ICON := "classic"
+# Les tenues a gagner ont une rarete (voir Rarity)
 const ICONS := [
 	{"id": "classic", "name": "The Classic"},
-	{"id": "tie", "name": "Middle Manager"},
-	{"id": "glasses", "name": "The Accountant"},
-	{"id": "bun", "name": "Team Lead"},
-	{"id": "cap", "name": "The Intern"},
-	{"id": "shades", "name": "Undercover"},
-	{"id": "mug", "name": "Coffee Addict"},
-	{"id": "plant", "name": "Office Plant"},
-	{"id": "stapler", "name": "The Stapler"},
-	{"id": "paper", "name": "Toilet Roll"},
-	{"id": "safety", "name": "Safety Officer"},
-	{"id": "chef", "name": "Night Shift Chef"},
-	{"id": "hacker", "name": "The Hacker"},
-	{"id": "alien", "name": "Alien Intern"},
+	{"id": "tie", "name": "Middle Manager", "rarity": "common"},
+	{"id": "glasses", "name": "The Accountant", "rarity": "common"},
+	{"id": "bun", "name": "Team Lead", "rarity": "common"},
+	{"id": "cap", "name": "The Intern", "rarity": "common"},
+	{"id": "shades", "name": "Undercover", "rarity": "rare"},
+	{"id": "mug", "name": "Coffee Addict", "rarity": "rare"},
+	{"id": "plant", "name": "Office Plant", "rarity": "rare"},
+	{"id": "stapler", "name": "The Stapler", "rarity": "rare"},
+	{"id": "paper", "name": "Toilet Roll", "rarity": "epic"},
+	{"id": "safety", "name": "Safety Officer", "rarity": "epic"},
+	{"id": "chef", "name": "Night Shift Chef", "rarity": "epic"},
+	{"id": "hacker", "name": "The Hacker", "rarity": "legendary"},
+	{"id": "alien", "name": "Alien Intern", "rarity": "legendary"},
 ]
 # Tenues possedees des le depart, les autres se gagnent a la roue
 const FREE_ICONS := ["classic"]
