@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/reward_wheel_panel.gd" id="1_panel"]
 [ext_resource type="Script" path="res://ui/reward_wheel_visual.gd" id="2_wheel"]
-[ext_resource type="Script" path="res://ui/id_photo.gd" id="3_photo"]
+[ext_resource type="Script" path="res://ui/outfit_portrait.gd" id="3_photo"]
 [ext_resource type="Script" path="res://ui/joke_prize_icon.gd" id="4_joke"]
 [ext_resource type="FontFile" path="res://assets/fonts/PermanentMarker-Regular.ttf" id="5_marker"]
 [ext_resource type="Script" path="res://ui/prize_confetti.gd" id="6_confetti"]
@@ -335,13 +335,13 @@ vertical_alignment = 1
 
 [node name="Photo" type="Control" parent="Resultat"]
 layout_mode = 0
-offset_left = 20.0
-offset_top = 44.0
-offset_right = 100.0
-offset_bottom = 144.0
-clip_contents = true
+offset_left = 14.0
+offset_top = 40.0
+offset_right = 110.0
+offset_bottom = 180.0
 mouse_filter = 2
 script = ExtResource("3_photo")
+round = false
 
 [node name="Blague" type="Control" parent="Resultat"]
 layout_mode = 0

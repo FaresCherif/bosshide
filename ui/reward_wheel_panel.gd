@@ -77,7 +77,7 @@ var _last_change_ms := 0
 @onready var _legendary_stamp: Label = $TamponLegendaire
 @onready var _result: Control = $Resultat
 @onready var _result_tier: Label = $Resultat/Rarete
-@onready var _result_photo: IdPhoto = $Resultat/Photo
+@onready var _result_photo: OutfitPortrait = $Resultat/Photo
 @onready var _result_joke: JokePrizeIcon = $Resultat/Blague
 @onready var _result_text: Label = $Resultat/Texte
 @onready var wear_button: Button = $Resultat/Porter
@@ -361,6 +361,7 @@ func _show_result() -> void:
 	if outfit:
 		_won_id = segment["id"]
 		_result_photo.icon_id = _won_id
+		_result_photo.backdrop = Color(Rarity.color(tier), 0.35)
 		wear_button.text = WEAR_LABEL
 		wear_button.disabled = false
 	else:

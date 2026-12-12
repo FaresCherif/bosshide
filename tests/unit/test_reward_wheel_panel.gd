@@ -258,8 +258,9 @@ func test_chaque_case_a_son_icone_droite_pres_du_bord() -> void:
 			assert_true(icon is JokePrizeIcon, "Le dessin de la blague")
 			assert_eq((icon as JokePrizeIcon).prize, segment["id"])
 		else:
-			assert_true(icon is IdPhoto, "La photo de la tenue")
-			assert_eq((icon as IdPhoto).icon_id, segment["id"])
+			assert_true(icon is OutfitPortrait, "Le portrait en couleur de la tenue")
+			assert_eq((icon as OutfitPortrait).icon_id, segment["id"])
+			assert_true((icon as OutfitPortrait).round, "Decoupe en rond")
 		assert_eq(icon.rotation, 0.0, "L'icone reste droite")
 		assert_eq(icon.visible, wheel.slice_fade(i) > 0.0, "Cachee seulement contre la coupe")
 		var center := icon.position + icon.size / 2.0
@@ -460,3 +461,63 @@ func test_le_focus_saute_les_boutons_grises() -> void:
 	panel.wear_button.pressed.emit()
 	assert_eq(panel.back_button.focus_neighbor_bottom, panel.back_button.get_path(), "Wearing it! grise n'est plus un voisin")
 	assert_eq(panel.back_button.find_next_valid_focus(), panel.back_button)
+
+
+func test_la_carte_montre_le_personnage_en_pied() -> void:
+	var panel := _win("chef")
+	panel.skip_rotation()
+	var portrait: OutfitPortrait = panel.get_node("Resultat/Photo")
+	assert_true(portrait.visible)
+	assert_eq(portrait.icon_id, "chef")
+	assert_false(portrait.round, "Le personnage entier")
+	assert_eq(portrait.backdrop.r, Rarity.color(Rarity.EPIC).r, "Fond a la couleur de la rarete")
+	var card: Control = panel.get_node("Resultat")
+	assert_true(Rect2(Vector2.ZERO, card.size).encloses(portrait.get_rect()), "Le portrait tient sur la carte")
+
+
+func test_un_motif_par_rarete() -> void:
+	var tie := {"kind": RewardWheel.OUTFIT, "id": "tie", "rarity": Rarity.COMMON, "owned": false}
+	assert_eq(RewardWheelVisual.pattern_for(tie), "", "Common : unie")
+	assert_eq(RewardWheelVisual.pattern_for({"kind": RewardWheel.OUTFIT, "rarity": Rarity.RARE}), RewardWheelVisual.STRIPES)
+	assert_eq(RewardWheelVisual.pattern_for({"kind": RewardWheel.OUTFIT, "rarity": Rarity.EPIC}), RewardWheelVisual.STARS)
+	assert_eq(RewardWheelVisual.pattern_for({"kind": RewardWheel.OUTFIT, "rarity": Rarity.LEGENDARY}), RewardWheelVisual.SPARKLES)
+	assert_eq(RewardWheelVisual.pattern_for({"kind": RewardWheel.OUTFIT, "rarity": Rarity.LEGENDARY, "owned": true}), "", "Gagnee : plus de motif")
+	assert_eq(RewardWheelVisual.pattern_for({"kind": RewardWheel.JOKE, "id": "pizza", "rarity": ""}), "", "Blague : unie")
+
+
+func test_les_motifs_evitent_le_moyeu_l_icone_et_les_bords_de_case() -> void:
+	var icon_lo := RewardWheelVisual.ICON_AT - RewardWheelVisual.ICON_RING_SHARE
+	var icon_hi := RewardWheelVisual.ICON_AT + RewardWheelVisual.ICON_RING_SHARE
+	for spot: Vector2 in RewardWheelVisual.SPOTS:
+		assert_between(spot.x, 0.2, 0.8, "Loin des separateurs")
+		assert_gt(spot.y, RewardWheelVisual.HUB_SHARE + 0.1, "Loin du moyeu")
+		assert_lt(spot.y, 0.97, "Sous le bord")
+		assert_false(spot.y > icon_lo and spot.y < icon_hi, "Pas sous le rond de l'icone")
+	for share: float in RewardWheelVisual.STRIPE_RADII:
+		assert_gt(share, RewardWheelVisual.HUB_SHARE + 0.1)
+		assert_false(share > icon_lo and share < icon_hi, "Une rayure ne passe pas sous l'icone")
+
+
+func test_au_repos_les_ampoules_ondulent_en_vagues() -> void:
+	var levels := []
+	for i in RewardWheelVisual.BULBS:
+		levels.append(RewardWheelVisual.bulb_level(i, 1.0, false))
+	assert_gt(levels.max() - levels.min(), 0.5, "Des ampoules plus vives que d'autres")
+	assert_true(levels.min() >= RewardWheelVisual.WAVE_FLOOR, "Aucune ne s'eteint")
+	assert_ne(RewardWheelVisual.bulb_level(0, 1.0, false), RewardWheelVisual.bulb_level(0, 1.3, false), "La vague avance")
+	var chase := []
+	for i in 3:
+		chase.append(RewardWheelVisual.bulb_level(i, 0.0, true))
+	assert_eq(chase.count(1.0), 1, "En rotation : une ampoule sur trois allumee")
+
+
+func test_un_eclat_court_sur_le_bord_au_repos() -> void:
+	assert_eq(RewardWheelVisual.rim_glint(0.0), 0.0, "Il part a gauche")
+	assert_almost_eq(RewardWheelVisual.rim_glint(RewardWheelVisual.GLINT_DURATION / 2.0), 0.5, 0.001)
+	assert_eq(RewardWheelVisual.rim_glint(RewardWheelVisual.GLINT_DURATION + 0.1), -1.0, "Pause entre deux passages")
+	assert_almost_eq(RewardWheelVisual.rim_glint(RewardWheelVisual.GLINT_PERIOD + 0.2), 0.2 / RewardWheelVisual.GLINT_DURATION, 0.001, "Il revient")
+
+
+func test_les_eclats_legendary_scintillent_chacun_a_son_rythme() -> void:
+	assert_ne(RewardWheelVisual.sparkle_level(0, 0.5), RewardWheelVisual.sparkle_level(1, 0.5))
+	assert_between(RewardWheelVisual.sparkle_level(2, 0.9), 0.0, 1.0)

@@ -2,12 +2,15 @@
 class_name RewardWheelVisual
 extends Control
 
-# Roue des recompenses facon jeu tele (affichage seulement) : cases aux couleurs franches de leur
-# rarete, fins separateurs blancs, l'icone de chaque lot dans un rond blanc pres du bord (toujours
-# droite), bord dore avec des ampoules qui font un chenillard pendant la rotation, moyeu « HR » et
-# aiguille rouge en haut qui bascule quand une case passe. Une tenue deja gagnee garde sa case,
-# grisee avec une coche verte. Un seul reflet fait le tour de la roue et ne se voit que sur les cases
-# Legendary encore a gagner.
+# Roue des recompenses facon jeu tele (affichage seulement), en relief : cases en degrade aux
+# couleurs de leur rarete avec un motif par rarete (rayures Rare, etoiles Epic, eclats qui
+# scintillent Legendary), fins separateurs blancs ombres, portrait en couleur de chaque tenue dans un
+# rond pres du bord (toujours droit), bord dore metallique avec ombre portee, ampoules, moyeu « HR »
+# brillant et aiguille rouge en haut qui bascule quand une case passe. Une tenue deja gagnee garde sa
+# case, grise et sans motif, avec une coche verte. Un seul reflet fait le tour de la roue et ne se
+# voit que sur les cases Legendary encore a gagner.
+# Au repos la roue ne tourne pas, mais les lumieres vivent : les ampoules ondulent en vagues et un
+# eclat court regulierement sur le bord dore. Pendant la rotation, les ampoules font un chenillard.
 # La case i commence a l'aiguille et suit le sens horaire, decalee de angle (voir RewardWheel.segment_at).
 # Avec top_only, la roue est grande et centree sur le bord bas : seule sa moitie haute se voit.
 
@@ -19,26 +22,56 @@ const OWNED_MIX := 0.92
 const OWNED_ICON_TINT := Color(1, 1, 1, 0.4)
 const CHECK_COLOR := Color(0.22, 0.62, 0.32, 1)
 const SEPARATOR_COLOR := Color(1, 1, 1, 0.95)
+const SEPARATOR_SHADOW := Color(0, 0, 0, 0.2)
 const RIM_COLOR := Color(0.86, 0.66, 0.22, 1)
+const RIM_LIGHT := Color(1, 0.88, 0.5, 1)
 const RIM_DARK := Color(0.5, 0.34, 0.1, 1)
 const PEG_COLOR := Color(0.96, 0.82, 0.38, 1)
 const POINTER_COLOR := Color(0.84, 0.15, 0.22, 1)
 const BULB_ON := Color(1, 0.97, 0.78, 1)
 const BULB_OFF := Color(0.62, 0.45, 0.2, 1)
+const SHADOW_COLOR := Color(0, 0, 0, 0.22)
+const SHADOW_OFFSET := Vector2(5, 7)
 const RIM_WIDTH := 16.0
 # Place laissee au-dessus de la roue pour l'aiguille et son pivot
 const POINTER_ROOM := 16.0
-# Ampoules du bord : nombre, et pas du chenillard pendant la rotation (par seconde)
+# Relief des cases : plus sombres au centre, plus claires au bord
+const SLICE_CENTER_DARKEN := 0.22
+const SLICE_EDGE_LIGHTEN := 0.1
+# Ampoules du bord : nombre, pas du chenillard pendant la rotation (par seconde), et au repos des
+# vagues de lumiere (vitesse, decalage d'une ampoule a la suivante, eclat minimal)
 const BULBS := 36
 const CHASE_RATE := 12.0
-# Icones : rond blanc a cette part du rayon, photo a l'interieur
+const WAVE_SPEED := 2.4
+const WAVE_STEP := 0.45
+const WAVE_FLOOR := 0.2
+const CHASE_OFF := 0.15
+# Eclat qui court sur le bord dore au repos : une fois toutes les GLINT_PERIOD secondes, pendant
+# GLINT_DURATION, de gauche a droite sur la moitie haute
+const GLINT_PERIOD := 3.5
+const GLINT_DURATION := 1.1
+const GLINT_LENGTH := 0.35
+# Icones : rond blanc a cette part du rayon, portrait ou dessin de blague a l'interieur
 const ICON_AT := 0.78
-const ICON_RADIUS := 30.0
-const ICON_PHOTO_SIZE := Vector2(42, 50)
+const ICON_RADIUS := 32.0
+const PORTRAIT_RADIUS := 29.5
 const ICON_JOKE_SIZE := Vector2(48, 48)
-const ICON_SILHOUETTE := Color(0.2, 0.22, 0.27, 1)
 # Hauteur sur laquelle une icone s'estompe avant la coupe du bas
 const ICON_FADE := 40.0
+# Motifs par rarete (rien sur une Common, une blague ou une tenue gagnee)
+const STRIPES := "stripes"
+const STARS := "stars"
+const SPARKLES := "sparkles"
+const PATTERN_COLOR := Color(1, 1, 1, 0.2)
+# Rayons des rayures (part du rayon) et places des etoiles et des eclats (part de la largeur de la
+# case, part du rayon) : entre le moyeu et le rond de l'icone, ou juste sous le bord
+const STRIPE_RADII := [0.3, 0.38, 0.46, 0.54, 0.62, 0.93]
+const STRIPE_WIDTH := 5.0
+const SPOTS := [Vector2(0.32, 0.34), Vector2(0.68, 0.4), Vector2(0.45, 0.5), Vector2(0.27, 0.6),
+	Vector2(0.72, 0.6), Vector2(0.5, 0.94)]
+const HUB_SHARE := 0.18
+const ICON_RING_SHARE := 0.1
+const SPARKLE_SPEED := 3.0
 # Reflet qui fait le tour de la roue (radians par seconde, largeur en radians)
 const SHINE_SPEED := 1.4
 const SHINE_WIDTH := 0.5
@@ -87,7 +120,7 @@ func kick(strength := 1.0) -> void:
 func _process(delta: float) -> void:
 	if _flap > 0.0:
 		_flap = maxf(_flap - delta * FLAP_DECAY, 0.0)
-	# Le reflet et le chenillard bougent tout le temps
+	# Ampoules, eclats et reflet bougent tout le temps
 	queue_redraw()
 
 
@@ -134,7 +167,40 @@ static func colors_for(list: Array) -> Array:
 	return colors
 
 
-# Une icone par case : la photo de la tenue (sans fond ni cadre) ou le dessin de la blague
+# Motif d'une case : selon la rarete d'une tenue encore a gagner, rien sinon
+static func pattern_for(segment: Dictionary) -> String:
+	if segment.get("kind", "") != RewardWheel.OUTFIT or segment.get("owned", false):
+		return ""
+	match segment.get("rarity", ""):
+		Rarity.RARE:
+			return STRIPES
+		Rarity.EPIC:
+			return STARS
+		Rarity.LEGENDARY:
+			return SPARKLES
+	return ""
+
+
+# Eclat d'une ampoule (0 a 1) a l'instant t : chenillard pendant la rotation, vagues au repos
+static func bulb_level(index: int, t: float, is_spinning: bool) -> float:
+	if is_spinning:
+		return 1.0 if (index + int(t * CHASE_RATE)) % 3 == 0 else CHASE_OFF
+	var wave := maxf(sin(t * WAVE_SPEED - index * WAVE_STEP), 0.0)
+	return WAVE_FLOOR + (1.0 - WAVE_FLOOR) * wave * wave
+
+
+# Avancee (0 a 1) de l'eclat qui court sur le bord a l'instant t, -1 entre deux passages
+static func rim_glint(t: float) -> float:
+	var progress := fposmod(t, GLINT_PERIOD) / GLINT_DURATION
+	return progress if progress < 1.0 else -1.0
+
+
+# Eclat d'un scintillement de case Legendary (0 a 1), chaque place a sa phase
+static func sparkle_level(spot: int, t: float) -> float:
+	return maxf(sin(t * SPARKLE_SPEED + spot * 1.7), 0.0)
+
+
+# Une icone par case : le portrait en couleur de la tenue ou le dessin de la blague
 func _rebuild_icons() -> void:
 	if not is_inside_tree():
 		return
@@ -149,15 +215,10 @@ func _rebuild_icons() -> void:
 			joke.size = ICON_JOKE_SIZE
 			icon = joke
 		else:
-			var photo := IdPhoto.new()
-			photo.icon_id = segment.get("id", "classic")
-			photo.background = Color(0, 0, 0, 0)
-			photo.silhouette = ICON_SILHOUETTE
-			photo.scanline_color = Color(0, 0, 0, 0)
-			photo.framed = false
-			photo.clip_contents = true
-			photo.size = ICON_PHOTO_SIZE
-			icon = photo
+			var portrait := OutfitPortrait.new()
+			portrait.icon_id = segment.get("id", "classic")
+			portrait.size = Vector2.ONE * PORTRAIT_RADIUS * 2.0
+			icon = portrait
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(icon)
 		_icons.append(icon)
@@ -188,47 +249,110 @@ func icons() -> Array[Control]:
 	return _icons
 
 
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
 func _draw() -> void:
 	var center := wheel_center()
 	var radius := wheel_radius()
 	if radius <= 0.0:
 		return
-	draw_circle(center, radius + RIM_WIDTH, RIM_DARK)
-	draw_circle(center, radius + RIM_WIDTH - 2.0, RIM_COLOR)
+	var now := _now()
+	draw_circle(center + SHADOW_OFFSET, radius + RIM_WIDTH + 1.0, SHADOW_COLOR)
+	_draw_rim(center, radius)
 	var count := segments.size()
 	if count == 0:
 		draw_circle(center, radius, JOKE_COLOR)
 	var width := TAU / maxi(count, 1)
 	var colors := colors_for(segments)
 	for i in count:
-		_draw_slice(center, radius, slice_start(i), width, colors[i])
+		var start := slice_start(i)
+		_draw_slice(center, radius, start, width, colors[i])
+		_draw_pattern(center, radius, start, width, pattern_for(segments[i]), now)
 		if segments[i].get("rarity", "") == Rarity.LEGENDARY and not segments[i].get("owned", false):
-			_draw_shine(center, radius, slice_start(i), width)
+			_draw_shine(center, radius, start, width)
+	# Biseau : un liseré clair sous le bord, une ombre autour du moyeu
+	draw_arc(center, radius - 3.0, 0.0, TAU, 160, Color(1, 1, 1, 0.22), 4.0)
+	draw_arc(center, radius * HUB_SHARE + 8.0, 0.0, TAU, 64, Color(0, 0, 0, 0.12), 10.0)
 	for i in count:
-		draw_line(center, center + Vector2.from_angle(slice_start(i)) * radius, SEPARATOR_COLOR, 2.0)
-	draw_arc(center, radius, 0.0, TAU, 96, RIM_DARK, 2.0)
+		var direction := Vector2.from_angle(slice_start(i))
+		var normal := direction.orthogonal() * 1.5
+		draw_line(center + normal, center + normal + direction * radius, SEPARATOR_SHADOW, 3.0)
+		draw_line(center, center + direction * radius, SEPARATOR_COLOR, 2.0)
+	draw_arc(center, radius, 0.0, TAU, 160, RIM_DARK, 2.5)
 	for i in count:
 		var fade := slice_fade(i)
 		if fade > 0.0:
-			_draw_icon_plate(icon_center(i), segments[i].get("owned", false), fade)
-	_draw_bulbs(center, radius)
+			_draw_icon_plate(icon_center(i), colors[i], segments[i].get("owned", false), fade)
+	_draw_bulbs(center, radius, now)
+	_draw_glint(center, radius, now)
 	_draw_hub(center, radius)
 	_draw_pointer(center, radius)
+
+
+# Bord dore metallique : sombre dehors, une bande claire au milieu, un reflet en haut a gauche
+func _draw_rim(center: Vector2, radius: float) -> void:
+	draw_circle(center, radius + RIM_WIDTH, RIM_DARK)
+	draw_circle(center, radius + RIM_WIDTH - 1.5, RIM_COLOR)
+	draw_arc(center, radius + RIM_WIDTH * 0.55, 0.0, TAU, 160, Color(RIM_LIGHT, 0.55), RIM_WIDTH * 0.3)
+	draw_arc(center, radius + RIM_WIDTH - 3.0, PI * 1.08, PI * 1.42, 40, Color(1, 1, 0.92, 0.75), 2.0)
 
 
 func _draw_slice(center: Vector2, radius: float, start: float, width: float, color: Color) -> void:
 	if width <= 0.001:
 		return
 	var points := PackedVector2Array([center])
+	var tints := PackedColorArray([color.darkened(SLICE_CENTER_DARKEN)])
 	var steps := maxi(int(width / 0.06), 3)
 	for s in steps + 1:
 		points.append(center + Vector2.from_angle(start + width * s / steps) * radius)
+		tints.append(color.lightened(SLICE_EDGE_LIGHTEN))
+	draw_polygon(points, tints)
+
+
+func _draw_pattern(center: Vector2, radius: float, start: float, width: float, pattern: String, now: float) -> void:
+	match pattern:
+		STRIPES:
+			# Marge pour que les rayures ne touchent pas les separateurs
+			var margin := 0.012
+			for share: float in STRIPE_RADII:
+				draw_arc(center, radius * share, start + margin, start + width - margin, 12, PATTERN_COLOR, STRIPE_WIDTH)
+		STARS:
+			for spot: Vector2 in SPOTS:
+				_draw_star(_spot_position(center, radius, start, width, spot), 6.0, Color(1, 1, 1, 0.38))
+		SPARKLES:
+			for k in SPOTS.size():
+				var level := sparkle_level(k, now)
+				if level > 0.05:
+					_draw_sparkle(_spot_position(center, radius, start, width, SPOTS[k]), 4.0 + 5.0 * level,
+						Color(1, 1, 0.9, 0.85 * level))
+
+
+func _spot_position(center: Vector2, radius: float, start: float, width: float, spot: Vector2) -> Vector2:
+	return center + Vector2.from_angle(start + width * spot.x) * radius * spot.y
+
+
+func _draw_star(at: Vector2, size_px: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	for k in 10:
+		var reach := size_px if k % 2 == 0 else size_px * 0.45
+		points.append(at + Vector2.from_angle(-PI / 2.0 + PI * k / 5.0) * reach)
 	draw_colored_polygon(points, color)
+
+
+# Eclat a quatre branches
+func _draw_sparkle(at: Vector2, size_px: float, color: Color) -> void:
+	var thin := size_px * 0.22
+	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -size_px), at + Vector2(thin, 0), at + Vector2(0, size_px),
+		at + Vector2(-thin, 0)]), color)
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-size_px, 0), at + Vector2(0, -thin), at + Vector2(size_px, 0),
+		at + Vector2(0, thin)]), color)
 
 
 # Angle a l'ecran du reflet commun : il tourne avec la roue, a SHINE_SPEED de plus
 func shine_angle() -> float:
-	return -PI / 2.0 + angle + fposmod(Time.get_ticks_msec() / 1000.0 * SHINE_SPEED, TAU)
+	return -PI / 2.0 + angle + fposmod(_now() * SHINE_SPEED, TAU)
 
 
 # On ne dessine que la partie du reflet commun qui tombe dans cette case, plus claire au milieu
@@ -256,10 +380,13 @@ func _shine_alpha(at: float, sweep: float) -> float:
 	return SHINE_ALPHA * clampf(1.0 - absf(at - sweep) / (SHINE_WIDTH / 2.0), 0.0, 1.0)
 
 
-# Rond blanc sous l'icone ; une tenue gagnee a un rond gris et une coche verte
-func _draw_icon_plate(at: Vector2, owned: bool, alpha := 1.0) -> void:
-	draw_circle(at, ICON_RADIUS + 2.0, Color(0, 0, 0, 0.12 * alpha))
+# Rond blanc sous l'icone, cercle a la couleur de la case, relief en bas ; une tenue gagnee a un rond
+# gris et une coche verte
+func _draw_icon_plate(at: Vector2, color: Color, owned: bool, alpha := 1.0) -> void:
+	draw_circle(at + Vector2(1.5, 2.5), ICON_RADIUS + 2.0, Color(0, 0, 0, 0.18 * alpha))
+	draw_circle(at, ICON_RADIUS + 2.0, Color(color.darkened(0.3), alpha))
 	draw_circle(at, ICON_RADIUS, Color(Color(0.92, 0.92, 0.9) if owned else Color.WHITE, alpha))
+	draw_arc(at, ICON_RADIUS - 1.5, PI * 0.15, PI * 0.85, 16, Color(0, 0, 0, 0.08 * alpha), 3.0)
 	if owned:
 		var badge := at + Vector2(ICON_RADIUS - 2.0, -ICON_RADIUS * 0.45)
 		draw_circle(badge, 9.0, Color(CHECK_COLOR, alpha))
@@ -267,22 +394,47 @@ func _draw_icon_plate(at: Vector2, owned: bool, alpha := 1.0) -> void:
 			Color(1, 1, 1, alpha), 2.0)
 
 
-# Ampoules fixes sur le bord : toutes allumees au repos, en chenillard pendant la rotation
-func _draw_bulbs(center: Vector2, radius: float) -> void:
-	var step := int(Time.get_ticks_msec() / 1000.0 * CHASE_RATE)
+# Ampoules fixes sur le bord : vagues au repos, chenillard pendant la rotation
+func _draw_bulbs(center: Vector2, radius: float, now: float) -> void:
 	for i in BULBS:
 		var at := center + Vector2.from_angle(-PI / 2.0 + TAU * i / BULBS) * (radius + RIM_WIDTH / 2.0)
-		var lit := not spinning or (i + step) % 3 == 0
-		if lit:
-			draw_circle(at, 5.0, Color(BULB_ON, 0.35))
-		draw_circle(at, 3.2, BULB_ON if lit else BULB_OFF)
+		var level := bulb_level(i, now, spinning)
+		draw_circle(at, 4.0 + 3.0 * level, Color(BULB_ON, 0.4 * level))
+		draw_circle(at, 3.4, BULB_OFF.lerp(BULB_ON, level))
+		draw_circle(at + Vector2(-1, -1), 1.2, Color(1, 1, 1, 0.8 * level))
+
+
+# Eclat qui court sur la moitie haute du bord dore, au repos
+func _draw_glint(center: Vector2, radius: float, now: float) -> void:
+	if spinning:
+		return
+	var progress := rim_glint(now)
+	if progress < 0.0:
+		return
+	var head := PI + PI * progress
+	var ring := radius + RIM_WIDTH * 0.55
+	var steps := 8
+	for s in steps:
+		var a := head - GLINT_LENGTH * float(s) / steps
+		var b := head - GLINT_LENGTH * float(s + 1) / steps
+		var alpha := 0.9 * (1.0 - float(s) / steps) * sin(PI * progress)
+		draw_arc(center, ring, b, a, 4, Color(1, 1, 0.95, alpha), RIM_WIDTH * 0.5)
 
 
 func _draw_hub(center: Vector2, radius: float) -> void:
-	var hub := radius * 0.18
+	var hub := radius * HUB_SHARE
 	draw_circle(center, hub + 3.0, RIM_DARK)
-	draw_circle(center, hub, RIM_COLOR)
-	draw_arc(center, hub * 0.75, 0.0, TAU, 32, RIM_DARK, 2.0)
+	# Degrade : plus clair en haut a gauche
+	var points := PackedVector2Array()
+	var tints := PackedColorArray()
+	var light := center + Vector2(-hub * 0.3, -hub * 0.35)
+	points.append(light)
+	tints.append(RIM_LIGHT)
+	for s in 49:
+		points.append(center + Vector2.from_angle(TAU * s / 48.0) * hub)
+		tints.append(RIM_COLOR.darkened(0.12))
+	draw_polygon(points, tints)
+	draw_arc(center, hub * 0.75, 0.0, TAU, 48, Color(RIM_DARK, 0.7), 2.0)
 	var font := get_theme_font("font", "Label")
 	# Roue coupee par le bas : le texte remonte dans la moitie visible du moyeu
 	var size_px := int(hub * (0.5 if top_only else 0.8))
@@ -295,12 +447,17 @@ func _draw_hub(center: Vector2, radius: float) -> void:
 # Aiguille au-dessus de la roue, pointe vers le bas, pivot en haut ; elle bascule a gauche quand une case passe
 func _draw_pointer(center: Vector2, radius: float) -> void:
 	var pivot := center - Vector2(0, radius + RIM_WIDTH + 6.0)
-	var length := RIM_WIDTH + 26.0
+	var length := RIM_WIDTH + 28.0
 	draw_set_transform(pivot, -_flap * FLAP_ANGLE, Vector2.ONE)
-	var tip := PackedVector2Array([Vector2(-11, 0), Vector2(11, 0), Vector2(0, length)])
-	draw_colored_polygon(PackedVector2Array([tip[0] + Vector2(2, 3), tip[1] + Vector2(2, 3), tip[2] + Vector2(2, 3)]), Color(0, 0, 0, 0.3))
-	draw_colored_polygon(tip, POINTER_COLOR)
-	draw_polyline(PackedVector2Array([tip[0], tip[1], tip[2], tip[0]]), POINTER_COLOR.darkened(0.4), 2.0)
+	var left := Vector2(-12, 0)
+	var right := Vector2(12, 0)
+	var tip := Vector2(0, length)
+	draw_colored_polygon(PackedVector2Array([left + Vector2(2, 3), right + Vector2(2, 3), tip + Vector2(2, 3)]), Color(0, 0, 0, 0.3))
+	draw_colored_polygon(PackedVector2Array([left, right, tip]), POINTER_COLOR)
+	# Moitie gauche plus claire : l'aiguille a deux faces
+	draw_colored_polygon(PackedVector2Array([left, Vector2.ZERO, tip]), POINTER_COLOR.lightened(0.25))
+	draw_polyline(PackedVector2Array([left, right, tip, left]), POINTER_COLOR.darkened(0.45), 2.0, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	draw_circle(pivot, 7.0, RIM_DARK)
-	draw_circle(pivot, 3.0, PEG_COLOR)
+	draw_circle(pivot, 8.0, RIM_DARK)
+	draw_circle(pivot, 6.0, RIM_COLOR)
+	draw_circle(pivot + Vector2(-2, -2), 2.2, Color(1, 1, 0.9, 0.9))

@@ -21,8 +21,6 @@ const PEOPLE := ["classic", "tie", "glasses", "bun", "cap", "shades", "safety", 
 @export var silhouette := Color(0.45, 0.75, 0.5, 1)
 @export var scanline_color := Color(0, 0, 0, 0.25)
 @export var scanline_spacing := 4.0
-# Cadre sombre autour de la photo (sans cadre sur les cases de la roue des recompenses)
-@export var framed := true
 
 
 static func supports(id: String) -> bool:
@@ -47,8 +45,7 @@ func _draw() -> void:
 	while y < size.y:
 		draw_line(Vector2(0, y), Vector2(size.x, y), scanline_color, 1.0)
 		y += scanline_spacing
-	if framed:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.6), false, 2.0)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.6), false, 2.0)
 
 
 func _dark() -> Color:
