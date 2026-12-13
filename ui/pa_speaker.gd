@@ -3,7 +3,8 @@ class_name PaSpeaker
 extends Control
 
 # Haut-parleur de sonorisation fixe au mur du menu : plaque grise, grille ronde, "PA SYSTEM",
-# et des ondes qui suivent le volume (aucune a zero, barrees de rouge). Le curseur est un enfant.
+# et des ondes qui suivent le volume (aucune a zero, barrees de rouge). Les curseurs sont des
+# enfants : le volume general, et dessous celui de la musique, precede d'une note et de "Music".
 
 const PLATE := Color(0.33, 0.34, 0.37, 1)
 const PLATE_EDGE := Color(0.22, 0.23, 0.25, 1)
@@ -47,6 +48,19 @@ func _draw() -> void:
 	draw_string(font, Vector2(74, 30), "PA SYSTEM", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, TEXT)
 	draw_string(font, Vector2(74, 50), "Volume", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT.darkened(0.25))
 	_draw_waves(Vector2(size.x - 26, 42))
+	_draw_music_label(font)
+
+
+# Note de musique et "Music" devant le second curseur
+func _draw_music_label(font: Font) -> void:
+	var slider := get_node_or_null("Musique") as Control
+	if slider == null:
+		return
+	var mid := slider.position.y + slider.size.y / 2.0
+	draw_circle(Vector2(18, mid + 4), 3.0, WAVE)
+	draw_line(Vector2(20.5, mid + 4), Vector2(20.5, mid - 7), WAVE, 1.5)
+	draw_line(Vector2(20.5, mid - 7), Vector2(25, mid - 4), WAVE, 1.5)
+	draw_string(font, Vector2(28, mid + 5), "Music", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT.darkened(0.25))
 
 
 func _draw_grille() -> void:

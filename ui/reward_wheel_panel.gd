@@ -15,6 +15,8 @@ signal closed
 # Pieces ou tenues changees : le jeu sauvegarde et met a jour l'objet du mur
 signal changed
 signal outfit_worn(id: String)
+# Debut du tirage (true) et fin de la revelation (false) : le jeu baisse la musique de la roue entre les deux
+signal busy_changed(busy: bool)
 
 const SPIN_DURATION := 4.0
 const TURNS := 4
@@ -311,6 +313,7 @@ func spin() -> Dictionary:
 	_set_dark(true)
 	_aim_spotlight()
 	Sfx.play(SoundBank.WHEEL_DRUMROLL)
+	busy_changed.emit(true)
 	changed.emit()
 	_refresh()
 	# Rien n'a le focus pendant la rotation : les boutons sont grises
@@ -422,6 +425,7 @@ func _play_effects(effect: Dictionary, tier: String) -> void:
 # Fin de la revelation : la lumiere revient, la case gagnee se grise et on peut rejouer
 func _end_reveal() -> void:
 	_revealing = false
+	busy_changed.emit(false)
 	_set_dark(false)
 	for shown: CanvasItem in [_rays, _legendary_stamp]:
 		if shown.visible:

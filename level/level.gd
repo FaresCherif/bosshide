@@ -135,6 +135,9 @@ var _spotter := HrWarning.Spotter.WATCHING
 
 
 func _ready() -> void:
+	# Lance seul (F6, scenes de test), le niveau joue sa musique ; dans le jeu, Game l'a deja lancee
+	if Music.current == MusicRules.NONE:
+		Music.start_level()
 	# Decor d'open space en parallaxe, ajoute a tous les niveaux
 	if not has_node("Decor"):
 		add_child(BACKDROP_SCENE.instantiate())
@@ -440,6 +443,7 @@ func _physics_process(delta: float) -> void:
 		Sfx.play(SoundBank.HEARTBEAT)
 	if _progress.can_move() and _score.is_time_up(time_limit):
 		_fail(HrWarning.Spotter.TIME_UP)
+	_update_music_tension()
 	_update_whistle(delta)
 	_update_quiz_reaction(delta)
 	_refresh_desks()
@@ -451,6 +455,43 @@ func _physics_process(delta: float) -> void:
 	_refresh_passage_prompts()
 	if _colleague:
 		_colleague.set_asking(_quiz.is_talking())
+
+
+# Couche tension de la musique : le joueur dans la zone d'un Boss, une patrouille ou une RH proche
+# (meme couloir, pas derriere une porte fermee) ou attiree, ou les dernieres secondes du chrono
+func _update_music_tension() -> void:
+	if not _progress.can_move():
+		return
+	var time_warning := time_limit > 0.0 and _score.time_left(time_limit) <= LevelScore.TIME_WARNING
+	Music.set_tension(MusicRules.tension_wanted(_in_boss_zone(), _manager_near(), _manager_attracted(), time_warning))
+
+
+func _in_boss_zone() -> bool:
+	for manager in _managers:
+		if not manager.has_method("zone_width"):
+			continue
+		var dx: float = _player.global_position.x - manager.global_position.x
+		if MusicRules.in_zone(dx, manager.zone_width()) and LineOfSight.can_see(manager, _player, _doors):
+			return true
+	return false
+
+
+func _manager_near() -> bool:
+	for manager: Node2D in _patrolling_managers + _hr_managers:
+		var dx: float = _player.global_position.x - manager.global_position.x
+		if MusicRules.manager_near(dx, manager.lane == _player.lane()) and LineOfSight.can_see(manager, _player, _doors):
+			return true
+	return false
+
+
+func _manager_attracted() -> bool:
+	for patrol in _patrolling_managers:
+		if patrol.is_attracted():
+			return true
+	for hr in _hr_managers:
+		if hr.is_alerted():
+			return true
+	return false
 
 
 # Pendant la question, le joueur est bloque et protege ; la reaction qui suit n'est qu'affichee
@@ -1081,6 +1122,8 @@ func _enter_closet() -> void:
 func _succeed(score: int, via_closet := false) -> void:
 	_progress.reach_goal()
 	_freeze_level()
+	# La fanfare joue seule
+	Music.end_level()
 	_player.visible = false
 	var time_text := LevelScore.format_time(_score.elapsed())
 	_success_details.text = LevelResult.closet_details(time_text, score) if via_closet else LevelResult.details(time_text, score)
@@ -1128,6 +1171,8 @@ func _fail(cause: HrWarning.Spotter) -> void:
 	_spotter = cause
 	_progress.fail()
 	_freeze_level()
+	# Le dun dun DUN joue seul
+	Music.end_level()
 	_take_surveillance_shot()
 	_fill_hr_warning()
 	_game_over_message.visible = _progress.is_game_over()

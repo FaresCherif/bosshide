@@ -97,6 +97,8 @@ var _screen := Screen.MENU
 @onready var _speaker: PaSpeaker = $Interface/MenuPrincipal/HautParleur
 @onready var _menu_volume: HSlider = $Interface/MenuPrincipal/HautParleur/Volume
 @onready var _pause_volume: HSlider = $Interface/Pause/Son/Volume
+@onready var _menu_music: HSlider = $Interface/MenuPrincipal/HautParleur/Musique
+@onready var _pause_music: HSlider = $Interface/Pause/Musique/Volume
 @onready var _keyboard_button: Button = $Interface/MenuPrincipal/Clavier
 @onready var _pause_keys_button: Button = $Interface/Pause/Boutons/Touches
 @onready var _key_form: KeyForm = $Interface/Touches
@@ -117,11 +119,14 @@ func _ready() -> void:
 	_wheel_panel.closed.connect(_close_wheel)
 	_wheel_panel.changed.connect(_on_rewards_changed)
 	_wheel_panel.outfit_worn.connect(_wear_outfit)
+	_wheel_panel.busy_changed.connect(_on_wheel_busy_changed)
 	_wheel_button.pressed.connect(_open_wheel)
 	_show_coins()
 	_pause_keys_button.pressed.connect(_open_key_form)
 	for slider in [_menu_volume, _pause_volume]:
 		slider.value_changed.connect(_on_volume_changed)
+	for slider in [_menu_music, _pause_music]:
+		slider.value_changed.connect(_on_music_volume_changed)
 	_show_volume()
 	# Chaque bouton du jeu clique, y compris ceux crees ensuite (post-its, niveaux)
 	get_tree().node_added.connect(_add_click)
@@ -243,12 +248,25 @@ func _on_volume_changed(value: float) -> void:
 	Sfx.play(SoundBank.CLICK)
 
 
+# Le curseur Music ne regle que la musique (bus Music), sous le volume general
+func _on_music_volume_changed(value: float) -> void:
+	_sound.set_music_volume(value)
+	_show_volume()
+	_sound.save()
+	Sfx.play(SoundBank.CLICK)
+
+
 func _show_volume() -> void:
 	for slider in [_menu_volume, _pause_volume]:
 		slider.set_value_no_signal(_sound.volume())
+	for slider in [_menu_music, _pause_music]:
+		slider.set_value_no_signal(_sound.music_volume())
 	_speaker.level = _sound.volume()
 	AudioServer.set_bus_volume_db(0, _sound.volume_db())
 	AudioServer.set_bus_mute(0, _sound.is_muted())
+	var music_bus := AudioServer.get_bus_index(Music.BUS)
+	AudioServer.set_bus_volume_db(music_bus, _sound.music_volume_db())
+	AudioServer.set_bus_mute(music_bus, _sound.is_music_muted())
 
 
 # Choix d'icone : post-it avec la photo dessinee et son nom ; une tenue pas encore gagnee
@@ -441,6 +459,11 @@ func _close_wheel() -> void:
 	_wheel_button.call_deferred("grab_focus")
 
 
+# Pendant le tirage, la musique de la roue laisse la place au tambour et aux fanfares
+func _on_wheel_busy_changed(busy: bool) -> void:
+	Music.set_gain(MusicRules.WHEEL_BUSY_DB if busy else 0.0)
+
+
 # Un tour vient d'etre paye : solde et tenues sauvegardes tout de suite
 func _on_rewards_changed() -> void:
 	_save()
@@ -469,6 +492,7 @@ func _set_menu_enabled(enabled: bool) -> void:
 	for button in _menu_buttons():
 		button.disabled = not enabled
 	_menu_volume.editable = enabled
+	_menu_music.editable = enabled
 
 
 # Post-it de niveau : bouton ligne, punaise au coin, tampon LOCKED si verrouille
@@ -528,6 +552,14 @@ func _set_screen(screen: Screen) -> void:
 	_pause.visible = shown == Screen.PAUSE
 	_end_screen.visible = shown == Screen.END
 	_key_form.visible = screen == Screen.KEYS
+	_play_music()
+
+
+# La musique suit l'ecran (MusicRules) ; quitter un niveau pour la pause le met en attente
+func _play_music() -> void:
+	var names := Screen.keys()
+	var shown: String = names[_keys_return] if _screen == Screen.KEYS else names[_screen]
+	Music.play(MusicRules.track_for(names[_screen], names[_keys_return]), MusicRules.gain_db_for(shown))
 
 
 func _show_menu() -> void:
@@ -575,6 +607,8 @@ func _load_current_level() -> void:
 			_show_annual_review()
 		return
 	_set_screen(Screen.LEVEL)
+	# Chaque niveau (et chaque rejeu) repart du debut de sa musique
+	Music.start_level()
 	var scene: PackedScene = load(_sequence.current_path())
 	_level = scene.instantiate()
 	_level.name = LEVEL_NODE_NAME

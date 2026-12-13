@@ -114,6 +114,11 @@ func _sees(body: Node2D) -> bool:
 	return _watch.sees(body.global_position.x - global_position.x, _zone_width)
 
 
+# Largeur de la zone de detection (les deux couloirs) : la musique se tend quand le joueur y entre
+func zone_width() -> float:
+	return _zone_width
+
+
 # Tranche du cone regarde aux pieds du couloir 2 (x local au Boss, tel qu'il est dessine)
 func lane_2_span() -> Vector2:
 	var center := _watch.look_center(_zone_width)
