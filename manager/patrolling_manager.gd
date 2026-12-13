@@ -16,6 +16,9 @@ const SHADOW_WIDTH := 44.0
 
 # Portes du niveau (donnees par le niveau) : le manager ne voit pas a travers une porte fermee
 var doors: Array = []
+# Murs de sa portion du couloir 2 (de x a x, x du niveau ; donnes par le niveau) : murs des portes,
+# ouvertes ou non, du couloir 2 et des toilettes. Sa vue s'arrete au premier, meme quand il est attire.
+var walls: Array = []
 var _patrol: ManagerPatrol
 # Decalage de parallaxe du dessin (couloir 2 seulement), donne par le niveau
 var _view_offset := 0.0
@@ -43,7 +46,7 @@ func _physics_process(delta: float) -> void:
 	_patrol.update(delta)
 	_refresh_display()
 	for body in _zone.get_overlapping_bodies():
-		if LineOfSight.can_see(self, body, doors):
+		if LineOfSight.can_see(self, body, doors) and not LineOfSight.walled(global_position.x, body.global_position.x, walls):
 			body_spotted.emit(body)
 
 
@@ -90,10 +93,12 @@ func _walk_frames() -> SpriteFrames:
 func _refresh_display() -> void:
 	position.x = _patrol.get_x()
 	var direction := _patrol.get_direction()
-	_zone_shape.position.x = direction * VISION_LENGTH / 2.0
+	var length := LineOfSight.reach(global_position.x, direction, VISION_LENGTH, walls)
+	(_zone_shape.shape as RectangleShape2D).size.x = maxf(length, 1.0)
+	_zone_shape.position.x = direction * length / 2.0
 	_zone_visual.apex = Vector2(direction * 6.0, PlayerLook.FEET_Y - EYES_HEIGHT * _lane_scale())
-	_zone_visual.left_x = minf(0.0, direction * VISION_LENGTH)
-	_zone_visual.right_x = maxf(0.0, direction * VISION_LENGTH)
+	_zone_visual.left_x = minf(0.0, direction * length)
+	_zone_visual.right_x = maxf(0.0, direction * length)
 	_body_visual.flip_h = _patrol.get_direction() < 0
 	var current_speed := _patrol.get_speed()
 	_body_visual.speed_scale = ManagerLook.walk_speed_scale(current_speed)

@@ -205,3 +205,21 @@ func test_une_patrouille_du_couloir_2_ne_voit_que_ce_couloir() -> void:
 	assert_eq(manager.get_node("Zone").collision_mask, LaneRules.layers(LaneRules.Lane.LANE_2), "Elle ne voit que le couloir 2")
 	assert_eq(manager.z_index, LaneRules.LANE_2_Z_INDEX, "Elle est derriere la cloison basse")
 	assert_lt(manager.get_node("Visuel").scale.x, _add_manager().get_node("Visuel").scale.x, "Plus petite, comme le joueur du couloir 2")
+
+
+# Dans le couloir 2, les murs (de x a x) de sa portion arretent sa vue et son cone
+func test_le_patrouilleur_ne_voit_pas_a_travers_un_mur() -> void:
+	var manager := _add_manager()
+	var wall := Vector2(manager.position.x - 60.0, manager.position.x - 36.0)
+	manager.walls = [wall]
+	watch_signals(manager)
+	_add_body_at(manager.position.x - 100.0)
+	await wait_physics_frames(5)
+	assert_signal_not_emitted(manager, "body_spotted", "Un mur cache le joueur au patrouilleur")
+	var cone: VisionCone = manager.get_node("ZoneVisuelle")
+	# Il a avance pendant ces images : la vue s'arrete a la face du mur tournee vers lui
+	var reach := manager.position.x - wall.y
+	assert_almost_eq(cone.left_x, -reach, 0.5, "Le cone s'arrete au mur")
+	var shape: RectangleShape2D = manager.get_node("Zone/CollisionShape2D").shape
+	assert_almost_eq(shape.size.x, reach, 0.5, "La zone aussi")
+	assert_eq(_add_manager().get_node("Zone/CollisionShape2D").shape.size.x, 150.0, "Une autre patrouille garde toute sa vue")

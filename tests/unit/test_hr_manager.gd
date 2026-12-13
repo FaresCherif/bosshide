@@ -148,3 +148,23 @@ func test_elle_fait_des_pas_presses_quand_elle_va_voir() -> void:
 	Sfx.played.clear()
 	visual.frame = 0
 	assert_has(Sfx.played, SoundBank.RUSH_STEP)
+
+
+func test_elle_ne_voit_pas_a_travers_un_mur() -> void:
+	var manager := _add_manager()
+	manager.walls = [Vector2(40, 64)]
+	watch_signals(manager)
+	_add_body_at(85.0)
+	await wait_physics_frames(5)
+	assert_signal_not_emitted(manager, "body_spotted", "Un mur la cache, a son poste")
+	assert_eq(_zone_span(manager), Vector2(-100, 40), "Sa bande s'arrete au mur")
+
+
+func test_en_allant_voir_elle_ne_voit_pas_a_travers_un_mur() -> void:
+	var manager := _add_manager()
+	manager.walls = [Vector2(-130, -106)]
+	manager.hear(-400.0)
+	manager._physics_process(0.5)
+	var span := _zone_span(manager)
+	assert_almost_eq(span.x, -106.0 - manager.position.x, 0.5, "De profil, sa vue s'arrete au mur")
+	assert_almost_eq(manager.get_node("ZoneVisuelle").span().x, span.x, 0.5, "Son cone aussi")

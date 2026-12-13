@@ -53,3 +53,21 @@ func test_sans_porte_fermee_sur_le_chemin_il_va_jusqu_a_la_cible() -> void:
 	assert_eq(LineOfSight.attraction_stop(500.0, -400.0, [], 180.0), -400.0, "Sans porte, il va a la cible")
 	assert_eq(LineOfSight.attraction_stop(500.0, 0.0, [-400.0], 180.0), 0.0, "La porte est apres la cible")
 	assert_eq(LineOfSight.attraction_stop(500.0, 0.0, [800.0], 180.0), 0.0, "La porte est derriere lui")
+
+
+# Un mur (de x a x) entre le manager et sa cible cache la vue : murs des portes, ouvertes ou non,
+# murs du couloir 2 et mur des toilettes, dans le couloir 2
+func test_un_mur_entre_les_deux_cache_la_vue() -> void:
+	assert_true(LineOfSight.walled(0.0, -150.0, [Vector2(-100, -76)]), "Mur entre les deux")
+	assert_true(LineOfSight.walled(-150.0, 0.0, [Vector2(-100, -76)]), "Dans les deux sens")
+	assert_false(LineOfSight.walled(0.0, -50.0, [Vector2(-100, -76)]), "Mur plus loin que la cible")
+	assert_false(LineOfSight.walled(0.0, 150.0, [Vector2(-100, -76)]), "Mur de l'autre cote")
+	assert_false(LineOfSight.walled(0.0, -150.0, []), "Aucun mur")
+
+
+func test_la_vue_s_arrete_au_premier_mur() -> void:
+	var walls := [Vector2(-100, -76), Vector2(80, 104)]
+	assert_almost_eq(LineOfSight.reach(0.0, -1, 150.0, walls), 76.0, 0.001, "A gauche, jusqu'au mur")
+	assert_almost_eq(LineOfSight.reach(0.0, 1, 150.0, walls), 80.0, 0.001, "A droite, jusqu'au mur")
+	assert_almost_eq(LineOfSight.reach(0.0, 1, 50.0, walls), 50.0, 0.001, "Mur trop loin : toute la vue")
+	assert_almost_eq(LineOfSight.reach(0.0, -1, 150.0, []), 150.0, 0.001, "Sans mur : toute la vue")

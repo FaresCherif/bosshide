@@ -31,5 +31,23 @@ static func attraction_stop(from_x: float, target_x: float, closed_doors_x: Arra
 	return stop
 
 
+# Vrai si un mur (de x a x) se trouve entre celui qui regarde et sa cible : dans le couloir 2, les murs
+# des portes (ouvertes ou non), ceux du couloir 2 et celui des toilettes
+static func walled(viewer_x: float, target_x: float, walls: Array) -> bool:
+	var near := minf(viewer_x, target_x)
+	var far := maxf(viewer_x, target_x)
+	return walls.any(func(wall: Vector2) -> bool: return wall.y > near and wall.x < far)
+
+
+# Portee de la vue depuis x, vers la gauche (direction -1) ou la droite (1) : elle s'arrete au premier mur
+static func reach(x: float, direction: float, length: float, walls: Array) -> float:
+	var result := length
+	for wall: Vector2 in walls:
+		var distance := (wall.x - x) if direction > 0.0 else (x - wall.y)
+		if distance >= 0.0:
+			result = minf(result, distance)
+	return result
+
+
 static func can_see(viewer: Node2D, target: Node2D, doors: Array) -> bool:
 	return not blocked(viewer.global_position.x, target.global_position.x, closed_doors_x(doors))

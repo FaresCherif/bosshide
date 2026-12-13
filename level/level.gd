@@ -199,6 +199,11 @@ func _add_depth() -> void:
 		corridor.set_cuts(door_walls + closed + [toilet_wall])
 		solid_spans.append_array(closed)
 		lane_2_walls.append_array(corridor.walls_x())
+	# Les managers du couloir 2 ne voient pas au-dela des murs de leur couloir
+	for manager: Node in _patrolling_managers + _hr_managers:
+		var corridor := _corridor_at(manager.global_position.x) if manager.lane == LaneRules.Lane.LANE_2 else null
+		if corridor != null:
+			manager.walls = corridor.blocks()
 	_depth_walls.clear()
 	for part: DepthWalls.Part in [DepthWalls.Part.FRONT, DepthWalls.Part.BACK]:
 		var walls := DepthWalls.new()

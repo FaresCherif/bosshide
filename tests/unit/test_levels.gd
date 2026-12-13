@@ -716,3 +716,30 @@ func test_le_post_it_est_colle_sur_un_mur() -> void:
 		for corridor: Corridor2 in corridors:
 			for passage: float in corridor.passages_x():
 				assert_gt(absf(x - passage), LaneRules.PASSAGE_WIDTH / 2.0 + visual.size.x / 2.0, "Pas dans une ouverture : %s" % path)
+
+
+# Les managers du couloir 2 ne voient pas au-dela des murs de leur portion, meme attires
+func test_les_managers_du_couloir_2_connaissent_les_murs_de_leur_couloir() -> void:
+	for path: String in Game.LEVELS:
+		var level: Node = add_child_autofree(load(path).instantiate())
+		for manager: Node in _in_group(level, "patrolling_managers") + _in_group(level, HR_GROUP):
+			if manager.lane != LaneRules.Lane.LANE_2:
+				assert_eq(manager.walls, [], "Le couloir 1 n'a pas de murs a part les portes : %s %s" % [manager.name, path])
+				continue
+			var corridor: Corridor2 = level._corridor_at(manager.global_position.x)
+			assert_eq(manager.walls, corridor.blocks(), "Murs du couloir 2 : %s %s" % [manager.name, path])
+
+
+func test_une_patrouille_du_couloir_2_attiree_ne_voit_pas_derriere_le_mur() -> void:
+	var level: Node = add_child_autofree(load(Game.LEVELS[9]).instantiate())
+	var patrol: Node2D = level.get_node("ManagerPatrouilleFond")
+	level._attract_patrols(level.get_node("Collegue").position.x, ManagerPatrol.RUSH_FACTOR)
+	# 4 s : arrivee au pas de course, et encore en attente (ManagerPatrol.ATTRACT_WAIT)
+	for i in 240:
+		patrol._physics_process(1.0 / 60.0)
+	assert_true(patrol.is_attracted(), "Encore attiree")
+	var cone: VisionCone = patrol.get_node("ZoneVisuelle")
+	var seen := Vector2(patrol.position.x + cone.left_x, patrol.position.x + cone.right_x)
+	for wall: Vector2 in patrol.walls:
+		assert_false(seen.x < wall.x and seen.y > wall.y, "La vue traverse le mur %s : %s" % [wall, seen])
+		assert_false(seen.x < wall.y - 0.5 and seen.y > wall.x + 0.5, "La vue entre dans le mur %s : %s" % [wall, seen])
