@@ -770,3 +770,16 @@ func test_le_fond_des_niveaux_sans_couloir_2_est_meuble() -> void:
 				return item["kind"] == DepthRules.BACK_CABINET and is_equal_approx(item["x"], boss.global_position.x))
 			assert_eq(under.size(), 1, "Le Boss %s depasse d'une armoire : %s" % [boss.name, path])
 		assert_true(decor in level._depth_nodes, "Le mobilier suit la parallaxe : %s" % path)
+
+
+# La zone du Boss (cone jusqu'au sol du couloir 1, z -1) passe devant la cloison basse (z -1) :
+# chaque cloison est dessinee avant les Boss
+func test_la_zone_du_boss_passe_devant_la_cloison() -> void:
+	for path: String in Game.LEVELS:
+		var level: Node = add_child_autofree(load(path).instantiate())
+		var partitions: Array = _in_group(level, Corridor2.GROUP)
+		if level.has_node("CloisonDuFond"):
+			partitions.append(level.get_node("CloisonDuFond"))
+		for boss: Node2D in _watching_managers(level):
+			for partition: Node in partitions:
+				assert_lt(partition.get_index(), boss.get_index(), "%s dessinee avant le cone de %s : %s" % [partition.name, boss.name, path])

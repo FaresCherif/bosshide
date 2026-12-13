@@ -320,6 +320,8 @@ func _add_back_floor(building: Vector2, walls: Array) -> void:
 	_back_partition.size = _back_floor.size
 	_back_partition.z_index = BACK_PARTITION_Z
 	add_child(_back_partition)
+	# Dessinee avant les Boss : leur cone jusqu'au sol du couloir 1 (meme z) passe devant elle
+	move_child(_back_partition, 1)
 	var bosses_x := _managers.filter(func(manager: Node) -> bool:
 		return not manager.is_in_group("patrolling_managers") and not manager.is_in_group(HR_GROUP)).map(
 		func(manager: Node2D) -> float: return manager.global_position.x)
