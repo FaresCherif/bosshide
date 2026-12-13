@@ -31,6 +31,15 @@ const PARTITION_TOP_THICKNESS := 6.0
 
 # Premier plan : silhouettes qui depassent du bas de l'ecran, jamais au-dessus des pieds du couloir 1
 const FOREGROUND_KINDS := ["chair", "plant", "bin", "cooler"]
+# Mobilier du fond des niveaux sans couloir 2 (back_decor)
+const BACK_CABINET := "cabinet"
+const BACK_DESK := "desk"
+const BACK_DECOR_KINDS := [BACK_CABINET, BACK_DESK, BACK_DESK]
+const BACK_DECOR_MIN_GAP := 220.0
+const BACK_DECOR_MAX_GAP := 320.0
+# Distance libre autour d'un Boss (hors son armoire) et d'un mur
+const BACK_DECOR_BOSS_CLEAR := 150.0
+const BACK_DECOR_WALL_CLEAR := 60.0
 const FOREGROUND_MIN_GAP := 380.0
 const FOREGROUND_MAX_GAP := 520.0
 const FOREGROUND_MAX_RISE := 34.0
@@ -147,6 +156,29 @@ static func foreground_props(left: float, right: float, seed_value: int) -> Arra
 		props.append({"x": x, "kind": kind, "rise": rng.randf_range(FOREGROUND_MIN_RISE, FOREGROUND_MAX_RISE)})
 		x += rng.randf_range(FOREGROUND_MIN_GAP, FOREGROUND_MAX_GAP)
 	return props
+
+
+# Mobilier decoratif du fond, dans les niveaux sans couloir 2 (BackOfficeDecor) : une armoire sous
+# chaque Boss (il depasse au-dessus), et ailleurs une armoire ou un bureau de collegue tous les
+# BACK_DECOR_MIN_GAP a MAX_GAP px, loin des Boss et des murs (portes, toilettes, batiment) ;
+# toujours le meme pour une graine, trie par x
+static func back_decor(building: Vector2, bosses_x: Array, walls: Array[Vector2], seed_value: int) -> Array[Dictionary]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var items: Array[Dictionary] = []
+	for boss_x: float in bosses_x:
+		items.append({"x": boss_x, "kind": BACK_CABINET})
+	var x := building.x + BACK_DECOR_WALL_CLEAR + rng.randf_range(0.0, BACK_DECOR_MIN_GAP / 2.0)
+	while x <= building.y - BACK_DECOR_WALL_CLEAR:
+		var kind: String = BACK_DECOR_KINDS[rng.randi_range(0, BACK_DECOR_KINDS.size() - 1)]
+		var near_boss := bosses_x.any(func(boss_x: float) -> bool: return absf(x - boss_x) < BACK_DECOR_BOSS_CLEAR)
+		var in_wall := walls.any(func(wall: Vector2) -> bool:
+			return x > wall.x - BACK_DECOR_WALL_CLEAR and x < wall.y + BACK_DECOR_WALL_CLEAR)
+		if not near_boss and not in_wall:
+			items.append({"x": x, "kind": kind})
+		x += rng.randf_range(BACK_DECOR_MIN_GAP, BACK_DECOR_MAX_GAP)
+	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["x"] < b["x"])
+	return items
 
 
 # Taille de l'ombre au sol d'un corps de cette largeur, a cette echelle

@@ -7,6 +7,9 @@ extends RefCounted
 # Annonce au-dessus du joueur quand il prend la cle
 const KEY_TAKEN := "Key borrowed. Totally allowed."
 
+# Post-it colle sous la roue des recompenses de l'ecran de reussite, quand un tour est payable
+const SPIN_AVAILABLE := "Spin available!"
+
 # Annonce au-dessus du joueur quand il prend le trousseau du concierge
 const JANITOR_KEYS_TAKEN := "Janitor's keys borrowed. Mopping is a lifestyle."
 # Annonce quand il essaie le placard sans le trousseau

@@ -384,3 +384,43 @@ func test_les_post_its_montrent_la_rarete() -> void:
 		assert_eq(band.get_meta(&"tier"), tier)
 		assert_true(post_it.get_global_rect().grow(0.5).encloses(band.get_global_rect()), id + " : le bandeau tient dans le post-it")
 		assert_false(band.get_global_rect().intersects(post_it.get_node("Nom").get_global_rect()), id + " : le bandeau ne couvre pas le nom")
+
+
+# La roue est mise en avant a chaque reussite : son bouton toujours, une notification si un tour est payable
+func _offer(game: Node) -> Button:
+	return _level(game).get_node("Interface/MessageSucces/Roue")
+
+
+func test_une_reussite_montre_la_roue_avec_une_notification_si_un_tour_est_payable() -> void:
+	var game := _add_game()
+	game._profile.earn(80)
+	game.get_node("Interface/MenuPrincipal/Boutons/Jouer").pressed.emit()
+	_level(game).succeeded.emit(800)
+	var offer := _offer(game)
+	assert_true(offer.visible, "Le bouton de la roue est sur l'ecran de reussite")
+	assert_true(offer.get_node("Notification").visible, "80 + 45 = 125 pieces : un tour est payable")
+	assert_true(offer.get_node("PostIt").visible)
+	assert_string_contains(offer.text, "125 coins", "Le solde est sur la roue")
+
+
+func test_sans_assez_de_pieces_la_roue_n_a_pas_de_notification() -> void:
+	var game := _add_game()
+	game.get_node("Interface/MenuPrincipal/Boutons/Jouer").pressed.emit()
+	_level(game).succeeded.emit(800)
+	var offer := _offer(game)
+	assert_true(offer.visible, "Le bouton reste la")
+	assert_false(offer.get_node("Notification").visible, "45 pieces : pas assez pour un tour")
+	assert_false(offer.get_node("PostIt").visible)
+
+
+func test_le_bouton_de_la_roue_ouvre_la_roue_au_dessus_du_menu() -> void:
+	var game := _add_game()
+	game._profile.earn(200)
+	game.get_node("Interface/MenuPrincipal/Boutons/Jouer").pressed.emit()
+	_level(game).succeeded.emit(800)
+	_offer(game).pressed.emit()
+	await wait_frames(2)
+	assert_null(_level(game), "Le niveau est decharge")
+	assert_eq(game._screen, Game.Screen.WHEEL, "L'ecran de la roue est ouvert")
+	assert_true(_panel(game).visible)
+	assert_true(game.get_node("Interface/MenuPrincipal").visible, "Par-dessus le menu")

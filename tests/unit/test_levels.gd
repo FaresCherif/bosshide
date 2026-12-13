@@ -743,3 +743,30 @@ func test_une_patrouille_du_couloir_2_attiree_ne_voit_pas_derriere_le_mur() -> v
 	for wall: Vector2 in patrol.walls:
 		assert_false(seen.x < wall.x and seen.y > wall.y, "La vue traverse le mur %s : %s" % [wall, seen])
 		assert_false(seen.x < wall.y - 0.5 and seen.y > wall.x + 0.5, "La vue entre dans le mur %s : %s" % [wall, seen])
+
+
+# Sans couloir 2, le fond n'est pas vide : la cloison basse d'un mur a l'autre, et du mobilier derriere
+func test_le_fond_des_niveaux_sans_couloir_2_est_meuble() -> void:
+	for path: String in Game.LEVELS:
+		var level: Node = add_child_autofree(load(path).instantiate())
+		var partition: Corridor2Visual = level.get_node_or_null("CloisonDuFond")
+		var decor: BackOfficeDecor = level.get_node_or_null("DecorDuFond")
+		if not _in_group(level, Corridor2.GROUP).is_empty():
+			assert_null(partition, "Le couloir 2 a sa cloison : %s" % path)
+			assert_null(decor, "Le couloir 2 a ses armoires : %s" % path)
+			continue
+		assert_not_null(partition, "Une cloison basse : %s" % path)
+		assert_not_null(decor, "Du mobilier au fond : %s" % path)
+		if partition == null or decor == null:
+			continue
+		var building := _building(level)
+		assert_eq(partition.part, Corridor2Visual.Part.PARTITION)
+		assert_eq(partition.position.x, building.x, "Depuis le mur de gauche : %s" % path)
+		assert_eq(partition.position.x + partition.length, building.y, "Jusqu'au mur de droite : %s" % path)
+		assert_true(partition.passages.is_empty(), "Sans ouverture : %s" % path)
+		assert_gt(decor.items.size(), 3, "Le fond est meuble : %s" % path)
+		for boss: Node2D in _watching_managers(level):
+			var under := decor.items.filter(func(item: Dictionary) -> bool:
+				return item["kind"] == DepthRules.BACK_CABINET and is_equal_approx(item["x"], boss.global_position.x))
+			assert_eq(under.size(), 1, "Le Boss %s depasse d'une armoire : %s" % [boss.name, path])
+		assert_true(decor in level._depth_nodes, "Le mobilier suit la parallaxe : %s" % path)

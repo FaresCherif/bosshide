@@ -584,6 +584,7 @@ func _load_current_level() -> void:
 	_level.next_requested.connect(_on_level_next_requested)
 	_level.menu_requested.connect(_on_level_menu_requested)
 	_level.pause_requested.connect(_on_level_pause_requested)
+	_level.wheel_requested.connect(_on_level_wheel_requested)
 	add_child(_level)
 	_level.configure(_sequence.level_number(), _sequence.is_last())
 	_level.set_employee_icon(_profile.icon_id())
@@ -704,6 +705,13 @@ func _on_level_succeeded(score: int) -> void:
 	_show_coins()
 	_level.show_best(_sequence.best_score(number), is_new)
 	_level.show_coins(coins, replay)
+	_level.show_wheel_offer(_profile.coins(), RewardWheel.can_spin(_profile.coins(), _profile.owned()))
+
+
+# La roue de l'ecran de reussite : retour au menu, la roue ouverte par-dessus
+func _on_level_wheel_requested() -> void:
+	_show_menu()
+	_open_wheel()
 
 
 func _on_level_restart_requested() -> void:

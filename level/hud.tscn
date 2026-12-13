@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/PermanentMarker-Regular.ttf" id="1_marker"]
 [ext_resource type="Shader" path="res://ui/cctv.gdshader" id="2_cctv"]
@@ -12,9 +12,21 @@
 [ext_resource type="Script" path="res://ui/key_hint_label.gd" id="92_key_hint"]
 [ext_resource type="Script" path="res://ui/janitor_keys_visual.gd" id="93_janitor_keys"]
 [ext_resource type="Script" path="res://ui/whistle_icon.gd" id="94_whistle"]
+[ext_resource type="Script" path="res://ui/wall_device_button.gd" id="95_device"]
+[ext_resource type="Script" path="res://ui/notification_badge.gd" id="96_badge"]
 
 [sub_resource type="ShaderMaterial" id="Cctv"]
 shader = ExtResource("2_cctv")
+
+[sub_resource type="StyleBoxFlat" id="PostItNote"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 0.92, 0.45, 1)
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 3
+shadow_offset = Vector2(2, 3)
 
 [sub_resource type="StyleBoxFlat" id="KeyCap"]
 content_margin_left = 6.0
@@ -276,14 +288,17 @@ theme_override_constants/separation = 14
 
 [node name="Suivant" type="Button" parent="MessageSucces/Boutons"]
 layout_mode = 2
+focus_neighbor_right = NodePath("../../Roue")
 text = "Next mission"
 
 [node name="Rejouer" type="Button" parent="MessageSucces/Boutons"]
 layout_mode = 2
+focus_neighbor_right = NodePath("../../Roue")
 text = "Redo it (half pay)"
 
 [node name="Selection" type="Button" parent="MessageSucces/Boutons"]
 layout_mode = 2
+focus_neighbor_right = NodePath("../../Roue")
 text = "Mission list"
 
 [node name="Aide" type="Label" parent="MessageSucces"]
@@ -293,9 +308,9 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 110.0
+offset_left = 160.0
 offset_top = 90.0
-offset_right = 470.0
+offset_right = 420.0
 offset_bottom = 126.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -304,6 +319,57 @@ theme_override_font_sizes/font_size = 20
 text = "{restart}: play again - Esc: level select"
 horizontal_alignment = 1
 script = ExtResource("92_key_hint")
+
+[node name="Roue" type="Button" parent="MessageSucces"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 460.0
+offset_top = -110.0
+offset_right = 560.0
+offset_bottom = 88.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_neighbor_left = NodePath("../Boutons/Suivant")
+focus_neighbor_top = NodePath(".")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath(".")
+theme_type_variation = &"RewardWheelButton"
+text = "Rewards
+0 coins"
+script = ExtResource("95_device")
+device = "wheel"
+
+[node name="Notification" type="Control" parent="MessageSucces/Roue"]
+visible = false
+layout_mode = 0
+offset_left = 80.0
+offset_top = -12.0
+offset_right = 108.0
+offset_bottom = 16.0
+mouse_filter = 2
+script = ExtResource("96_badge")
+
+[node name="PostIt" type="Label" parent="MessageSucces/Roue"]
+visible = false
+layout_mode = 0
+offset_left = -28.0
+offset_top = 206.0
+offset_right = 102.0
+offset_bottom = 242.0
+rotation = -0.06
+pivot_offset = Vector2(65, 18)
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.12, 0.12, 0.2, 1)
+theme_override_fonts/font = ExtResource("1_marker")
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("PostItNote")
+text = "Spin available!"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="MessageGameOver" type="Control" parent="."]
 visible = false

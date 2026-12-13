@@ -173,3 +173,42 @@ func test_la_tranche_du_cone_au_couloir_2_est_plus_etroite() -> void:
 	assert_almost_eq(span.y, lerpf(20.0, -100.0, t), 0.001)
 	assert_lt(span.y - span.x, 200.0, "Plus etroite au couloir 2")
 	assert_gt(span.x, -300.0, "Resserree vers les yeux")
+
+
+# Mobilier decoratif du fond des niveaux sans couloir 2
+const BUILDING := Vector2(-1200, 1200)
+
+
+func test_le_fond_a_une_armoire_sous_chaque_boss() -> void:
+	var items := DepthRules.back_decor(BUILDING, [-350.0, 450.0], [], 5)
+	for boss_x: float in [-350.0, 450.0]:
+		var under := items.filter(func(item: Dictionary) -> bool: return item["x"] == boss_x)
+		assert_eq(under.size(), 1, "Une armoire sous le Boss en %s" % boss_x)
+		assert_eq(under[0]["kind"], DepthRules.BACK_CABINET)
+		var near := items.filter(func(item: Dictionary) -> bool:
+			return item["x"] != boss_x and absf(item["x"] - boss_x) < DepthRules.BACK_DECOR_BOSS_CLEAR)
+		assert_eq(near, [], "Rien d'autre pres du Boss en %s" % boss_x)
+
+
+func test_le_mobilier_du_fond_evite_les_murs() -> void:
+	var walls: Array[Vector2] = [Vector2(674, 726), Vector2(1124, 1200)]
+	for seed_value in 20:
+		for item: Dictionary in DepthRules.back_decor(BUILDING, [0.0], walls, seed_value):
+			var x: float = item["x"]
+			assert_gte(x, BUILDING.x + DepthRules.BACK_DECOR_WALL_CLEAR, "Dans le batiment")
+			assert_lte(x, BUILDING.y - DepthRules.BACK_DECOR_WALL_CLEAR, "Dans le batiment")
+			for wall: Vector2 in walls:
+				assert_false(x > wall.x - DepthRules.BACK_DECOR_WALL_CLEAR and x < wall.y + DepthRules.BACK_DECOR_WALL_CLEAR, "Pas dans le mur %s : %s" % [wall, x])
+
+
+func test_le_mobilier_du_fond_est_regulier_et_fixe_par_la_graine() -> void:
+	var a := DepthRules.back_decor(BUILDING, [], [], 9)
+	assert_eq(a, DepthRules.back_decor(BUILDING, [], [], 9), "Toujours le meme pour une graine")
+	assert_gt(a.size(), 4, "Le fond est meuble")
+	var kinds := {}
+	for i in a.size():
+		kinds[a[i]["kind"]] = true
+		if i > 0:
+			var gap: float = a[i]["x"] - a[i - 1]["x"]
+			assert_true(gap >= DepthRules.BACK_DECOR_MIN_GAP - 0.01 and gap <= DepthRules.BACK_DECOR_MAX_GAP + 0.01, "Ecart regulier : %s" % gap)
+	assert_eq(kinds.size(), 2, "Des armoires et des bureaux")

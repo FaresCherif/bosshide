@@ -1907,3 +1907,74 @@ func test_le_manager_qui_fonce_vers_la_collegue_ne_traverse_pas_une_porte_fermee
 	level._attract_patrols(door.position.x - 500.0, ManagerPatrol.RUSH_FACTOR)
 	patrol._physics_process(10.0)
 	assert_eq(patrol.position.x, door.position.x + level._attraction_margin(patrol), "Le manager s'arrete derriere la porte fermee")
+
+
+# Roue des recompenses sur l'ecran de reussite : toujours la, notifiee quand un tour est payable
+func test_la_roue_est_sur_l_ecran_de_reussite() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	var offer: Button = level.get_node("Interface/MessageSucces/Roue")
+	level.show_wheel_offer(250, true)
+	assert_string_contains(offer.text, "250 coins", "Le solde est sur la roue")
+	assert_true(offer.get_node("Notification").visible, "Un tour est payable")
+	assert_true(offer.get_node("PostIt").visible)
+	assert_eq(offer.get_node("PostIt").text, LevelResult.SPIN_AVAILABLE)
+	level.show_wheel_offer(40, false)
+	assert_string_contains(offer.text, "40 coins")
+	assert_false(offer.get_node("Notification").visible, "Pas de tour payable : pas de notification")
+	assert_false(offer.get_node("PostIt").visible)
+
+
+func test_la_roue_de_l_ecran_de_reussite_demande_la_roue() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	watch_signals(level)
+	level.get_node("Interface/MessageSucces/Roue").pressed.emit()
+	assert_signal_emitted(level, "wheel_requested")
+
+
+func test_la_roue_de_l_ecran_de_reussite_est_atteinte_au_clavier() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	var offer: Button = level.get_node("Interface/MessageSucces/Roue")
+	for name: String in ["Suivant", "Rejouer", "Selection"]:
+		var button: Button = level.get_node("Interface/MessageSucces/Boutons/" + name)
+		assert_eq(button.get_node(button.focus_neighbor_right), offer, "Droite depuis %s va a la roue" % name)
+	assert_eq(offer.get_node(offer.focus_neighbor_left), level.get_node("Interface/MessageSucces/Boutons/Suivant"))
+	for side: String in ["focus_neighbor_right", "focus_neighbor_top", "focus_neighbor_bottom"]:
+		assert_eq(offer.get_node(offer.get(side)), offer, "Le focus ne quitte pas l'ecran par %s" % side)
+
+
+func _enter_key(pressed: bool) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = KEY_ENTER
+	event.physical_keycode = KEY_ENTER
+	event.pressed = pressed
+	return event
+
+
+# Entree sur la roue selectionnee ouvre la roue, pas la mission suivante
+func test_entree_sur_la_roue_de_l_ecran_de_reussite_ouvre_la_roue() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	level.get_node("Player").position = level.get_node("Arrivee").position
+	await wait_physics_frames(5)
+	await wait_frames(2)
+	var offer: Button = level.get_node("Interface/MessageSucces/Roue")
+	offer.grab_focus()
+	watch_signals(level)
+	Input.parse_input_event(_enter_key(true))
+	Input.parse_input_event(_enter_key(false))
+	Input.flush_buffered_events()
+	await wait_frames(2)
+	assert_signal_emitted(level, "wheel_requested", "Entree active la roue")
+	assert_signal_not_emitted(level, "next_requested", "Entree ne lance pas la mission suivante")
+
+
+func test_la_roue_et_son_post_it_tiennent_dans_l_ecran() -> void:
+	var screen := _show_success_screen()
+	screen.get_parent().get_parent().show_wheel_offer(1055, true)
+	await wait_frames(2)
+	var view := Rect2(Vector2.ZERO, Vector2(1152, 648))
+	var offer: Button = screen.get_node("Roue")
+	for control: Control in [offer, offer.get_node("PostIt"), offer.get_node("Notification")]:
+		assert_true(view.encloses(control.get_global_rect()), "%s reste a l'ecran : %s" % [control.name, control.get_global_rect()])
+	for other: Control in [screen.get_node("Boutons"), screen.get_node("Aide"), screen.get_node("Papier")]:
+		assert_false(offer.get_global_rect().intersects(other.get_global_rect()), "La roue ne chevauche pas %s" % other.name)
+		assert_false(offer.get_node("PostIt").get_global_rect().intersects(other.get_global_rect()), "Le post-it ne chevauche pas %s" % other.name)

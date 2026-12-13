@@ -10,6 +10,8 @@ signal restart_requested
 signal next_requested
 signal menu_requested
 signal pause_requested
+# La roue des recompenses de l'ecran de reussite : le jeu ouvre la roue du menu
+signal wheel_requested
 
 const STAMP_ANGLE := -0.14
 const SURVEILLANCE_CROP := Vector2i(480, 300)
@@ -32,8 +34,12 @@ const KEY_TEXT_DURATION := 1.2
 const KEY_TEXT_RISE := 30.0
 const KEY_TEXT_SIZE := 16
 const HR_GROUP := "hr_managers"
+# Titre de la roue des recompenses de l'ecran de reussite, comme celle du mur du menu
+const WHEEL_OFFER_TITLE := "Rewards"
 # Sol du fond des niveaux sans couloir 2 : au z de la moquette du couloir 2
 const BACK_FLOOR_Z := -3
+# Sa cloison basse : au z de celle des couloirs 2, devant le mobilier du fond
+const BACK_PARTITION_Z := -1
 # Haut du post-it colle sur la cloison basse (sous son liseré)
 const POST_IT_ON_PARTITION_TOP := Corridor2Visual.PARTITION_TOP + 10.0
 # Notes du sifflement, au-dessus de la tete du joueur
@@ -63,6 +69,7 @@ var _whistle_wave: WhistleWave
 var _desks: Array[Node] = []
 var _corridors: Array[Node] = []
 var _back_floor: Corridor2Visual
+var _back_partition: Corridor2Visual
 # Profondeur : vue floue (couloir 1 vu du fond, premier plan), sol en perspective, premier plan,
 # objets qui defilent selon leur plan (set_view_x), dessins du couloir 2 (trousseau, placard), murs
 # en profondeur
@@ -98,6 +105,7 @@ var _spotter := HrWarning.Spotter.WATCHING
 @onready var _success_details: Label = $Interface/MessageSucces/Details
 @onready var _success_record: Label = $Interface/MessageSucces/Record
 @onready var _success_coins: Label = $Interface/MessageSucces/Pieces
+@onready var _wheel_offer: Button = $Interface/MessageSucces/Roue
 @onready var _success_sign: Label = $Interface/MessageSucces/Plaque
 @onready var _success_rank: Label = $Interface/MessageSucces/Rang
 @onready var _success_paper: ToiletPaper = $Interface/MessageSucces/Papier
@@ -154,6 +162,7 @@ func _ready() -> void:
 	if _colleague:
 		_colleague.body_entered.connect(_on_collegue_body_entered)
 	_next_button.pressed.connect(next_requested.emit)
+	_wheel_offer.pressed.connect(wheel_requested.emit)
 	for screen in [_success_message, _game_over_message]:
 		screen.get_node("Boutons/Rejouer").pressed.connect(restart_requested.emit)
 		screen.get_node("Boutons/Selection").pressed.connect(menu_requested.emit)
@@ -221,7 +230,7 @@ func _add_depth() -> void:
 	move_child(_depth_walls[0], 0)
 	move_child(_depth_walls[1], _corridors.size() + 1)
 	if _corridors.is_empty():
-		_add_back_floor(building)
+		_add_back_floor(building, door_walls + [toilet_wall])
 	_stick_post_it(solid_spans)
 	_depth_of_field = DepthOfField.new()
 	_depth_of_field.name = "Profondeur"
@@ -276,14 +285,16 @@ func _apply_depth() -> void:
 	_floor_perspective.view_x = ref_x
 	if _back_floor != null:
 		_back_floor.view_x = ref_x - _back_floor.position.x
+		_back_partition.view_x = ref_x - _back_floor.position.x
 	_foreground.view_x = ref_x
 	var screen_bottom := get_viewport().canvas_transform.affine_inverse() * Vector2(0, get_viewport().get_visible_rect().size.y)
 	_foreground.bottom_y = screen_bottom.y
 
 
 # Sans couloir 2, le Boss et les murs de fin reposent quand meme sur un sol : la moquette du fond,
-# d'un mur a l'autre, sans cloison ni ouverture (dessinee avant les murs du fond, au meme z)
-func _add_back_floor(building: Vector2) -> void:
+# d'un mur a l'autre (dessinee avant les murs du fond, au meme z), derriere la meme cloison basse que
+# les autres niveaux, sans ouverture et coupee aux murs, avec du mobilier decoratif entre les deux
+func _add_back_floor(building: Vector2, walls: Array) -> void:
 	_back_floor = Corridor2Visual.new()
 	_back_floor.name = "SolDuFond"
 	_back_floor.part = Corridor2Visual.Part.FLOOR
@@ -294,6 +305,29 @@ func _add_back_floor(building: Vector2) -> void:
 	_back_floor.size = Vector2(_back_floor.length, 120)
 	add_child(_back_floor)
 	move_child(_back_floor, 0)
+	var cuts: Array[Vector2] = []
+	var wall_spans: Array[Vector2] = []
+	for wall: Vector2 in walls:
+		cuts.append(wall - Vector2.ONE * building.x)
+		wall_spans.append(wall)
+	_back_partition = Corridor2Visual.new()
+	_back_partition.name = "CloisonDuFond"
+	_back_partition.part = Corridor2Visual.Part.PARTITION
+	_back_partition.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_back_partition.position = _back_floor.position
+	_back_partition.length = _back_floor.length
+	_back_partition.cuts = cuts
+	_back_partition.size = _back_floor.size
+	_back_partition.z_index = BACK_PARTITION_Z
+	add_child(_back_partition)
+	var bosses_x := _managers.filter(func(manager: Node) -> bool:
+		return not manager.is_in_group("patrolling_managers") and not manager.is_in_group(HR_GROUP)).map(
+		func(manager: Node2D) -> float: return manager.global_position.x)
+	var decor := BackOfficeDecor.new()
+	decor.name = "DecorDuFond"
+	decor.items = DepthRules.back_decor(building, bosses_x, wall_spans, hash(scene_file_path))
+	add_child(decor)
+	_depth_nodes.append(decor)
 
 
 # Devant le couloir 2, hors d'un mur plein, le post-it est colle sur la cloison basse (sinon il flotte
@@ -359,6 +393,20 @@ func show_best(best: int, is_new: bool) -> void:
 func show_coins(amount: int, replay: bool) -> void:
 	_success_coins.text = RewardWheel.coins_line(amount, replay)
 	_success_coins.visible = true
+
+
+# La roue des recompenses a droite des boutons, avec le solde (donne par le jeu) ; quand un tour est
+# payable, une pastille et un post-it le disent
+func show_wheel_offer(balance: int, ready: bool) -> void:
+	_wheel_offer.text = "%s\n%s" % [WHEEL_OFFER_TITLE, RewardWheel.balance_line(balance)]
+	var badge: Control = _wheel_offer.get_node("Notification")
+	var note: Label = _wheel_offer.get_node("PostIt")
+	note.text = LevelResult.SPIN_AVAILABLE
+	if ready and not badge.visible:
+		UiFx.pop_in(badge)
+		UiFx.pop_in(note)
+	badge.visible = ready
+	note.visible = ready
 
 
 # Cherche dans le niveau seulement, pas dans tout l'arbre
@@ -430,7 +478,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("restart") and _progress.can_restart():
 		restart_requested.emit()
 	elif event.is_action_pressed("next_level") and _progress.can_continue():
-		next_requested.emit()
+		# Entree sur un bouton selectionne (la roue, Redo it...) est pour ce bouton
+		if not _focused_button_takes(event):
+			next_requested.emit()
 	elif _whistle.is_frozen():
 		# Il siffle : rien d'autre pendant ce temps
 		pass
@@ -444,6 +494,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_switch_lane(LaneRules.Lane.LANE_2)
 	elif event.is_action_pressed("move_down") and _progress.can_move():
 		_switch_lane(LaneRules.Lane.LANE_1)
+
+
+func _focused_button_takes(event: InputEvent) -> bool:
+	var focused := get_viewport().gui_get_focus_owner()
+	return focused is BaseButton and focused.is_visible_in_tree() and event.is_action("ui_accept")
 
 
 # Haut passe au couloir 2, Bas revient au couloir 1, seulement devant une ouverture de la cloison
