@@ -28,6 +28,20 @@ func test_le_score_baisse_avec_le_temps() -> void:
 	assert_eq(score.score(), 877, "Le score doit perdre 10 points par seconde")
 
 
+func test_sous_le_temps_de_reference_le_score_est_au_maximum() -> void:
+	var score := LevelScore.new()
+	score.update(29.9)
+	assert_eq(score.score(30.0), LevelScore.BASE_SCORE, "Sous le par, rien n'est retire")
+	score.add_wrong_code()
+	assert_eq(score.score(30.0), LevelScore.BASE_SCORE - LevelScore.WRONG_CODE_PENALTY, "Les penalites comptent toujours")
+
+
+func test_au_dela_du_temps_de_reference_le_score_perd_dix_points_par_seconde() -> void:
+	var score := LevelScore.new()
+	score.update(42.34)
+	assert_eq(score.score(30.0), 877, "12,34 s au-dela du par")
+
+
 func test_le_score_ne_descend_pas_sous_zero() -> void:
 	var score := LevelScore.new()
 	score.update(500.0)

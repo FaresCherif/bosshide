@@ -57,3 +57,10 @@ static func label(action: Action) -> String:
 # Texte de la touche dessinee au-dessus de la cle
 static func grab_key_label() -> String:
 	return KeyBindings.label("grab_key")
+
+
+# Touche E dessinee au-dessus d'une porte : seulement quand E agit sur elle (ouvrir la porte a cle
+# avec la cle, taper le code au digicode)
+static func door_prompt(state: Dictionary) -> Action:
+	var action := resolve(state)
+	return action if action in [Action.OPEN_DOOR, Action.TYPE_CODE] else Action.NONE

@@ -32,11 +32,17 @@ const KEY_TEXT_DURATION := 1.2
 const KEY_TEXT_RISE := 30.0
 const KEY_TEXT_SIZE := 16
 const HR_GROUP := "hr_managers"
+# Sol du fond des niveaux sans couloir 2 : au z de la moquette du couloir 2
+const BACK_FLOOR_Z := -3
+# Haut du post-it colle sur la cloison basse (sous son liseré)
+const POST_IT_ON_PARTITION_TOP := Corridor2Visual.PARTITION_TOP + 10.0
 # Notes du sifflement, au-dessus de la tete du joueur
 const WHISTLE_NOTES_LIFT := 14.0
 
 # Limite de temps en secondes (0 = aucune) : le chrono compte a rebours et le depassement est un game over
 @export var time_limit := 0.0
+# Temps de reference du score en secondes (DifficultyEstimate.par_time) : le score ne baisse qu'au-dela
+@export var par_time := 0.0
 
 var _progress := LevelProgress.new()
 var _door_key := DoorKey.new()
@@ -56,6 +62,7 @@ var _whistle_notes: WhistleNotes
 var _whistle_wave: WhistleWave
 var _desks: Array[Node] = []
 var _corridors: Array[Node] = []
+var _back_floor: Corridor2Visual
 # Profondeur : vue floue (couloir 1 vu du fond, premier plan), sol en perspective, premier plan,
 # objets qui defilent selon leur plan (set_view_x), dessins du couloir 2 (trousseau, placard), murs
 # en profondeur
@@ -182,14 +189,16 @@ func _add_depth() -> void:
 		return Vector2(door.position.x - DepthWalls.DOOR_HALF_WIDTH, door.position.x + DepthWalls.DOOR_HALF_WIDTH))
 	var lane_2_walls := []
 	var solid_spans: Array[Vector2] = []
+	var building := Vector2(_wall_rect($MurGauche).end.x, _wall_rect($MurDroit).position.x)
+	# La porte des toilettes est prise dans un mur qui traverse toute la profondeur jusqu'au mur de droite
+	var toilet_wall := Vector2($Arrivee.position.x + ($Arrivee/Visuel as Control).offset_left, building.y)
 	for corridor: Corridor2 in _corridors:
-		corridor.set_door_walls(door_walls)
+		corridor.set_door_walls(door_walls + [toilet_wall])
 		# Les portions sans ouverture deviennent un mur plein : plus de cloison basse devant
 		var closed := LaneRules.closed_portions(corridor.span(), corridor.blocks(), corridor.passages_x())
-		corridor.set_cuts(door_walls + closed)
+		corridor.set_cuts(door_walls + closed + [toilet_wall])
 		solid_spans.append_array(closed)
 		lane_2_walls.append_array(corridor.walls_x())
-	var building := Vector2(_wall_rect($MurGauche).end.x, _wall_rect($MurDroit).position.x)
 	_depth_walls.clear()
 	for part: DepthWalls.Part in [DepthWalls.Part.FRONT, DepthWalls.Part.BACK]:
 		var walls := DepthWalls.new()
@@ -199,12 +208,16 @@ func _add_depth() -> void:
 		walls.doors = doors
 		walls.lane_2_walls = lane_2_walls
 		walls.solid_spans = solid_spans
+		walls.toilet_wall = toilet_wall
 		add_child(walls)
 		_depth_walls.append(walls)
 	# Partie avant dessinee avant les cloisons des couloirs (meme z) ; celle du fond apres leur
 	# moquette (meme z), avant le placard et le trousseau
 	move_child(_depth_walls[0], 0)
 	move_child(_depth_walls[1], _corridors.size() + 1)
+	if _corridors.is_empty():
+		_add_back_floor(building)
+	_stick_post_it(solid_spans)
 	_depth_of_field = DepthOfField.new()
 	_depth_of_field.name = "Profondeur"
 	add_child(_depth_of_field)
@@ -256,9 +269,40 @@ func _apply_depth() -> void:
 	for walls in _depth_walls:
 		walls.view_x = ref_x
 	_floor_perspective.view_x = ref_x
+	if _back_floor != null:
+		_back_floor.view_x = ref_x - _back_floor.position.x
 	_foreground.view_x = ref_x
 	var screen_bottom := get_viewport().canvas_transform.affine_inverse() * Vector2(0, get_viewport().get_visible_rect().size.y)
 	_foreground.bottom_y = screen_bottom.y
+
+
+# Sans couloir 2, le Boss et les murs de fin reposent quand meme sur un sol : la moquette du fond,
+# d'un mur a l'autre, sans cloison ni ouverture (dessinee avant les murs du fond, au meme z)
+func _add_back_floor(building: Vector2) -> void:
+	_back_floor = Corridor2Visual.new()
+	_back_floor.name = "SolDuFond"
+	_back_floor.part = Corridor2Visual.Part.FLOOR
+	_back_floor.z_index = BACK_FLOOR_Z
+	_back_floor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_back_floor.position = Vector2(building.x, 0)
+	_back_floor.length = building.y - building.x
+	_back_floor.size = Vector2(_back_floor.length, 120)
+	add_child(_back_floor)
+	move_child(_back_floor, 0)
+
+
+# Devant le couloir 2, hors d'un mur plein, le post-it est colle sur la cloison basse (sinon il flotte
+# au-dessus de la moquette du fond)
+func _stick_post_it(solid_spans: Array[Vector2]) -> void:
+	if _post_it == null or _corridors.is_empty():
+		return
+	var x := _post_it.position.x
+	if solid_spans.any(func(span: Vector2) -> bool: return x > span.x and x < span.y):
+		return
+	var visual: Control = _post_it.get_node("Visuel")
+	var height := visual.size.y
+	visual.position.y = POST_IT_ON_PARTITION_TOP
+	visual.size.y = height
 
 
 # Le joueur demarre a son bureau : un vrai bureau de travail, dessine derriere lui
@@ -348,6 +392,7 @@ func _physics_process(delta: float) -> void:
 		_refresh_key_prompt()
 	if _has_closet():
 		_refresh_janitor_keys_prompt()
+	_refresh_door_prompts()
 	_refresh_passage_prompts()
 	if _colleague:
 		_colleague.set_asking(_quiz.is_talking())
@@ -557,9 +602,25 @@ func _refresh_key_prompt() -> void:
 	prompt.visible = show
 
 
-# Le nom de la touche choisie, la touche dessinee s'elargissant autour et restant centree sur la cle
-func _label_key_prompt(prompt: Label) -> void:
-	prompt.text = InteractionHint.grab_key_label()
+# La touche E (action work) au-dessus d'une porte, seulement quand E agit sur elle
+func _refresh_door_prompts() -> void:
+	var action := InteractionHint.door_prompt(_interaction_state())
+	if _has_key_door():
+		_show_door_prompt(_door.get_node("Touche"), action == InteractionHint.Action.OPEN_DOOR)
+	if _has_code():
+		_show_door_prompt(_code_door.get_node("Touche"), action == InteractionHint.Action.TYPE_CODE)
+
+
+func _show_door_prompt(prompt: Label, show: bool) -> void:
+	if show and not prompt.visible:
+		_label_key_prompt(prompt, KeyBindings.label("work"))
+		UiFx.pop_in(prompt)
+	prompt.visible = show
+
+
+# Le nom de la touche choisie, la touche dessinee s'elargissant autour et restant centree sur l'objet
+func _label_key_prompt(prompt: Label, text := "") -> void:
+	prompt.text = text if text != "" else InteractionHint.grab_key_label()
 	prompt.size = Vector2(maxf(prompt.custom_minimum_size.x, prompt.get_minimum_size().x), prompt.size.y)
 	prompt.position.x = -prompt.size.x / 2.0
 	prompt.pivot_offset = prompt.size / 2.0
@@ -938,7 +999,7 @@ func _on_arrivee_body_entered(body: Node2D) -> void:
 		return
 	# Le joueur est entre : la porte des toilettes passe a OCCUPIED
 	_goal.get_node("Visuel").occupied = true
-	_succeed(_score.score())
+	_succeed(_score.score(par_time))
 
 
 # Sortie secrete : le joueur s'enferme dans le placard avec le trousseau, bonus a la cle
@@ -947,7 +1008,7 @@ func _enter_closet() -> void:
 	_refresh_closet()
 	Sfx.play(SoundBank.DOOR_UNLOCK)
 	_closet.get_node("Visuel").occupied = true
-	var score := _score.score() + LevelResult.CLOSET_BONUS
+	var score := _score.score(par_time) + LevelResult.CLOSET_BONUS
 	_success_title.text = LevelResult.success_title(_level_number) + "\n" + _closet_line
 	_success_stamp.text = LevelResult.CLOSET_STAMP
 	$Interface/MessageSucces/Pied.text = _closet_note

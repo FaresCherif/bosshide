@@ -106,3 +106,22 @@ func test_un_etat_sans_placard_reste_valable() -> void:
 func test_f_prend_aussi_le_trousseau() -> void:
 	assert_true(InteractionHint.can_grab_key(_state({"on_janitor_keys": true})), "Devant le trousseau, F le prend")
 	assert_false(InteractionHint.can_grab_key(_state({"on_janitor_keys": true, "can_act": false})))
+
+
+# Touche E dessinee au-dessus d'une porte : seulement quand E agit sur elle
+func test_la_touche_de_la_porte_s_affiche_avec_la_cle() -> void:
+	assert_eq(InteractionHint.door_prompt(_state({"at_door": true, "has_key": true})), A.OPEN_DOOR)
+
+
+func test_la_touche_de_la_porte_s_affiche_au_digicode() -> void:
+	assert_eq(InteractionHint.door_prompt(_state({"at_keypad": true})), A.TYPE_CODE)
+
+
+func test_pas_de_touche_devant_une_porte_verrouillee_ou_ouverte() -> void:
+	assert_eq(InteractionHint.door_prompt(_state({"at_door": true})), A.NONE, "Sans la cle, E ne l'ouvre pas")
+	assert_eq(InteractionHint.door_prompt(_state({"at_door": true, "has_key": true, "door_open": true})), A.NONE, "Deja ouverte")
+
+
+func test_pas_de_touche_de_porte_quand_e_fait_autre_chose() -> void:
+	assert_eq(InteractionHint.door_prompt(_state({"at_door": true, "has_key": true, "on_post_it": true})), A.NONE, "E lit le post-it")
+	assert_eq(InteractionHint.door_prompt(_state({"at_keypad": true, "can_act": false})), A.NONE, "Le joueur ne peut pas agir")

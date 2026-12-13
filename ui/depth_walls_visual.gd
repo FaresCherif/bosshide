@@ -15,12 +15,13 @@ const FACE := Color(0.42, 0.42, 0.45, 1)
 const FACE_DARK := Color(0.36, 0.36, 0.39, 1)
 const EDGE := Color(0.3, 0.3, 0.33, 1)
 const LANE_2_WALL := Color(0.48, 0.48, 0.5, 1)
-# Mur plein des portions du couloir 2 sans ouverture : beton, plinthe et joints de banches
-const SOLID := Color(0.5, 0.5, 0.52, 1)
-const SOLID_SEAM := Color(0.44, 0.44, 0.47, 1)
-const SKIRTING := Color(0.28, 0.28, 0.31, 1)
 # Fond d'une porte ouverte : le mur de la porte, du meme beton que son mur au-dessus (Cloison)
 const DOORWAY_WALL := Color(0.52, 0.52, 0.54, 1)
+# Mur plein des portions du couloir 2 sans ouverture : le beton des murs des portes (ils ne font
+# qu'un), plinthe et joints de banches
+const SOLID := DOORWAY_WALL
+const SOLID_SEAM := Color(0.46, 0.46, 0.49, 1)
+const SKIRTING := Color(0.28, 0.28, 0.31, 1)
 const SKIRTING_HEIGHT := 10.0
 const SEAM_SPACING := 160.0
 # Moitie de la largeur d'une porte (son mur) et haut de son encadrement
@@ -55,6 +56,12 @@ var solid_spans: Array[Vector2] = []:
 	set(value):
 		solid_spans = value
 		queue_redraw()
+# Mur des toilettes (de x a x, x du niveau ; nul = aucun) : du bord gauche de la porte des toilettes
+# au mur de droite, sur toute la profondeur et jusqu'au plafond, la porte prise dedans
+var toilet_wall := Vector2.ZERO:
+	set(value):
+		toilet_wall = value
+		queue_redraw()
 var view_x := 0.0:
 	set(value):
 		if is_equal_approx(view_x, value):
@@ -84,28 +91,52 @@ func _draw() -> void:
 		# comprise, et dans son encadrement on voit le mur (seul le couloir 1 y passe)
 		if part == Part.FRONT and door.is_open():
 			_draw_doorway(door)
-		for edge: float in [door.position.x - DOOR_HALF_WIDTH, door.position.x + DOOR_HALF_WIDTH]:
+		for edge: float in drawn_door_edges(door):
 			_draw_face(_face(edge, edge > door.position.x, DepthRules.LANE_1_PARALLAX))
 	for x: float in lane_2_walls:
 		_draw_lane_2_wall(x)
+	if toilet_wall != Vector2.ZERO:
+		_draw_face(_face(toilet_wall.x, false, DepthRules.LANE_1_PARALLAX))
 	if part == Part.FRONT:
 		for span: Vector2 in solid_spans:
 			_draw_solid(span)
+		if toilet_wall != Vector2.ZERO:
+			_draw_concrete(Rect2(toilet_wall.x, TOP_Y, toilet_wall.y - toilet_wall.x, DepthRules.LANE_1_FEET_Y - TOP_Y))
 
 
-# Mur plein, juste derriere le couloir 1 (au plan de l'arriere de la cloison) : il cache le couloir 2
-# et le fond, et garde les faces des murs voisins entre le couloir 1 et lui
-func _draw_solid(span: Vector2) -> void:
+# Bords d'un mur de porte dont la face se dessine : pas celui qui touche un mur plein (un seul mur)
+func drawn_door_edges(door: Node2D) -> Array:
+	var edges := []
+	for edge: float in [door.position.x - DOOR_HALF_WIDTH, door.position.x + DOOR_HALF_WIDTH]:
+		var joined := solid_spans.any(func(span: Vector2) -> bool:
+			return is_equal_approx(edge, span.x) or is_equal_approx(edge, span.y))
+		if not joined:
+			edges.append(edge)
+	return edges
+
+
+# Rectangle dessine d'un mur plein, juste derriere le couloir 1 (au plan de l'arriere de la cloison),
+# etire jusqu'a ses vrais bords pour rejoindre sans arete les murs des portes et du batiment
+func solid_rect(span: Vector2) -> Rect2:
 	var front := DepthRules.PARTITION_BACK_PARALLAX
-	var left := DepthRules.project(span.x, view_x, front)
-	var right := DepthRules.project(span.y, view_x, front)
-	var bottom := DepthRules.LANE_1_FEET_Y
-	draw_rect(Rect2(left, TOP_Y, right - left, bottom - TOP_Y), SOLID)
-	var y := bottom - SKIRTING_HEIGHT - SEAM_SPACING
-	while y > TOP_Y:
-		draw_line(Vector2(left, y), Vector2(right, y), SOLID_SEAM, 2.0)
+	var left := minf(DepthRules.project(span.x, view_x, front), span.x)
+	var right := maxf(DepthRules.project(span.y, view_x, front), span.y)
+	return Rect2(left, TOP_Y, right - left, DepthRules.LANE_1_FEET_Y - TOP_Y)
+
+
+# Mur plein : il cache le couloir 2 et le fond
+func _draw_solid(span: Vector2) -> void:
+	_draw_concrete(solid_rect(span))
+
+
+# Beton jusqu'au plafond, joints de banches et plinthe
+func _draw_concrete(rect: Rect2) -> void:
+	draw_rect(rect, SOLID)
+	var y := rect.end.y - SKIRTING_HEIGHT - SEAM_SPACING
+	while y > rect.position.y:
+		draw_line(Vector2(rect.position.x, y), Vector2(rect.end.x, y), SOLID_SEAM, 2.0)
 		y -= SEAM_SPACING
-	draw_rect(Rect2(left, bottom - SKIRTING_HEIGHT, right - left, SKIRTING_HEIGHT), SKIRTING)
+	draw_rect(Rect2(rect.position.x, rect.end.y - SKIRTING_HEIGHT, rect.size.x, SKIRTING_HEIGHT), SKIRTING)
 
 
 # La part de la face que dessine ce noeud : de front au couloir 2, ou du couloir 2 au fond

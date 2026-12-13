@@ -48,7 +48,9 @@ func test_le_couloir_2_est_coupe_aux_portes() -> void:
 	var corridor: Corridor2 = level.get_node("Couloir2")
 	var segment := corridor.segment_span(door.position.x + 100.0)
 	assert_eq(segment.x, door.position.x + DepthWalls.DOOR_HALF_WIDTH, "La portion du couloir 2 commence au mur de la porte")
-	assert_eq(segment.y, corridor.span().y)
+	# Elle s'arrete au mur des toilettes, ou est prise la porte des toilettes
+	var goal: Node2D = level.get_node("Arrivee")
+	assert_eq(segment.y, goal.position.x + (goal.get_node("Visuel") as Control).offset_left, "La portion s'arrete au mur des toilettes")
 
 
 # Dans l'encadrement de la porte ouverte, on voit le mur, du linteau au sol (pas de trou)

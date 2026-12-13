@@ -22,6 +22,7 @@ size = Vector2(40, 96)
 
 [node name="Niveau5" type="Node2D"]
 script = ExtResource("1_level")
+par_time = 25.0
 
 [node name="Sol" type="ColorRect" parent="."]
 offset_left = -1420.0

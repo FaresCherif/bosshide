@@ -137,19 +137,19 @@ func test_le_joueur_demarre_a_son_bureau() -> void:
 
 
 # Contenu attendu de chaque niveau : managers fixes, patrouilleurs, obstacles optionnels, affiche,
-# couloir du fond avec trousseau et placard de menage, limite de temps
+# couloir du fond avec trousseau et placard de menage, limite de temps et sa marge sur le temps expert
 const EXPECTED := [
-	{"watching": 1, "patrolling": 0, "nodes": [], "sign": true, "closet": false, "patrolling_lane_2": 0, "timed": false, "hr": 0},
-	{"watching": 2, "patrolling": 0, "nodes": [], "sign": false, "closet": false, "patrolling_lane_2": 0, "timed": false, "hr": 0},
-	{"watching": 1, "patrolling": 0, "nodes": ["Cle", "Porte"], "sign": true, "closet": false, "patrolling_lane_2": 0, "timed": false, "hr": 0},
-	{"watching": 0, "patrolling": 1, "nodes": [], "sign": true, "closet": true, "patrolling_lane_2": 0, "timed": false, "hr": 0},
-	{"watching": 1, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode"], "sign": true, "closet": true, "patrolling_lane_2": 0, "timed": false, "hr": 0},
-	{"watching": 1, "patrolling": 1, "nodes": ["Collegue"], "sign": true, "closet": true, "patrolling_lane_2": 0, "timed": false, "hr": 0},
-	{"watching": 1, "patrolling": 1, "nodes": ["Cle", "Porte"], "sign": false, "closet": true, "patrolling_lane_2": 1, "timed": false, "hr": 0},
-	{"watching": 2, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode", "Collegue"], "sign": false, "closet": true, "patrolling_lane_2": 1, "timed": false, "hr": 0},
-	{"watching": 2, "patrolling": 1, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": true, "closet": true, "patrolling_lane_2": 1, "timed": true, "hr": 0},
-	{"watching": 2, "patrolling": 2, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": false, "closet": true, "patrolling_lane_2": 1, "timed": true, "hr": 0},
-	{"watching": 2, "patrolling": 2, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": true, "closet": true, "patrolling_lane_2": 1, "timed": true, "hr": 2},
+	{"watching": 1, "patrolling": 0, "nodes": [], "sign": true, "closet": false, "patrolling_lane_2": 0, "timed": false, "time_factor": 0.0, "hr": 0},
+	{"watching": 2, "patrolling": 0, "nodes": [], "sign": false, "closet": false, "patrolling_lane_2": 0, "timed": false, "time_factor": 0.0, "hr": 0},
+	{"watching": 1, "patrolling": 0, "nodes": ["Cle", "Porte"], "sign": true, "closet": false, "patrolling_lane_2": 0, "timed": false, "time_factor": 0.0, "hr": 0},
+	{"watching": 0, "patrolling": 2, "nodes": [], "sign": true, "closet": true, "patrolling_lane_2": 0, "timed": false, "time_factor": 0.0, "hr": 0},
+	{"watching": 1, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode"], "sign": true, "closet": true, "patrolling_lane_2": 0, "timed": false, "time_factor": 0.0, "hr": 0},
+	{"watching": 1, "patrolling": 1, "nodes": ["Collegue"], "sign": true, "closet": true, "patrolling_lane_2": 0, "timed": false, "time_factor": 0.0, "hr": 0},
+	{"watching": 1, "patrolling": 1, "nodes": ["Cle", "Porte"], "sign": false, "closet": true, "patrolling_lane_2": 1, "timed": false, "time_factor": 0.0, "hr": 0},
+	{"watching": 2, "patrolling": 1, "nodes": ["PostIt", "PorteDigicode", "Collegue"], "sign": false, "closet": true, "patrolling_lane_2": 1, "timed": false, "time_factor": 0.0, "hr": 0},
+	{"watching": 2, "patrolling": 1, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": true, "closet": true, "patrolling_lane_2": 1, "timed": true, "time_factor": 2.0, "hr": 0},
+	{"watching": 2, "patrolling": 2, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": false, "closet": true, "patrolling_lane_2": 1, "timed": true, "time_factor": 1.75, "hr": 0},
+	{"watching": 2, "patrolling": 2, "nodes": ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"], "sign": true, "closet": true, "patrolling_lane_2": 1, "timed": true, "time_factor": 1.5, "hr": 2},
 ]
 const OPTIONAL_NODES := ["Cle", "Porte", "PostIt", "PorteDigicode", "Collegue"]
 const DESK_HALF_WIDTH := 40.0
@@ -227,6 +227,42 @@ func test_seuls_les_derniers_niveaux_ont_une_limite_de_temps() -> void:
 		var path: String = Game.LEVELS[i]
 		var limit: float = _instantiate(path).time_limit
 		assert_eq(limit > 0.0, EXPECTED[i]["timed"], "Limite de temps comme prevu : %s" % path)
+
+
+# Niveaux qui introduisent une mecanique : ils peuvent etre plus faciles que le precedent
+const INTRO_LEVELS := [3, 4, 5, 6, 11]
+
+
+func test_chaque_niveau_a_son_temps_de_reference() -> void:
+	for path: String in Game.LEVELS:
+		var level := _instantiate(path)
+		var par: float = DifficultyEstimate.par_time(LevelLayout.read(level))
+		assert_eq(level.par_time, par, "Temps de reference = temps expert arrondi : %s" % path)
+
+
+func test_la_marge_des_niveaux_minutes_se_resserre() -> void:
+	var previous_factor := INF
+	for i in Game.LEVELS.size():
+		if not EXPECTED[i]["timed"]:
+			continue
+		var path: String = Game.LEVELS[i]
+		var level := _instantiate(path)
+		var factor: float = EXPECTED[i]["time_factor"]
+		assert_lt(factor, previous_factor, "La marge doit se resserrer : %s" % path)
+		assert_gt(factor, 1.0, "Le niveau doit rester faisable : %s" % path)
+		assert_eq(level.time_limit, DifficultyEstimate.time_limit_for(LevelLayout.read(level), factor), "Limite = temps expert x marge : %s" % path)
+		previous_factor = factor
+
+
+func test_la_difficulte_monte_en_dents_de_scie() -> void:
+	var indices := []
+	gut.p("niveau | temps expert | par | limite | indice")
+	for i in Game.LEVELS.size():
+		var level := _instantiate(Game.LEVELS[i])
+		var layout := LevelLayout.read(level)
+		indices.append(DifficultyEstimate.index(layout))
+		gut.p("%2d | %5.1f s | %3d s | %3d s | %5.2f" % [i + 1, DifficultyEstimate.expert_time(layout), level.par_time, level.time_limit, indices[-1]])
+	assert_eq(DifficultyEstimate.saw_tooth_faults(indices, INTRO_LEVELS), [], "Niveaux hors de la courbe")
 
 
 func test_chaque_manager_fixe_a_un_bureau_dans_sa_zone() -> void:
@@ -607,3 +643,76 @@ func test_la_rh_apparait_au_niveau_11() -> void:
 	var signs := level.find_children("*", "Node2D", true, false).filter(func(node: Node) -> bool: return node is TutorialSign)
 	assert_true(signs.any(func(sign: TutorialSign) -> bool: return sign.displayed_text().contains(KeyBindings.label("whistle"))),
 		"L'affiche du niveau 11 nomme la touche du sifflet")
+
+
+func _building(level: Node) -> Vector2:
+	return Vector2(_wall_rect(level.get_node("MurGauche")).end.x, _wall_rect(level.get_node("MurDroit")).position.x)
+
+
+# Sans couloir 2, le Boss du fond et les murs de fin reposent quand meme sur un sol, d'un mur a l'autre
+func test_le_sol_du_fond_va_d_un_mur_a_l_autre() -> void:
+	for path: String in Game.LEVELS:
+		var level: Node = add_child_autofree(load(path).instantiate())
+		var back_floor: Corridor2Visual = level.get_node_or_null("SolDuFond")
+		if not _in_group(level, Corridor2.GROUP).is_empty():
+			assert_null(back_floor, "Le couloir 2 a deja sa moquette : %s" % path)
+			continue
+		assert_not_null(back_floor, "Un sol au fond : %s" % path)
+		if back_floor == null:
+			continue
+		var building := _building(level)
+		assert_eq(back_floor.part, Corridor2Visual.Part.FLOOR, "Seulement la moquette, sans cloison : %s" % path)
+		assert_eq(back_floor.position.x, building.x, "Depuis le mur de gauche : %s" % path)
+		assert_eq(back_floor.position.x + back_floor.length, building.y, "Jusqu'au mur de droite : %s" % path)
+		assert_true(back_floor.passages.is_empty(), "Pas d'ouverture peinte : %s" % path)
+		assert_lt(back_floor.get_index(), level.get_node("MursProfondeurFond").get_index(), "Les murs de fin reposent dessus : %s" % path)
+
+
+# La porte des toilettes est prise dans un mur qui traverse toute la profondeur, comme les autres portes
+func test_la_porte_des_toilettes_est_prise_dans_un_mur() -> void:
+	for path: String in Game.LEVELS:
+		var level: Node = add_child_autofree(load(path).instantiate())
+		var goal: Node2D = level.get_node("Arrivee")
+		var door_left: float = goal.position.x + (goal.get_node("Visuel") as Control).offset_left
+		var wall := Vector2(door_left, _building(level).y)
+		for name: String in ["MursProfondeur", "MursProfondeurFond"]:
+			assert_eq(level.get_node(name).toilet_wall, wall, "Mur des toilettes dessine : %s %s" % [name, path])
+		for corridor: Corridor2 in _in_group(level, Corridor2.GROUP):
+			assert_lte(corridor.segment_span(door_left - 10.0).y, door_left, "Le couloir 2 s'arrete au mur des toilettes : %s" % path)
+
+
+# Le mur plein d'une salle sans ouverture et le mur de la porte qui la ferme ne font qu'un
+func test_le_mur_plein_rejoint_le_mur_de_la_porte() -> void:
+	assert_eq(DepthWalls.SOLID, DepthWalls.DOORWAY_WALL, "Meme beton")
+	for path: String in Game.LEVELS:
+		var level: Node = add_child_autofree(load(path).instantiate())
+		var walls: DepthWalls = level.get_node("MursProfondeur")
+		for door: Node2D in walls.doors:
+			var edges: Array = walls.drawn_door_edges(door)
+			for span: Vector2 in walls.solid_spans:
+				for edge: float in [door.position.x - DepthWalls.DOOR_HALF_WIDTH, door.position.x + DepthWalls.DOOR_HALF_WIDTH]:
+					if is_equal_approx(edge, span.x) or is_equal_approx(edge, span.y):
+						assert_false(edge in edges, "Pas d'arete entre le mur plein et la porte %s : %s" % [door.name, path])
+						var rect: Rect2 = walls.solid_rect(span)
+						assert_true(rect.position.x <= edge + 0.5 and rect.end.x >= edge - 0.5, "Le mur plein touche la porte %s : %s" % [door.name, path])
+
+
+# Le post-it est colle sur un mur : le mur plein de sa salle, ou la cloison basse devant le couloir 2
+func test_le_post_it_est_colle_sur_un_mur() -> void:
+	for path: String in Game.LEVELS:
+		var level: Node = add_child_autofree(load(path).instantiate())
+		var post_it: Node2D = level.get_node_or_null("PostIt")
+		var corridors := _in_group(level, Corridor2.GROUP)
+		if post_it == null or corridors.is_empty():
+			continue
+		var x := post_it.position.x
+		var on_solid: bool = level.get_node("MursProfondeur").solid_spans.any(
+			func(span: Vector2) -> bool: return x > span.x and x < span.y)
+		if on_solid:
+			continue
+		var visual: Control = post_it.get_node("Visuel")
+		assert_gte(post_it.position.y + visual.offset_top, Corridor2Visual.PARTITION_TOP, "Sur la cloison, pas au-dessus : %s" % path)
+		assert_lte(post_it.position.y + visual.offset_bottom, Corridor2Visual.FLOOR_Y, "Sur la cloison, pas sous le sol : %s" % path)
+		for corridor: Corridor2 in corridors:
+			for passage: float in corridor.passages_x():
+				assert_gt(absf(x - passage), LaneRules.PASSAGE_WIDTH / 2.0 + visual.size.x / 2.0, "Pas dans une ouverture : %s" % path)

@@ -556,6 +556,38 @@ func test_e_a_la_porte_sans_cle_ne_fait_rien() -> void:
 	assert_false(door.get_node("CollisionShape2D").disabled, "La porte doit rester fermee")
 
 
+func test_la_touche_e_s_affiche_au_dessus_de_la_porte_avec_la_cle() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	var prompt: Label = level.get_node("Porte/Touche")
+	await _place_player_at_door(level)
+	assert_false(prompt.visible, "Sans la cle, E n'ouvre pas : pas de touche")
+	await _place_player_on_key_behind_manager(level)
+	level._unhandled_input(_pressed("grab_key"))
+	await _place_player_at_door(level)
+	assert_true(prompt.visible, "Avec la cle, la touche E s'affiche au-dessus de la porte")
+	assert_eq(prompt.text, KeyBindings.label("work"))
+	assert_lt(prompt.get_rect().end.y, level.get_node("Porte/Visuel").position.y, "La touche est au-dessus de la porte")
+	assert_almost_eq(prompt.position.x + prompt.size.x / 2.0, 0.0, 1.0, "La touche est centree sur la porte")
+
+	level._unhandled_input(_pressed("work"))
+	await wait_physics_frames(2)
+	assert_false(prompt.visible, "La porte ouverte n'a plus de touche")
+
+
+func test_la_touche_e_s_affiche_au_dessus_de_la_porte_du_digicode() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	var prompt: Label = level.get_node("PorteDigicode/Touche")
+	await wait_physics_frames(2)
+	assert_false(prompt.visible, "Loin de la porte, pas de touche")
+	var player: CharacterBody2D = level.get_node("Player")
+	player.position.x = level.get_node("PorteDigicode").position.x + DOOR_CONTACT_OFFSET
+	await wait_physics_frames(5)
+	assert_true(prompt.visible, "Devant le digicode, la touche E s'affiche")
+	level._unhandled_input(_pressed("work"))
+	await wait_physics_frames(2)
+	assert_false(prompt.visible, "Pendant la saisie du code, la touche disparait")
+
+
 func test_e_a_la_porte_avec_la_cle_l_ouvre() -> void:
 	var level: Node = add_child_autofree(_load_level())
 	await _place_player_on_key_behind_manager(level)
@@ -1036,6 +1068,17 @@ func test_l_arrivee_emet_la_reussite_avec_le_score() -> void:
 	level.get_node("Player").position = level.get_node("Arrivee").position
 	await wait_physics_frames(5)
 	assert_signal_emitted_with_parameters(level, "succeeded", [level._score.score()])
+
+
+func test_une_arrivee_sous_le_temps_de_reference_donne_le_score_maximum() -> void:
+	var level: Node = _load_level()
+	level.par_time = 30.0
+	add_child_autofree(level)
+	watch_signals(level)
+	await wait_physics_frames(30)
+	level.get_node("Player").position = level.get_node("Arrivee").position
+	await wait_physics_frames(5)
+	assert_signal_emitted_with_parameters(level, "succeeded", [LevelScore.BASE_SCORE])
 
 
 func test_le_message_de_succes_propose_le_niveau_suivant() -> void:

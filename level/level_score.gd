@@ -74,9 +74,10 @@ func wrong_answers() -> int:
 	return _wrong_answers
 
 
-# Le score baisse avec le temps et les penalites, sans descendre sous zero
-func score() -> int:
-	return maxi(0, BASE_SCORE - int(_elapsed * POINTS_PER_SECOND) - _penalty)
+# Le score baisse avec le temps passe au-dela du temps de reference du niveau (par) et avec
+# les penalites, sans descendre sous zero
+func score(par := 0.0) -> int:
+	return maxi(0, BASE_SCORE - int(maxf(0.0, _elapsed - par) * POINTS_PER_SECOND) - _penalty)
 
 
 # Temps au format MM:SS.d (dixiemes tronques)
