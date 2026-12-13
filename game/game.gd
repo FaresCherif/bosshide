@@ -606,9 +606,9 @@ func _load_current_level() -> void:
 		else:
 			_show_annual_review()
 		return
-	_set_screen(Screen.LEVEL)
-	# Chaque niveau (et chaque rejeu) repart du debut de sa musique
+	# Chaque niveau (et chaque rejeu) repart du debut de sa musique ; l'ecran la trouve deja lancee
 	Music.start_level()
+	_set_screen(Screen.LEVEL)
 	var scene: PackedScene = load(_sequence.current_path())
 	_level = scene.instantiate()
 	_level.name = LEVEL_NODE_NAME

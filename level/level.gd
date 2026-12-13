@@ -1122,8 +1122,8 @@ func _enter_closet() -> void:
 func _succeed(score: int, via_closet := false) -> void:
 	_progress.reach_goal()
 	_freeze_level()
-	# La fanfare joue seule
-	Music.end_level()
+	# La fanfare joue seule, puis la musique du ticket
+	Music.end_level(MusicRules.end_track(true), MusicRules.end_delay(true))
 	_player.visible = false
 	var time_text := LevelScore.format_time(_score.elapsed())
 	_success_details.text = LevelResult.closet_details(time_text, score) if via_closet else LevelResult.details(time_text, score)
@@ -1171,8 +1171,8 @@ func _fail(cause: HrWarning.Spotter) -> void:
 	_spotter = cause
 	_progress.fail()
 	_freeze_level()
-	# Le dun dun DUN joue seul
-	Music.end_level()
+	# Le dun dun DUN joue seul, puis la musique de l'avertissement RH
+	Music.end_level(MusicRules.end_track(false), MusicRules.end_delay(false))
 	_take_surveillance_shot()
 	_fill_hr_warning()
 	_game_over_message.visible = _progress.is_game_over()

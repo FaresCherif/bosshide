@@ -1,7 +1,7 @@
 """Genere les musiques de BossHide dans assets/music/ (WAV mono 16 bits, boucles sans couture).
 
 Chaque morceau reproduit une boucle de la planche d'ecoute "Musiques BossHide" choisie par
-l'utilisateur (menu A, niveaux B avec sa couche tension, roue A) : meme moteur de synthese (piano electrique FM, flute, vibraphone, basse, nappes,
+l'utilisateur (menu A, niveaux B avec sa couche tension, roue A, reussite B, avertissement RH A) : meme moteur de synthese (piano electrique FM, flute, vibraphone, basse, nappes,
 percussions, reverb de Schroeder), meme generateur aleatoire et memes graines, donc le meme son.
 Python standard seulement : relancer le script redonne exactement les memes fichiers.
 
@@ -233,6 +233,75 @@ def clap(bus, t0, a, r, send=0.3):
         bus.put(i0 + i, st[1] * a * burst, send)
 
 
+def pluck(bus, t0, f, d, a, r, decay=0.996, dark=0.5, send=0.25, mute=0.08):
+    """Corde pincee (Karplus-Strong)."""
+    period = max(2, jround(SR / f))
+    buf = [0.0] * period
+    prev = 0.0
+    for k in range(period):
+        x = r() * 2 - 1
+        prev += (x - prev) * dark
+        buf[k] = prev
+    i0, n = jround(t0 * SR), jround((d + mute) * SR)
+    p = 0
+    for i in range(n):
+        t = i / SR
+        y = buf[p]
+        q = (p + 1) % period
+        buf[p] = decay * 0.5 * (buf[p] + buf[q])
+        p = q
+        bus.put(i0 + i, y * a * (1 if t < d else 1 - (t - d) / mute), send)
+
+
+def pulse(bus, t0, f, d, a, width=0.3, cut=2400, send=0.2, vib=0.004):
+    """Onde carree filtree, avec vibrato tardif (attente telephonique, saxo, trompette bouchee)."""
+    i0, n, k = jround(t0 * SR), jround((d + 0.08) * SR), lp(cut)
+    y = ph = 0.0
+    for i in range(n):
+        t = i / SR
+        ph += f * (1 + vib * math.sin(TWO_PI * 5.5 * t) * min(1, t / 0.3)) / SR
+        sq = 1 if (ph % 1) < width else -1
+        y += (sq - y) * k
+        bus.put(i0 + i, y * a * env(t, 0.01, d, 0.08) * (0.75 + 0.25 * math.exp(-t * 4)), send)
+
+
+def organ(bus, t0, f, d, a, send=0.25):
+    """Orgue a tirettes (0,5 1 2 3 4), cabine tournante, petit clic de touche."""
+    i0, n = jround(t0 * SR), jround((d + 0.05) * SR)
+    bars = ((0.5, 0.5), (1, 1), (2, 0.6), (3, 0.35), (4, 0.25))
+    for i in range(n):
+        t = i / SR
+        rot = math.sin(TWO_PI * 6.2 * (t0 + t))
+        v = 0.0
+        for h, g in bars:
+            v += g * math.sin(TWO_PI * f * h * t * (1 + 0.0015 * rot))
+        v += math.sin(TWO_PI * 2400 * t) * math.exp(-t * 250) * 0.3
+        bus.put(i0 + i, v * 0.4 * a * (1 + 0.18 * rot) * env(t, 0.004, d, 0.05), send)
+
+
+def snap(bus, t0, a, r, send=0.3):
+    i0, n, k = jround(t0 * SR), jround(0.08 * SR), lp(3500)
+    px = y = 0.0
+    for i in range(n):
+        t = i / SR
+        x = r() * 2 - 1
+        h = x - px
+        px = x
+        y += (h - y) * k
+        bus.put(i0 + i, (y * 2.2 + math.sin(TWO_PI * 1300 * t) * 0.25) * a * math.exp(-t * 55), send)
+
+
+def telephone(x):
+    """Ligne telephonique : passe-haut puis passe-bas, applique a la boucle finie."""
+    kh, kl = lp(320), lp(3200)
+    lo = y = 0.0
+    for i in range(len(x)):
+        lo += (x[i] - lo) * kh
+        h = x[i] - lo
+        y += (h - y) * kl
+        x[i] = y * 1.6
+
+
 # ---------- Rendu ----------
 
 def reverb(x, mix):
@@ -265,8 +334,9 @@ def reverb(x, mix):
     return out
 
 
-def render_loop(song, write, verb=0.35):
-    """Ecrit le morceau sur L + TAIL s, replie la queue sur le debut, ajoute la reverb."""
+def render_loop(song, write, verb=0.35, post=None):
+    """Ecrit le morceau sur L + TAIL s, replie la queue sur le debut, ajoute la reverb, puis
+    l'effet post (le combine du telephone) sur la boucle finie."""
     sd = 60 / song["bpm"] / 4
     steps = song["bars"] * song["spb"]
     length = jround(steps * sd * SR)
@@ -283,7 +353,10 @@ def render_loop(song, write, verb=0.35):
         dry[i % length] += bus.dry[i]
         wet[i % length] += bus.wet[i]
     rv = reverb(wet, verb)
-    return [dry[i] + rv[i] for i in range(length)]
+    out = [dry[i] + rv[i] for i in range(length)]
+    if post:
+        post(out)
+    return out
 
 
 def normalize(layers):
@@ -408,6 +481,52 @@ def rewards_wheel(bus, at, sd, r):
         brass(bus, at(s), mtof(m), sd * n, 0.14)
 
 
+def level_success(bus, at, sd, r):
+    """Reussite B, Saxo de la victoire : smooth jazz, saxo synthe content de lui, piano electrique,
+    basse souple, claquements de doigts."""
+    prog = ["Eb", "Cm", "Ab", "Bb", "Eb", "Cm", "Ab", "Bb"]
+    chords = {"Eb": [55, 58, 62, 65], "Cm": [51, 55, 58, 62], "Ab": [55, 60, 63, 67], "Bb": [56, 60, 63, 65]}
+    roots = {"Eb": 39, "Cm": 36, "Ab": 44, "Bb": 46}
+    for b, c in enumerate(prog):
+        o = b * 16
+        rt = roots[c]
+        for s, n, a in ((0, 7, 0.07), (7, 2, 0.04), (10, 5, 0.05)):
+            for m in chords[c]:
+                epiano(bus, at(o + s), mtof(m), sd * n, a, 0.35)
+        for s, m, n in ((0, rt, 6), (7, rt + 12, 1), (8, rt + 7, 3), (12, rt + 10, 2), (14, rt + 12, 2)):
+            bass(bus, at(o + s), mtof(m), sd * n, 0.36, 0.05)
+        kick(bus, at(o), 0.4)
+        kick(bus, at(o + 10), 0.3)
+        for s in (4, 12):
+            snap(bus, at(o + s), 0.15, r)
+        for s in range(0, 16, 2):
+            hat(bus, at(o + s), 0.05, r, 70)
+    melody = [(2, 70, 2), (4, 74, 4), (8, 75, 4), (12, 77, 4), (16, 79, 8), (24, 77, 2), (26, 75, 2), (28, 74, 4),
+              (32, 72, 6), (38, 75, 2), (40, 79, 4), (44, 80, 4), (48, 77, 12), (66, 70, 2), (68, 74, 2), (70, 75, 2),
+              (72, 79, 8), (80, 82, 4), (84, 79, 4), (88, 77, 4), (92, 75, 4), (96, 77, 4), (100, 75, 4), (104, 72, 8),
+              (112, 74, 4), (116, 75, 12)]
+    for s, m, n in melody:
+        pulse(bus, at(s), mtof(m), sd * n * 0.95, 0.13, width=0.42, cut=1700, send=0.35, vib=0.007)
+
+
+def level_failure(bus, at, sd, r):
+    """Avertissement RH A, Valse des RH : valse lente a l'orgue de bureau un peu chancelant."""
+    prog = ["Dm", "A7", "Dm", "Gm", "Dm", "Bb", "A7", "Dm"]
+    chords = {"Dm": [57, 62, 65], "A7": [55, 61, 64], "Gm": [55, 58, 62], "Bb": [58, 62, 65]}
+    roots = {"Dm": 38, "A7": 45, "Gm": 43, "Bb": 46}
+    for b, c in enumerate(prog):
+        o = b * 12
+        bass(bus, at(o), mtof(roots[c]), sd * 3.5, 0.38, 0.1)
+        for s in (4, 8):
+            for m in chords[c]:
+                organ(bus, at(o + s), mtof(m), sd * 2.4, 0.045)
+    melody = [(0, 74, 4), (4, 77, 4), (8, 76, 4), (12, 73, 8), (20, 69, 4), (24, 74, 4), (28, 72, 2), (30, 70, 2),
+              (32, 69, 4), (36, 70, 8), (44, 67, 4), (48, 69, 4), (52, 74, 4), (56, 77, 4), (60, 77, 6), (66, 74, 2),
+              (68, 70, 4), (72, 73, 4), (76, 76, 4), (80, 79, 4), (84, 74, 12)]
+    for s, m, n in melody:
+        organ(bus, at(s), mtof(m), sd * n * 0.92, 0.12, 0.3)
+
+
 # Un morceau : son tempo, son nom (sa graine) et ses couches, ecrites dans des fichiers a part.
 # Les couches d'un morceau partagent la graine du morceau, comme sur la planche.
 SONGS = [
@@ -423,13 +542,22 @@ SONGS = [
         "song": {"name": "wheel_disco", "bpm": 120, "spb": 16, "bars": 8},
         "layers": [("rewards_wheel", rewards_wheel)],
     },
+    {
+        "song": {"name": "end_smooth", "bpm": 84, "spb": 16, "bars": 8},
+        "layers": [("level_success", level_success)],
+    },
+    {
+        "song": {"name": "end_hrwaltz", "bpm": 84, "spb": 12, "bars": 8},
+        "layers": [("level_failure", level_failure)],
+    },
 ]
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for entry in SONGS:
-        rendered = [render_loop(entry["song"], write) for _, write in entry["layers"]]
+        verb = entry.get("verb", 0.35)
+        rendered = [render_loop(entry["song"], write, verb, entry.get("post")) for _, write in entry["layers"]]
         for (name, _), samples in zip(entry["layers"], normalize(rendered)):
             write_wav(OUT / f"{name}.wav", samples)
             print(f"{name}.wav  {len(samples) / SR:.2f} s")

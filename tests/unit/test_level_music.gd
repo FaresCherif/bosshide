@@ -87,8 +87,26 @@ func test_etre_repere_eteint_la_musique() -> void:
 	assert_false(Music.is_tension_wanted())
 
 
+func test_l_avertissement_rh_a_sa_musique_apres_le_dun_dun_dun() -> void:
+	var level := _add_level(0.0, ["Manager"])
+	level.get_node("Player").position = level.get_node("Manager").position + LEFT_SECTOR_OFFSET
+	await wait_physics_frames(5)
+	assert_eq(Music.queued(), MusicRules.FAILURE)
+	Music.advance(MusicRules.end_delay(false))
+	assert_eq(Music.current, MusicRules.FAILURE)
+
+
+func test_le_temps_ecoule_a_la_musique_de_l_avertissement_rh() -> void:
+	_add_level(0.1, [])
+	await wait_physics_frames(15)
+	assert_eq(Music.queued(), MusicRules.FAILURE, "TOO LATE! a la meme musique que BUSTED!")
+
+
 func test_la_reussite_eteint_la_musique() -> void:
 	var level := _add_level(0.0, [])
 	level.get_node("Player").position = level.get_node("Arrivee").position
 	await wait_physics_frames(5)
 	assert_eq(Music.current, MusicRules.NONE, "A l'arrivee, la fanfare joue seule")
+	assert_eq(Music.queued(), MusicRules.SUCCESS, "Puis la musique de la reussite")
+	Music.advance(MusicRules.end_delay(true))
+	assert_eq(Music.current, MusicRules.SUCCESS)

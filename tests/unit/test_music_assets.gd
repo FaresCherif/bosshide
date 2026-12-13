@@ -5,7 +5,7 @@ extends GutTest
 
 func _paths() -> Array:
 	var paths := []
-	for track: String in [MusicRules.MENU, MusicRules.LEVEL, MusicRules.WHEEL]:
+	for track: String in [MusicRules.MENU, MusicRules.LEVEL, MusicRules.WHEEL, MusicRules.SUCCESS, MusicRules.FAILURE]:
 		paths.append(MusicRules.path(track))
 	paths.append(MusicRules.TENSION_PATH)
 	return paths

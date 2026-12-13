@@ -35,10 +35,23 @@ func test_un_ecran_inconnu_ne_joue_rien() -> void:
 
 
 func test_chaque_piste_a_son_fichier() -> void:
-	for track in [MusicRules.MENU, MusicRules.LEVEL, MusicRules.WHEEL]:
+	for track in [MusicRules.MENU, MusicRules.LEVEL, MusicRules.WHEEL, MusicRules.SUCCESS, MusicRules.FAILURE]:
 		assert_ne(MusicRules.path(track), "", "La piste %s doit avoir un fichier" % track)
 	assert_eq(MusicRules.path(MusicRules.NONE), "")
 	assert_ne(MusicRules.TENSION_PATH, MusicRules.path(MusicRules.LEVEL), "La tension est un fichier a part")
+
+
+func test_la_fin_du_niveau_a_sa_musique() -> void:
+	assert_eq(MusicRules.end_track(true), MusicRules.SUCCESS, "Le ticket de reussite a sa musique")
+	assert_eq(MusicRules.end_track(false), MusicRules.FAILURE, "L'avertissement RH a la sienne")
+	assert_ne(MusicRules.SUCCESS, MusicRules.FAILURE)
+
+
+func test_la_musique_de_fin_attend_la_fin_du_jingle() -> void:
+	var fanfare: AudioStreamWAV = load(SoundBank.path(SoundBank.SUCCESS))
+	var busted: AudioStreamWAV = load(SoundBank.path(SoundBank.BUSTED))
+	assert_gte(MusicRules.end_delay(true), fanfare.get_length(), "La fanfare joue seule")
+	assert_gte(MusicRules.end_delay(false), busted.get_length(), "Le dun dun DUN joue seul")
 
 
 func test_l_ascenseur_est_plus_doux_sous_les_scenes() -> void:

@@ -11,7 +11,7 @@ const CROSSFADE := 0.6
 const END_FADE := 0.5
 # Vitesse a laquelle un changement de gain (scenes, tirage de la roue) est suivi, en dB par seconde
 const GAIN_SPEED := 12.0
-const TRACKS := [MusicRules.MENU, MusicRules.LEVEL, MusicRules.WHEEL]
+const TRACKS := [MusicRules.MENU, MusicRules.LEVEL, MusicRules.WHEEL, MusicRules.SUCCESS, MusicRules.FAILURE]
 
 enum State { STOPPED, PLAYING, PAUSED }
 
@@ -20,6 +20,9 @@ var current := MusicRules.NONE
 var tension := 0.0
 
 var _tension_wanted := false
+# Piste de fin de niveau qui attend la fin du jingle, et le temps qu'il reste
+var _queued := MusicRules.NONE
+var _queue_left := 0.0
 var _players := {}
 var _tension_player: AudioStreamPlayer
 # Par piste : etat, niveau du fondu, sa cible, sa duree, gain courant et cible, nombre de departs
@@ -72,6 +75,7 @@ func _process(delta: float) -> void:
 
 # Joue la piste d'un ecran ; la meme piste continue sans redemarrer, seul son gain change
 func play(track: String, gain_db := 0.0) -> void:
+	_queued = MusicRules.NONE
 	if track != MusicRules.NONE:
 		_gain_target[track] = gain_db
 	if track == current:
@@ -89,6 +93,7 @@ func play(track: String, gain_db := 0.0) -> void:
 
 # Debut (ou rejeu) d'un niveau : sa musique repart du debut, sans tension
 func start_level() -> void:
+	_queued = MusicRules.NONE
 	tension = 0.0
 	_tension_wanted = false
 	var track := MusicRules.LEVEL
@@ -100,8 +105,9 @@ func start_level() -> void:
 	_fade_to(track, 1.0, CROSSFADE)
 
 
-# Fin du niveau (repere, temps ecoule ou reussite) : fondu vers le silence
-func end_level() -> void:
+# Fin du niveau (repere, temps ecoule ou reussite) : fondu vers le silence, puis la musique de
+# l'ecran de fin (next) une fois le jingle passe (delay). Quitter l'ecran avant l'annule.
+func end_level(next := MusicRules.NONE, delay := 0.0) -> void:
 	_tension_wanted = false
 	var track := MusicRules.LEVEL
 	if current == track:
@@ -109,6 +115,14 @@ func end_level() -> void:
 	if _state[track] != State.STOPPED:
 		_set_level_paused(false)
 		_fade_to(track, 0.0, END_FADE)
+	_queued = next
+	_queue_left = delay
+	if next != MusicRules.NONE and delay <= 0.0:
+		play(next)
+
+
+func queued() -> String:
+	return _queued
 
 
 func set_tension(wanted: bool) -> void:
@@ -131,11 +145,16 @@ func stop_all() -> void:
 	current = MusicRules.NONE
 	tension = 0.0
 	_tension_wanted = false
+	_queued = MusicRules.NONE
 
 
 # Avance les fondus de delta secondes
 func advance(delta: float) -> void:
 	tension = MusicRules.step(tension, _tension_wanted, delta)
+	if _queued != MusicRules.NONE:
+		_queue_left -= delta
+		if _queue_left <= 0.0:
+			play(_queued)
 	for track: String in TRACKS:
 		if _state[track] != State.PLAYING:
 			continue

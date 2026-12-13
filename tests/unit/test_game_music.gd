@@ -90,6 +90,29 @@ func test_quitter_le_niveau_par_la_pause_revient_a_l_ascenseur() -> void:
 	assert_eq(Music.current, MusicRules.MENU)
 
 
+func _succeed(game: Node) -> void:
+	_level(game).get_node("Player").position = _level(game).get_node("Arrivee").position
+	await wait_physics_frames(5)
+	Music.advance(MusicRules.end_delay(true))
+
+
+func test_mission_list_depuis_la_reussite_ramene_l_ascenseur() -> void:
+	var game := _add_game_playing()
+	await _succeed(game)
+	assert_eq(Music.current, MusicRules.SUCCESS, "Le ticket a sa musique")
+	_level(game).menu_requested.emit()
+	assert_eq(Music.current, MusicRules.MENU)
+
+
+func test_la_mission_suivante_relance_le_jazz() -> void:
+	var game := _add_game_playing()
+	await _succeed(game)
+	var starts := Music.starts(MusicRules.LEVEL)
+	_level(game).next_requested.emit()
+	assert_eq(Music.current, MusicRules.LEVEL)
+	assert_eq(Music.starts(MusicRules.LEVEL), starts + 1, "Le jazz repart du debut")
+
+
 func test_la_roue_a_sa_musique_baissee_pendant_le_tirage() -> void:
 	var game := _add_game()
 	_button(game, "MenuPrincipal/Roue").pressed.emit()

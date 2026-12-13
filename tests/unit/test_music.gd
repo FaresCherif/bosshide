@@ -18,7 +18,7 @@ func test_le_bus_de_la_musique_existe_et_va_vers_master() -> void:
 
 
 func test_les_lecteurs_jouent_sur_le_bus_de_la_musique() -> void:
-	for track in [MusicRules.MENU, MusicRules.LEVEL, MusicRules.WHEEL]:
+	for track: String in Music.TRACKS:
 		assert_eq(Music.player(track).bus, Music.BUS)
 	assert_eq(Music.tension_player().bus, Music.BUS)
 
@@ -108,6 +108,47 @@ func test_la_fin_du_niveau_eteint_la_musique_en_fondu() -> void:
 	assert_false(Music.is_playing(MusicRules.LEVEL))
 
 
+func test_la_musique_de_fin_entre_apres_le_jingle() -> void:
+	Music.start_level()
+	Music.advance(Music.CROSSFADE)
+	Music.end_level(MusicRules.SUCCESS, 1.0)
+	assert_eq(Music.queued(), MusicRules.SUCCESS)
+	Music.advance(0.5)
+	assert_eq(Music.current, MusicRules.NONE, "Pendant le jingle, rien d'autre")
+	assert_false(Music.is_playing(MusicRules.SUCCESS))
+	Music.advance(0.6)
+	assert_eq(Music.current, MusicRules.SUCCESS, "Apres le jingle, la musique de fin")
+	assert_true(Music.is_playing(MusicRules.SUCCESS))
+	assert_eq(Music.queued(), MusicRules.NONE)
+	Music.advance(Music.CROSSFADE)
+	assert_eq(Music.fade(MusicRules.SUCCESS), 1.0, "Elle monte en fondu")
+
+
+func test_quitter_l_ecran_de_fin_pendant_le_jingle_annule_la_musique_de_fin() -> void:
+	Music.start_level()
+	Music.end_level(MusicRules.FAILURE, 1.0)
+	Music.start_level()
+	Music.advance(2.0)
+	assert_eq(Music.current, MusicRules.LEVEL, "Un rejeu pendant le jingle garde le jazz")
+	assert_false(Music.is_playing(MusicRules.FAILURE))
+	Music.end_level(MusicRules.FAILURE, 1.0)
+	Music.play(MusicRules.MENU)
+	Music.advance(2.0)
+	assert_eq(Music.current, MusicRules.MENU, "Mission list pendant le jingle garde l'ascenseur")
+	assert_false(Music.is_playing(MusicRules.FAILURE))
+
+
+func test_le_niveau_suivant_eteint_la_musique_de_fin() -> void:
+	Music.start_level()
+	Music.end_level(MusicRules.SUCCESS, 0.0)
+	assert_eq(Music.current, MusicRules.SUCCESS, "Sans delai, elle entre tout de suite")
+	Music.advance(Music.CROSSFADE)
+	Music.start_level()
+	Music.advance(Music.CROSSFADE)
+	assert_false(Music.is_playing(MusicRules.SUCCESS))
+	assert_eq(Music.current, MusicRules.LEVEL)
+
+
 func test_la_tension_monte_et_redescend() -> void:
 	Music.start_level()
 	Music.set_tension(true)
@@ -141,5 +182,6 @@ func test_tout_arreter() -> void:
 	Music.start_level()
 	Music.stop_all()
 	assert_eq(Music.current, MusicRules.NONE)
-	for track in [MusicRules.MENU, MusicRules.LEVEL, MusicRules.WHEEL]:
+	for track: String in Music.TRACKS:
 		assert_false(Music.is_playing(track))
+	assert_eq(Music.queued(), MusicRules.NONE)
