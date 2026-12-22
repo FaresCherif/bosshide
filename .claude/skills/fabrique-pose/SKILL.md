@@ -35,4 +35,4 @@ All character images come from the Fabrique à collègues (`f:\informatique\dev\
 - Side view details the user caught: mouth shape, nose too high or big, a line between face and nose, the badge object, hats and headsets misaligned with big haircuts (spiky), long hair cut off under a toque, the shaved cut. Check the side view of any new item or haircut.
 - Scale: images are exported at 0.84 (`PLAYER_SCALE`, `PlayerLook.TEXTURE_SCALE`) and shown at 0.56 (`WORLD_SCALE`) so one image pixel is one screen pixel; feet at the bottom of the 32x90 collision. "Tout est trop petit" and "met le joueur à bonne hauteur par rapport au bureau" came from breaking this: a desk top must reach the player's waist.
 - Godot's SVG importer ignores `rgba()` fills: use a hex colour and `fill-opacity` (glasses lenses rendered black otherwise).
-- A new character or look (the Boss for sketches, a new badge look): propose its spec to the user before exporting.
+- A new character or look (a new character, a new badge look): propose its spec to the user before exporting.

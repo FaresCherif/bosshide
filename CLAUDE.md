@@ -95,7 +95,7 @@ In headless tests, events sent with `Input.parse_input_event` stay buffered unti
 
 ## Cycle
 
-The project skills in `.claude/skills/` hold the details of these steps: `suite` (the whole cycle, with `related_tests.py` to pick the tests to run), `capture-scene` (screenshots to check a screen before showing it), `cutscene` (story scenes and game texts), `fabrique-pose` (character images), `add-sfx` (sounds). Only these five skills, the `code-reviewer` agent and its hook are versioned (`.gitignore` lists them one by one); the rest of `.claude/` stays local, like `reddit-post` (a Reddit post kit for a release, posted by hand by the user). The video skills (`record-gameplay`, `tiktok-sketch`) live in the sibling folder `../bosshide_tiktok`, which records this game from outside.
+The project skills in `.claude/skills/` hold the details of these steps: `suite` (the whole cycle, with `related_tests.py` to pick the tests to run), `capture-scene` (screenshots to check a screen before showing it), `cutscene` (story scenes and game texts), `fabrique-pose` (character images), `add-sfx` (sounds). Only these five skills, the `code-reviewer` agent and its hook are versioned (`.gitignore` lists them one by one); the rest of `.claude/` stays local.
 
 For each new feature:
 
