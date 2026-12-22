@@ -103,11 +103,13 @@ To launch the game for about 2 seconds and list any errors (no output = no error
 
 Always check the logs: Godot exits with code 0 even after a script error. `--quit-after` counts frames.
 
+GitHub Actions runs the full suite on every push to `master` and on pull requests (`.github/workflows/tests.yml`, checked by `tests/unit/test_ci.gd`).
+
 In headless tests, events sent with `Input.parse_input_event` stay buffered until something flushes them, so call `Input.flush_buffered_events()` right after; otherwise a test may pass in the full suite and fail when run alone.
 
 ## Conventions
 
-- Tests extend `GutTest` and live in `tests/unit/`. The GUT pre-run hook `tests/pre_run_hook.gd` (`pre_run_script` in `.gutconfig.json`) points `SaveData.path` to `user://test_save.cfg` and deletes it, so tests never touch the player's save; `test_game.gd` deletes it before each test so every game starts at level 1. Wrap instantiated nodes in `autofree()` so they don't leak.
+- Tests extend `GutTest` and live in `tests/unit/`; helpers used by several tests are in `tests/support/bosshide_test.gd`, which they extend instead. The GUT pre-run hook `tests/pre_run_hook.gd` (`pre_run_script` in `.gutconfig.json`) points `SaveData.path` to `user://test_save.cfg` and deletes it, so tests never touch the player's save; `test_game.gd` deletes it before each test so every game starts at level 1. Wrap instantiated nodes in `autofree()` so they don't leak.
 - Comments and assertion messages are in French, written without accents.
 - In-game text is in English by default.
 - `.gitattributes` normalizes text files to LF.

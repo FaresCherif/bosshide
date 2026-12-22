@@ -1,0 +1,45 @@
+# Lance toute la suite de tests a chaque push sur master et sur chaque pull request.
+# Ne publie rien : la publication sur itch.io se fait sur un tag de version (itch.yml).
+
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un nouveau push remplace le run precedent, devenu inutile
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_DIR: C:\godot
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.GODOT_DIR }}
+          key: godot-4.3-stable-${{ hashFiles('ci/install_godot.ps1') }}
+
+      - name: Install Godot
+        run: .\ci\install_godot.ps1 -Destination $env:GODOT_DIR
+
+      - name: Run tests
+        env:
+          GODOT_BIN: ${{ env.GODOT_DIR }}\Godot_v4.3-stable_win64_console.exe
+        run: .\run_tests.ps1

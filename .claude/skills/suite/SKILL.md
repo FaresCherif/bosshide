@@ -7,6 +7,8 @@ description: Run BossHide's full feature cycle end to end (roadmap → questions
 
 CLAUDE.md gives the rules; this skill is the order of operations and the steps the user had to ask for again and again ("lance godot", "mets-moi un niveau où j'arrive directement dessus", "ouvre godot sur cette scène", "donne-moi un nom de commit"). Do every step without being asked. Reply in French.
 
+**Don't stop between steps.** Once the plan (or a list of tasks) is approved, carry it through to the end and report once. Ask only for a scope decision that is really the user's, a test that would have to be weakened or deleted, or something hard to undo (publishing, deleting, rewriting git history); group those questions. Committing stays the user's.
+
 ## 1. Pick the task
 
 - "Quelle est la prochaine étape ?": read `ROADMAP.md`, give the next unchecked item and one or two alternatives in a few lines, with your recommendation. Wait for the user's choice.
@@ -30,7 +32,10 @@ Enter plan mode. Ask every scope question at once with AskUserQuestion (recommen
   ```
 
   The finder follows `res://` paths, `class_name`s, autoload names and scene instancing from the changed files up to the tests that cite them, and says when to run the whole suite (theme, `project.godot`, GUT config, more than 60% of the files). Add `-Import` after creating a `class_name`; `-Name <part>` filters by test name. Never call `gut_cmdln.gd -gtest=` directly: `.gutconfig.json` would add the whole `tests/` folder.
+- Any changed file counts, even without code (`.gitignore`, workflows, `run_tests.ps1`): tests read some of them. Never skip the related tests because "no code changed".
+- Helpers shared by several tests go in `tests/support/bosshide_test.gd` (a test uses them with `extends "res://tests/support/bosshide_test.gd"`), not in a copy.
 - Iterate until green. If a test looks wrong, stop and ask.
+- When the change is large (a new mechanic, or more than about 300 lines of game code), run the `code-reviewer` agent on the diff, then fix the bugs it confirms before handing over.
 
 ## 4. Launch and look
 
