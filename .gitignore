@@ -2,8 +2,19 @@
 .godot/
 /android/
 .agents/
-.claude/
-skills-lock.json
+# Outillage Claude Code : seul ce qui sert a developper le jeu est versionne
+# (agent de revue, son hook, skills du cycle). Le reste reste local.
+.claude/*
+!.claude/agents/
+!.claude/hooks/
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/suite/
+!.claude/skills/capture-scene/
+!.claude/skills/add-sfx/
+!.claude/skills/cutscene/
+!.claude/skills/fabrique-pose/
+__pycache__/
 /builds/
 
 # Cles d API locales
