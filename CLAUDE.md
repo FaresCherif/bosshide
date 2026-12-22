@@ -13,7 +13,7 @@ The project uses Godot 4.3 with the GL Compatibility renderer. `Game.tscn` (`gam
 ## Rules
 
 - Reply to the user in French.
-- Never commit without the user's validation.
+- Commit without asking once the related tests pass: one commit per topic, a one-line English message like the git log (`add ...`, `give ...`), under the user's name only, with no co-author or attribution line. Push, and above all tag a version (it publishes on itch.io), only when the user asks.
 - Keep logic separate from the interface so each can be tested on its own:
   - Logic (rules, detection, task state) goes in classes that don't depend on the scene tree and can be tested alone.
   - Nodes only handle display and input.
@@ -33,7 +33,7 @@ For each new feature:
 3. Claude writes the tests, then the code, and iterates until the tests pass.
 4. Claude launches the game (see Commands) and checks the logs for errors. If needed, it also simulates input or takes a screenshot. How the game feels is left to the user's manual tests.
 5. Claude gives the user precise tests to run to check the feature themselves, and opens the project in the Godot editor so they can run them: `Start-Process "F:\informatique\Godot_v4.3-stable_mono_win64\Godot_v4.3-stable_mono_win64.exe" -ArgumentList "--path", ".", "-e"`.
-6. Give me a commit name idea
+6. Claude commits (see Rules) and gives the commit names
 
 For bugs: only report bugs you have actually observed. Fix one by first writing a test that reproduces it; plan mode is not required.
 
