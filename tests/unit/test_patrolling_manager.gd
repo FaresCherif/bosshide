@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/support/bosshide_test.gd"
 
 const SCENE_PATH := "res://manager/patrolling_manager.tscn"
 const TIME_TO_TURN_RIGHT := 4.5
@@ -7,15 +7,6 @@ const TIME_TO_TURN_RIGHT := 4.5
 func _add_manager() -> Node2D:
 	var scene: PackedScene = load(SCENE_PATH)
 	return add_child_autofree(scene.instantiate())
-
-
-func _add_body_at(x: float) -> StaticBody2D:
-	var body := StaticBody2D.new()
-	var shape := CollisionShape2D.new()
-	shape.shape = RectangleShape2D.new()
-	body.add_child(shape)
-	body.position.x = x
-	return add_child_autofree(body)
 
 
 func test_la_scene_s_instancie() -> void:

@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/support/bosshide_test.gd"
 
 const GAME_SCENE_PATH := "res://Game.tscn"
 
@@ -19,38 +19,6 @@ func after_all() -> void:
 	SoundSettings.erase()
 	AudioServer.set_bus_volume_db(0, 0.0)
 	AudioServer.set_bus_mute(0, false)
-
-
-# Clock in demarre le niveau tout de suite : le delai du badge et les scenes animees
-# (intro, fin) ont leurs propres tests
-func _add_game() -> Node:
-	var scene: PackedScene = load(GAME_SCENE_PATH)
-	var game: Node = add_child_autofree(scene.instantiate())
-	game.clock_in_delay = 0.0
-	game.story_enabled = false
-	return game
-
-
-# Appuie sur Play : le jeu demarre sur le menu, sans niveau charge
-func _add_game_playing() -> Node:
-	var game := _add_game()
-	_button(game, "MenuPrincipal/Boutons/Jouer").pressed.emit()
-	return game
-
-
-func _button(game: Node, path: String) -> Button:
-	return game.get_node("Interface/" + path)
-
-
-func _pressed(action: String) -> InputEventAction:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = true
-	return event
-
-
-func _level(game: Node) -> Node:
-	return game.get_node_or_null("Niveau")
 
 
 func test_play_lance_le_premier_niveau() -> void:
@@ -391,28 +359,6 @@ func test_un_score_plus_faible_n_affiche_pas_de_record() -> void:
 	_level(game).succeeded.emit(400)
 	var record: Label = _level(game).get_node("Interface/MessageSucces/Record")
 	assert_eq(record.text, "Best: 700", "Le record de la session doit rester affiche sans New best")
-
-
-# En headless la fenetre est minuscule : on place la scene dans un viewport a la taille du jeu
-func _screen_size() -> Vector2i:
-	return Vector2i(
-		ProjectSettings.get_setting("display/window/size/viewport_width"),
-		ProjectSettings.get_setting("display/window/size/viewport_height"))
-
-
-func _add_in_game_viewport(node: Node) -> Node:
-	var viewport: SubViewport = add_child_autofree(SubViewport.new())
-	viewport.size = _screen_size()
-	viewport.add_child(node)
-	return node
-
-
-func _assert_inside_screen(screen: Control) -> void:
-	var bounds := Rect2(Vector2.ZERO, Vector2(_screen_size()))
-	for node in screen.find_children("*", "Control", true, false):
-		var control := node as Control
-		if control.is_visible_in_tree():
-			assert_true(bounds.encloses(control.get_global_rect()), "%s doit rester dans l'ecran : %s" % [control.name, control.get_global_rect()])
 
 
 func test_le_menu_a_un_slogan_et_des_boutons_a_theme() -> void:
@@ -1042,7 +988,6 @@ func test_resign_fait_aussi_la_pointeuse() -> void:
 	assert_false(resign.pressed.is_connected(game._play_click), "Resign ne doit pas cliquer en plus")
 
 
-
 # Ecran de fin : diplome encadre « Employee of the Year »
 func _end_screen(game: Node) -> Control:
 	return game.get_node("Interface/FinDuJeu")
@@ -1054,6 +999,9 @@ func test_l_ecran_de_fin_est_un_diplome() -> void:
 	var diploma: Control = _end_screen(game).get_node("Diplome")
 	assert_true(diploma is AnnualDiploma, "Le diplome doit etre dessine par AnnualDiploma")
 	assert_eq(diploma.get_node("Titre").text, LevelResult.ANNUAL_TITLE)
+	assert_eq(diploma.get_node("SousTitre").text, LevelResult.ANNUAL_SUBTITLE)
+	assert_eq(diploma.get_node("Mention").text, LevelResult.ANNUAL_MENTION)
+	assert_eq(diploma.get_node("Recompense").text, LevelResult.ANNUAL_REWARD)
 	assert_eq(diploma.get_node("Signature").text, "- The Boss")
 	assert_eq(diploma.get_node("Sceau").text, LevelResult.ANNUAL_SEAL)
 

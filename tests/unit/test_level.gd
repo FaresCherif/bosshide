@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/support/bosshide_test.gd"
 
 const LEVEL_PATH := "res://levels/test_mecaniques.tscn"
 const MAIN_SCENE_PATH := "res://Game.tscn"
@@ -202,13 +202,6 @@ func test_scene_principale_definie() -> void:
 	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), MAIN_SCENE_PATH, "F5 doit lancer le niveau")
 
 
-func _pressed(action: String) -> InputEventAction:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = true
-	return event
-
-
 # Met le manager de dos pour que le joueur ne soit pas repere avant d'appuyer sur E
 func _place_player_on_desk_behind_manager(level: Node) -> void:
 	level.get_node("Manager")._physics_process(ManagerWatch.FACING_DURATION)
@@ -403,13 +396,6 @@ func test_la_victoire_arrete_le_manager_qui_patrouille() -> void:
 
 # Contact : demi-largeur de la porte (20) + demi-largeur du joueur (16), avec une marge
 const DOOR_CONTACT_OFFSET := -40.0
-
-
-# Met le manager de dos et place le joueur sur la cle, sans appuyer sur E
-func _place_player_on_key_behind_manager(level: Node) -> void:
-	level.get_node("Manager")._physics_process(ManagerWatch.FACING_DURATION)
-	level.get_node("Player").position = level.get_node("Cle").position
-	await wait_physics_frames(5)
 
 
 func _place_player_at_door(level: Node) -> void:
@@ -920,11 +906,6 @@ func _finish_reaction() -> void:
 	await wait_seconds(QuizReaction.DURATION + 0.15)
 
 
-func _start_talk(level: Node) -> void:
-	level.get_node("Player").position.x = level.get_node("Collegue").position.x
-	await wait_physics_frames(5)
-
-
 func _answer_key(level: Node, right: bool) -> InputEventKey:
 	var answer: int = level._quiz.question()["answer"]
 	var choice := answer if right else (answer + 1) % 3
@@ -1404,28 +1385,6 @@ func test_les_textes_du_niveau_restent_lisibles_sur_le_decor() -> void:
 	# Le code du post-it est ecrit sur un post-it jaune : voir test_le_code_s_affiche_sur_un_post_it_jaune
 	for path in ["Interface/Chrono", "Interface/IndicateurCle"]:
 		assert_eq(level.get_node(path).theme_type_variation, &"HudLabel", path + " doit etre en blanc avec contour")
-
-
-# En headless la fenetre est minuscule : on place la scene dans un viewport a la taille du jeu
-func _screen_size() -> Vector2i:
-	return Vector2i(
-		ProjectSettings.get_setting("display/window/size/viewport_width"),
-		ProjectSettings.get_setting("display/window/size/viewport_height"))
-
-
-func _add_in_game_viewport(node: Node) -> Node:
-	var viewport: SubViewport = add_child_autofree(SubViewport.new())
-	viewport.size = _screen_size()
-	viewport.add_child(node)
-	return node
-
-
-func _assert_inside_screen(screen: Control) -> void:
-	var bounds := Rect2(Vector2.ZERO, Vector2(_screen_size()))
-	for node in screen.find_children("*", "Control", true, false):
-		var control := node as Control
-		if control.is_visible_in_tree():
-			assert_true(bounds.encloses(control.get_global_rect()), "%s doit rester dans l'ecran : %s" % [control.name, control.get_global_rect()])
 
 
 func test_les_ecrans_de_fin_tiennent_dans_l_ecran() -> void:

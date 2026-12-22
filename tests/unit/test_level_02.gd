@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/support/bosshide_test.gd"
 
 # Niveau sans cle, sans digicode et sans collegue : le niveau doit marcher sans ces elements
 const LEVEL_PATH := "res://levels/level_02.tscn"
@@ -7,13 +7,6 @@ const LEVEL_PATH := "res://levels/level_02.tscn"
 func _add_level() -> Node:
 	var scene: PackedScene = load(LEVEL_PATH)
 	return add_child_autofree(scene.instantiate())
-
-
-func _pressed(action: String) -> InputEventAction:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = true
-	return event
 
 
 func test_le_niveau_n_a_pas_d_obstacle_optionnel() -> void:

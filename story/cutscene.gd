@@ -10,7 +10,6 @@ signal finished
 const BUBBLE_WIDTH := 300.0
 const SPEECH_PADDING := Vector2(18, 12)
 const THOUGHT_PADDING := Vector2(34, 26)
-const CAMERA_Y := -144.0
 
 @export_enum("intro", "ending") var beats_name := "intro"
 

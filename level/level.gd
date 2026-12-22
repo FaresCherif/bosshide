@@ -1113,7 +1113,6 @@ func _enter_closet() -> void:
 	_closet.get_node("Visuel").occupied = true
 	var score := _score.score(par_time) + LevelResult.CLOSET_BONUS
 	_success_title.text = LevelResult.success_title(_level_number) + "\n" + _closet_line
-	_success_stamp.text = LevelResult.CLOSET_STAMP
 	$Interface/MessageSucces/Pied.text = _closet_note
 	closet_found.emit()
 	_succeed(score, true)
@@ -1128,6 +1127,7 @@ func _succeed(score: int, via_closet := false) -> void:
 	var time_text := LevelScore.format_time(_score.elapsed())
 	_success_details.text = LevelResult.closet_details(time_text, score) if via_closet else LevelResult.details(time_text, score)
 	_success_rank.text = LevelResult.rank_line(score)
+	_success_stamp.text = LevelResult.CLOSET_STAMP if via_closet else LevelResult.APPROVAL_STAMP
 	_success_message.visible = _progress.can_continue()
 	if _progress.can_continue():
 		_next_button.call_deferred("grab_focus")

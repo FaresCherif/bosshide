@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/support/bosshide_test.gd"
 
 # Scenes animees (intro et fin) : elles s'instancient avec leurs acteurs, se jouent etape par etape,
 # se passent avec Echap et habillent le joueur avec la photo du badge
@@ -9,13 +9,6 @@ const SCENES := {"res://story/intro.tscn": CutsceneBeats.INTRO, "res://story/end
 func _add(path: String) -> Cutscene:
 	var scene: PackedScene = load(path)
 	return add_child_autofree(scene.instantiate())
-
-
-func _pressed(action: String) -> InputEventAction:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = true
-	return event
 
 
 func test_les_scenes_jouent_leurs_etapes() -> void:

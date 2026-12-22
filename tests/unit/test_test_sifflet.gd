@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/support/bosshide_test.gd"
 
 # Scene de test du sifflement et de la RH : lancee a la main avec F6, hors de Game.LEVELS.
 # Sert aussi a verifier le sifflement dans un niveau (level.gd).
@@ -15,22 +15,6 @@ func _add_level() -> Node:
 	var level: Node = add_child_autofree(load(SCENE_PATH).instantiate())
 	await wait_physics_frames(2)
 	return level
-
-
-func _pressed(action: String) -> InputEventAction:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = true
-	return event
-
-
-func _press(level: Node, action: String) -> void:
-	level._unhandled_input(_pressed(action))
-
-
-func _move_player(level: Node, x: float) -> void:
-	level.get_node("Player").position.x = x
-	await wait_physics_frames(3)
 
 
 func _hr(level: Node) -> Node2D:

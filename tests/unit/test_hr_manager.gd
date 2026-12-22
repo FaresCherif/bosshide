@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/support/bosshide_test.gd"
 
 const SCENE_PATH := "res://manager/hr_manager.tscn"
 const DOOR_STUB := preload("res://tests/doubles/door_stub.gd")
@@ -7,15 +7,6 @@ const DOOR_STUB := preload("res://tests/doubles/door_stub.gd")
 func _add_manager() -> Node2D:
 	var scene: PackedScene = load(SCENE_PATH)
 	return add_child_autofree(scene.instantiate())
-
-
-func _add_body_at(x: float) -> StaticBody2D:
-	var body := StaticBody2D.new()
-	var shape := CollisionShape2D.new()
-	shape.shape = RectangleShape2D.new()
-	body.add_child(shape)
-	body.position.x = x
-	return add_child_autofree(body)
 
 
 func _zone_span(manager: Node2D) -> Vector2:

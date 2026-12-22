@@ -25,6 +25,12 @@ var _seal_tween: Tween
 
 
 func _ready() -> void:
+	# Les textes viennent de LevelResult ; ceux de la scene ne servent que d'apercu dans l'editeur
+	$Diplome/Titre.text = LevelResult.ANNUAL_TITLE
+	$Diplome/SousTitre.text = LevelResult.ANNUAL_SUBTITLE
+	$Diplome/Mention.text = LevelResult.ANNUAL_MENTION
+	$Diplome/Recompense.text = LevelResult.ANNUAL_REWARD
+	_seal.text = LevelResult.ANNUAL_SEAL
 	_replay_button.pressed.connect(replay_requested.emit)
 	_selector_button.pressed.connect(selector_requested.emit)
 

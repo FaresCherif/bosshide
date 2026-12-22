@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/support/bosshide_test.gd"
 
 # Les bruitages du niveau de test des mecaniques : chaque action joue son son (Sfx.played)
 
@@ -18,13 +18,6 @@ func _add_level(time_limit := 0.0) -> Node:
 	return add_child_autofree(level)
 
 
-func _pressed(action: String) -> InputEventAction:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = true
-	return event
-
-
 func _key(keycode: Key, physical := KEY_NONE) -> InputEventKey:
 	var event := InputEventKey.new()
 	event.keycode = keycode
@@ -37,22 +30,10 @@ func _digit_key(digit: int) -> InputEventKey:
 	return _key(KEY_0 + digit, KEY_0 + digit)
 
 
-# Manager de dos, le joueur sur l'armoire de la cle
-func _place_player_on_key_behind_manager(level: Node) -> void:
-	level.get_node("Manager")._physics_process(ManagerWatch.FACING_DURATION)
-	level.get_node("Player").position = level.get_node("Cle").position
-	await wait_physics_frames(5)
-
-
 func _open_keypad(level: Node) -> void:
 	level.get_node("Player").position.x = level.get_node("PorteDigicode").position.x + DOOR_CONTACT_OFFSET
 	await wait_physics_frames(5)
 	level._unhandled_input(_pressed("work"))
-
-
-func _start_talk(level: Node) -> void:
-	level.get_node("Player").position.x = level.get_node("Collegue").position.x
-	await wait_physics_frames(5)
 
 
 func _answer(level: Node, right: bool) -> void:

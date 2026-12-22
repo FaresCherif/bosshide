@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/support/bosshide_test.gd"
 
 # Le mur d'une porte traverse toute la profondeur : ouverte, la porte laisse passer le couloir 1
 # seulement. Au niveau 5, la salle de depart n'a pas de couloir 2 (mur plein).
@@ -7,13 +7,6 @@ const LEVEL_PATH := "res://levels/level_05.tscn"
 
 func after_each() -> void:
 	Input.action_release("move_left")
-
-
-func _pressed(action: String) -> InputEventAction:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = true
-	return event
 
 
 func _add_level() -> Node:

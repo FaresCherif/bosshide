@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/support/bosshide_test.gd"
 
 # Roue des recompenses dans le jeu : pieces gagnees aux reussites, objet du mur, ecran de la roue,
 # tenues verrouillees dans le choix de photo et broyeuse
@@ -30,10 +30,6 @@ func _wall_wheel(game: Node) -> Button:
 
 func _panel(game: Node) -> RewardWheelPanel:
 	return game.get_node("Interface/MenuPrincipal/RoueGrande")
-
-
-func _level(game: Node) -> Node:
-	return game.get_node_or_null("Niveau")
 
 
 func _cancel() -> InputEventAction:

@@ -91,6 +91,10 @@ var _last_change_ms := 0
 
 func _ready() -> void:
 	rng.randomize()
+	# Le prix et les textes viennent des regles ; ceux de la scene ne servent que d'apercu dans l'editeur
+	$Titre.text = RewardWheel.TITLE
+	spin_button.text = RewardWheel.SPIN_LABEL
+	_legendary_stamp.text = Rarity.STAMP_TEXT
 	spin_button.pressed.connect(spin)
 	wear_button.pressed.connect(_wear)
 	back_button.pressed.connect(_close)

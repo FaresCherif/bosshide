@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/support/bosshide_test.gd"
 
 # Musique du jeu : l'ascenseur sur le menu et la pause, le jazz pendant un niveau, la roue funky,
 # et le curseur Music (haut-parleur du menu, pause cafe)
@@ -19,28 +19,6 @@ func after_all() -> void:
 	var music_bus := AudioServer.get_bus_index(Music.BUS)
 	AudioServer.set_bus_volume_db(music_bus, 0.0)
 	AudioServer.set_bus_mute(music_bus, false)
-
-
-func _add_game() -> Node:
-	var scene: PackedScene = load(GAME_SCENE_PATH)
-	var game: Node = add_child_autofree(scene.instantiate())
-	game.clock_in_delay = 0.0
-	game.story_enabled = false
-	return game
-
-
-func _add_game_playing() -> Node:
-	var game := _add_game()
-	_button(game, "MenuPrincipal/Boutons/Jouer").pressed.emit()
-	return game
-
-
-func _button(game: Node, path: String) -> Button:
-	return game.get_node("Interface/" + path)
-
-
-func _level(game: Node) -> Node:
-	return game.get_node_or_null("Niveau")
 
 
 func _menu_music(game: Node) -> HSlider:

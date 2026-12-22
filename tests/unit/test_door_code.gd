@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/support/bosshide_test.gd"
 
 const CODE := "4721"
 
@@ -6,12 +6,6 @@ const CODE := "4721"
 func _type(door_code: DoorCode, digits: String) -> void:
 	for digit in digits:
 		door_code.type_digit(int(digit))
-
-
-func _rng(seed_value: int) -> RandomNumberGenerator:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	return rng
 
 
 func test_le_code_au_hasard_a_quatre_chiffres() -> void:

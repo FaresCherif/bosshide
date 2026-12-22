@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/support/bosshide_test.gd"
 
 const PLAYER_SCENE_PATH := "res://player/player.tscn"
 
@@ -30,13 +30,6 @@ func test_player_a_un_personnage_visible() -> void:
 func _add_player() -> Node:
 	var scene: PackedScene = load(PLAYER_SCENE_PATH)
 	return add_child_autofree(scene.instantiate())
-
-
-func _pressed(action: String) -> InputEventAction:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = true
-	return event
 
 
 func _animation(player: Node) -> String:

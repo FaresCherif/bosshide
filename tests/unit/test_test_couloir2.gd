@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/support/bosshide_test.gd"
 
 # Scene de test des deux couloirs : lancee a la main avec F6, hors de Game.LEVELS. Un Boss surveille
 # les deux couloirs, une armoire dans chacun, et une patrouille fait sa ronde dans le couloir 2.
@@ -13,13 +13,6 @@ func _add_level() -> Node:
 	var level: Node = add_child_autofree(load(SCENE_PATH).instantiate())
 	await wait_physics_frames(2)
 	return level
-
-
-func _pressed(action: String) -> InputEventAction:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = true
-	return event
 
 
 func _go_to_lane_2(level: Node) -> void:

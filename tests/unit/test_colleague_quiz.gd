@@ -1,12 +1,6 @@
-extends GutTest
+extends "res://tests/support/bosshide_test.gd"
 
 const QUESTION := {"text": "What does ASAP mean?", "choices": ["A", "B", "C"], "answer": 1}
-
-
-func _rng(seed_value: int) -> RandomNumberGenerator:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	return rng
 
 
 func _talking_quiz() -> ColleagueQuiz:
