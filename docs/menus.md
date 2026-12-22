@@ -6,7 +6,7 @@
 - The shredder opens a confirmation over the menu (`ConfirmationBroyage`, "Shred your employee file?", the menu buttons disabled like with the photo picker): "Keep it" (focused) or Esc cancels, "Shred it" deletes the save file and resets the unlocked levels, best scores, best annual total, badge photo, coins and won outfits.
 - "Clock in" turns the light green, stamps a green "ACCESS GRANTED" on the badge and disables the buttons, then after `clock_in_delay` seconds (0.5 by default; the game tests set it to 0) plays the intro, then starts level 1; going back to the menu resets the badge.
 - Menus work with the arrow keys and Enter or the mouse.
-- In the menu, the badge photo and the wall objects are `GlowButton`s (`ui/glow_button.gd`): a yellow halo pulses softly at rest and lights up on hover, with a hand cursor; the time clock light blinks and "Click to change ^" sits under the photo, while the decorative wall objects stay still.
+- In the menu, the badge photo and the wall objects are `GlowButton`s (`ui/glow_button.gd`): a yellow halo pulses softly at rest and lights up on hover (drawn once in its own internal node, `halo`, only its transparency changes), with a hand cursor; the time clock light blinks and "Click to change ^" sits under the photo, while the decorative wall objects stay still.
 
 ## Badge photo picker
 

@@ -45,6 +45,7 @@ func _ready() -> void:
 	_image.material = material
 	add_child(_image)
 	radius = radius
+	_refresh_active()
 	get_viewport().canvas_cull_mask = DepthRules.main_cull_mask()
 	RenderingServer.frame_pre_draw.connect(_follow_main_view)
 	_follow_main_view()
@@ -64,9 +65,23 @@ func set_blurred(item: CanvasItem, blurred: bool, also_sharp := false) -> void:
 		_items[item] = also_sharp
 	else:
 		_items.erase(item)
+	_refresh_active()
 	_set_layer_deep(item, DepthRules.layer(blurred, also_sharp, blur_layer))
 	if blurred:
 		_share_with_ancestors(item)
+
+
+# Rien de flou (tout le temps passe dans le couloir 1) : la vue s'eteint, sinon elle redessinerait et
+# reposerait un ecran vide a chaque image
+func is_active() -> bool:
+	return not _items.is_empty()
+
+
+func _refresh_active() -> void:
+	if _view == null:
+		return
+	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_active() else SubViewport.UPDATE_DISABLED
+	_image.visible = is_active()
 
 
 func is_blurred(item: CanvasItem) -> bool:

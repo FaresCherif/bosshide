@@ -16,6 +16,23 @@ const WALL_WHEEL_TIERS := [Rarity.COMMON, Rarity.RARE, Rarity.LEGENDARY, Rarity.
 		queue_redraw()
 
 
+var _light_on := true
+
+
+# Le voyant de la pointeuse clignote doucement
+static func is_light_on(time: float) -> bool:
+	return fmod(time, 1.2) < 0.8
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	var light_on := is_light_on(Time.get_ticks_msec() / 1000.0)
+	if light_on != _light_on:
+		_light_on = light_on
+		if device == "time_clock":
+			queue_redraw()
+
+
 func _draw() -> void:
 	match device:
 		"time_clock":
@@ -30,8 +47,6 @@ func _draw() -> void:
 			_draw_keyboard()
 		"wheel":
 			_draw_wheel()
-	# Halo d'interaction par-dessus l'objet
-	super()
 
 
 # Ecran IN, voyant vert et fente a carte
@@ -40,9 +55,7 @@ func _draw_time_clock() -> void:
 	draw_rect(screen, Color(0.08, 0.12, 0.1, 1))
 	draw_string(get_theme_font("font"), Vector2(screen.position.x, screen.end.y - 6), "IN",
 		HORIZONTAL_ALIGNMENT_CENTER, screen.size.x, 20, Color(0.35, 0.95, 0.45, 1))
-	# Le voyant clignote doucement
-	var lit := fmod(Time.get_ticks_msec() / 1000.0, 1.2) < 0.8
-	draw_circle(Vector2(size.x - 26, 25), 6.0, Color(0.3, 0.85, 0.4, 1) if lit else Color(0.15, 0.35, 0.2, 1))
+	draw_circle(Vector2(size.x - 26, 25), 6.0, Color(0.3, 0.85, 0.4, 1) if _light_on else Color(0.15, 0.35, 0.2, 1))
 	draw_rect(Rect2(16, 46, size.x - 32, 6), Color(0.15, 0.15, 0.18, 1))
 
 

@@ -100,26 +100,31 @@ func _band(y0: float, y1: float) -> PackedVector2Array:
 
 func _draw_floor() -> void:
 	# Moquette du couloir 2, du mur du fond jusqu'au couloir 1, plus sombre au fond
-	draw_colored_polygon(_band(FLOOR_TOP, FLOOR_Y), CARPET)
+	var batch := PolygonBatch.new()
+	batch.add(_band(FLOOR_TOP, FLOOR_Y), CARPET)
 	var far_end := PARTITION_TOP
 	for i in DEPTH_BANDS:
 		var y0 := lerpf(FLOOR_TOP, far_end, float(i) / DEPTH_BANDS)
 		var y1 := lerpf(FLOOR_TOP, far_end, float(i + 1) / DEPTH_BANDS)
 		var shade := Color(0, 0, 0, FAR_DARKEN * (1.0 - float(i) / DEPTH_BANDS))
-		draw_colored_polygon(_band(y0, y1), shade)
+		batch.add(_band(y0, y1), shade)
+	batch.flush(self)
 	# Les qui fuient vers le joueur
 	var x := SEAM_SPACING / 2.0
 	while x < length:
 		var seam := DepthRules.seam(x, view_x, FLOOR_TOP, FLOOR_Y)
-		draw_line(seam[0], seam[1], SEAM, 1.0)
+		if DepthRules.on_screen(minf(seam[0].x, seam[1].x), maxf(seam[0].x, seam[1].x), view_x):
+			draw_line(seam[0], seam[1], SEAM, 1.0)
 		x += SEAM_SPACING
 	# Halos des neons au sol, sur le chemin du couloir 2
 	x = LIGHT_SPACING / 2.0
 	while x < length:
 		var center := _at(x, LANE_2_FLOOR_Y)
-		for k in LIGHT_LAYERS:
-			draw_colored_polygon(_ellipse_at(center, LIGHT_SIZE * (1.0 - float(k) / LIGHT_LAYERS)), LIGHT)
+		if DepthRules.on_screen(center.x - LIGHT_SIZE.x / 2.0, center.x + LIGHT_SIZE.x / 2.0, view_x):
+			for k in LIGHT_LAYERS:
+				batch.add_ellipse(center, LIGHT_SIZE * (1.0 - float(k) / LIGHT_LAYERS), LIGHT)
 		x += LIGHT_SPACING
+	batch.flush(self)
 	# Plinthe au pied du mur du fond
 	draw_line(_at(0, FLOOR_TOP - 2), _at(length, FLOOR_TOP - 2), INK.lightened(0.15), 4.0)
 	for middle: float in passages:
@@ -128,13 +133,6 @@ func _draw_floor() -> void:
 		draw_line(_at(middle, top + 4), _at(middle, FLOOR_Y - 6), MARKING, 2.0)
 		_draw_arrow_head(_at(middle, top + 2), -1.0, DepthRules.parallax_at_y(top))
 		_draw_arrow_head(_at(middle, FLOOR_Y - 4), 1.0, 1.0)
-
-
-func _ellipse_at(center: Vector2, ellipse_size: Vector2) -> PackedVector2Array:
-	var points := ContactShadow.ellipse(ellipse_size)
-	for i in points.size():
-		points[i] += center
-	return points
 
 
 # Pointe de fleche : vers le haut (direction -1) ou vers le bas (1), plus petite au loin
@@ -147,27 +145,29 @@ func _draw_arrow_head(tip: Vector2, direction: float, factor: float) -> void:
 func _draw_partition() -> void:
 	var height := FLOOR_Y - PARTITION_TOP
 	var spans := partition_spans(length, passages, cuts)
+	var batch := PolygonBatch.new()
 	for span: Vector2 in spans:
 		# Tranche du haut, vue d'au-dessus, et chants dans les ouvertures (du cote oppose au joueur)
-		draw_colored_polygon(DepthRules.partition_top_face(span.x, span.y, view_x, PARTITION_TOP), RAIL.darkened(0.1))
+		batch.add(DepthRules.partition_top_face(span.x, span.y, view_x, PARTITION_TOP), RAIL.darkened(0.1))
 		if span.y < length:
-			_draw_reveal(DepthRules.opening_reveal(span.y, true, view_x, PARTITION_TOP, FLOOR_Y))
+			_add_reveal(batch, DepthRules.opening_reveal(span.y, true, view_x, PARTITION_TOP, FLOOR_Y))
 		if span.x > 0.0:
-			_draw_reveal(DepthRules.opening_reveal(span.x, false, view_x, PARTITION_TOP, FLOOR_Y))
+			_add_reveal(batch, DepthRules.opening_reveal(span.x, false, view_x, PARTITION_TOP, FLOOR_Y))
 	for span: Vector2 in spans:
 		var width := span.y - span.x
-		draw_rect(Rect2(span.x, PARTITION_TOP, width, height), FABRIC)
+		batch.add_rect(Rect2(span.x, PARTITION_TOP, width, height), FABRIC)
 		# Tissu plus sombre en bas, montants reguliers, liseré alu en haut et aux bords
-		draw_rect(Rect2(span.x, FLOOR_Y - 10, width, 10), FABRIC_DARK)
+		batch.add_rect(Rect2(span.x, FLOOR_Y - 10, width, 10), FABRIC_DARK)
 		var post := span.x + POST_SPACING
 		while post < span.y - 10.0:
-			draw_rect(Rect2(post - 1.5, PARTITION_TOP, 3, height), RAIL.darkened(0.3))
+			batch.add_rect(Rect2(post - 1.5, PARTITION_TOP, 3, height), RAIL.darkened(0.3))
 			post += POST_SPACING
-		draw_rect(Rect2(span.x, PARTITION_TOP, width, 5), RAIL)
-		draw_rect(Rect2(span.x, PARTITION_TOP, 4, height), RAIL.darkened(0.15))
-		draw_rect(Rect2(span.y - 4, PARTITION_TOP, 4, height), RAIL.darkened(0.15))
+		batch.add_rect(Rect2(span.x, PARTITION_TOP, width, 5), RAIL)
+		batch.add_rect(Rect2(span.x, PARTITION_TOP, 4, height), RAIL.darkened(0.15))
+		batch.add_rect(Rect2(span.y - 4, PARTITION_TOP, 4, height), RAIL.darkened(0.15))
+	batch.flush(self)
 
 
-func _draw_reveal(points: PackedVector2Array) -> void:
+func _add_reveal(batch: PolygonBatch, points: PackedVector2Array) -> void:
 	if points.size() == 4:
-		draw_colored_polygon(points, PARTITION_EDGE)
+		batch.add(points, PARTITION_EDGE)

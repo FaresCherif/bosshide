@@ -48,3 +48,4 @@
 - Characters and furniture have a soft `ContactShadow` (`ui/contact_shadow.gd`, layered ellipses, `ContactShadow.attach(visual, feet, width)` puts it behind a visual so it follows its scale, tint and shift; the player's `Ombre` is its own child, resized in `set_lane`).
 - The Boss at the back wall is at `LANE_2_SCALE` and `LANE_2_TINT` in every level.
 - The surveillance shot of the HR warning frames the player's drawing (`player.visual_offset()`), not their body.
+- To keep the Web build fluid, the floors, partitions and contact shadows gather their shapes in a `PolygonBatch` (one draw instead of one per shape), the seams, light pools and foreground props outside the screen are skipped (`DepthRules.on_screen`, `VIEW_HALF_WIDTH`), and a `DepthOfField` view is off while nothing is blurred (`is_active`): level 11 went from 547 to 155 draw calls with the same pixels.

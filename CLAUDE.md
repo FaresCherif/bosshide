@@ -62,6 +62,7 @@ Always true, whatever the topic:
 - Never edit the SVGs in `assets/characters/` by hand: the Fabrique (`../fabrique-collegues`) generates them. The WAVs come from `tools/make_sounds.py` and `tools/make_music.py`.
 - The levels played are listed in `Game.LEVELS`; the `levels/test_*.tscn` scenes are for manual tests only and are left out of the export.
 - `user://save.cfg` holds the progress, `user://settings.cfg` the volumes and keys; tests redirect both.
+- Drawing is what makes the Web build lag (the browser relays each draw one by one): never `queue_redraw()` each frame for something that didn't change (guard the setter), draw several shapes with a `PolygonBatch` (`ui/polygon_batch.gd`), skip what is off screen (`DepthRules.on_screen`), and animate an alpha or a transform rather than a drawing. `tests/unit/test_redraws.gd` checks it.
 - A text that names a key uses `{action}` (`{work}`, `{grab_key}`...), never a hard-coded key.
 
 ## Commands

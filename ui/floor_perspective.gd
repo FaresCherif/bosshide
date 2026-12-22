@@ -37,14 +37,15 @@ func _draw() -> void:
 	var x := floor_rect.position.x + SEAM_SPACING / 2.0
 	while x < floor_rect.end.x:
 		var seam := DepthRules.seam(x, view_x, top, bottom)
-		draw_line(seam[0], seam[1], SEAM, 1.0)
+		if DepthRules.on_screen(minf(seam[0].x, seam[1].x), maxf(seam[0].x, seam[1].x), view_x):
+			draw_line(seam[0], seam[1], SEAM, 1.0)
 		x += SEAM_SPACING
+	var lights := PolygonBatch.new()
 	x = floor_rect.position.x + LIGHT_SPACING / 2.0
 	while x < floor_rect.end.x:
 		var center := Vector2(DepthRules.project(x, view_x, DepthRules.parallax_at_y(top + 10)), top + 10)
-		for k in LIGHT_LAYERS:
-			var points := ContactShadow.ellipse(LIGHT_SIZE * (1.0 - float(k) / LIGHT_LAYERS))
-			for i in points.size():
-				points[i] += center
-			draw_colored_polygon(points, LIGHT)
+		if DepthRules.on_screen(center.x - LIGHT_SIZE.x / 2.0, center.x + LIGHT_SIZE.x / 2.0, view_x):
+			for k in LIGHT_LAYERS:
+				lights.add_ellipse(center, LIGHT_SIZE * (1.0 - float(k) / LIGHT_LAYERS), LIGHT)
 		x += LIGHT_SPACING
+	lights.flush(self)

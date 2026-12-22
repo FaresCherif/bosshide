@@ -16,7 +16,10 @@ const WAITING_ALPHA := 0.45
 
 @export_range(0.0, 1.0) var progress := 1.0:
 	set(value):
-		progress = clampf(value, 0.0, 1.0)
+		value = clampf(value, 0.0, 1.0)
+		if value == progress:
+			return
+		progress = value
 		queue_redraw()
 
 

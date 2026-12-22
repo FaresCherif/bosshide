@@ -12,6 +12,8 @@ const EDGE := Color(0.16, 0.16, 0.2, 0.92)
 const LEAF := Color(0.08, 0.13, 0.09, 0.92)
 # Les objets sont pres de l'ecran : plus grands que le decor du niveau
 const SIZE := 1.6
+# Demi-largeur du plus large (la plante), flou compris
+const MAX_HALF_WIDTH := 90.0
 
 var props: Array[Dictionary] = []:
 	set(value):
@@ -44,6 +46,8 @@ func drawn_x(prop: Dictionary) -> float:
 func _draw() -> void:
 	for prop in props:
 		var base := Vector2(drawn_x(prop), bottom_y)
+		if not DepthRules.on_screen(base.x - MAX_HALF_WIDTH, base.x + MAX_HALF_WIDTH, view_x):
+			continue
 		var top: float = bottom_y - prop.rise
 		match prop.kind:
 			"chair":

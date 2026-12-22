@@ -44,8 +44,10 @@ static func ellipse(ellipse_size: Vector2) -> PackedVector2Array:
 
 func _draw() -> void:
 	# Des ellipses de plus en plus petites : le bord est flou, le centre plus sombre
+	var batch := PolygonBatch.new()
 	for i in LAYERS:
 		var shrink := 1.0 - float(i) / LAYERS * 0.6
 		var color := COLOR
 		color.a = strength / LAYERS
-		draw_colored_polygon(ellipse(size * shrink), color)
+		batch.add_ellipse(Vector2.ZERO, size * shrink, color)
+	batch.flush(self)

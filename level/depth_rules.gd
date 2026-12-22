@@ -43,6 +43,8 @@ const BACK_DECOR_WALL_CLEAR := 60.0
 const FOREGROUND_MIN_GAP := 380.0
 const FOREGROUND_MAX_GAP := 520.0
 const FOREGROUND_MAX_RISE := 34.0
+# Demi-largeur de monde visible (1152 px au zoom de la camera), avec une marge pour les traits
+const VIEW_HALF_WIDTH := 1152.0 / LevelBounds.CAMERA_ZOOM / 2.0 + 16.0
 const FOREGROUND_MIN_RISE := 22.0
 
 # Ombre au sol : largeur par rapport au corps, ellipse aplatie
@@ -62,6 +64,12 @@ const ALL_LAYERS := 0xFFFFFFFF
 # x dessine d'un point du monde au plan de vitesse factor
 static func project(x: float, ref_x: float, factor: float) -> float:
 	return ref_x + (x - ref_x) * factor
+
+
+# Une forme dessinee de left a right se voit-elle, l'ecran etant centre sur ref_x ? Un sol ne dessine
+# que ce qui est a l'ecran : ailleurs, ses les et ses halos coutent autant sans se voir.
+static func on_screen(left: float, right: float, ref_x: float) -> bool:
+	return right >= ref_x - VIEW_HALF_WIDTH and left <= ref_x + VIEW_HALF_WIDTH
 
 
 # Decalage du dessin d'un point par rapport a sa position dans le monde : nul sous le joueur

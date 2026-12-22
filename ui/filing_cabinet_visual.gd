@@ -18,6 +18,9 @@ const FOLDER_COLORS := [Color(0.89, 0.76, 0.48), Color(0.8, 0.3, 0.28), Color(0.
 
 @export var open := false:
 	set(value):
+		# Le niveau le regle a chaque image
+		if value == open:
+			return
 		open = value
 		queue_redraw()
 
