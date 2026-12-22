@@ -11,9 +11,12 @@ var _redraws := 0
 
 func _count_redraws(items: Array) -> int:
 	_redraws = 0
+	var count := func() -> void: _redraws += 1
 	for item: CanvasItem in items:
-		item.draw.connect(func() -> void: _redraws += 1)
+		item.draw.connect(count)
 	await wait_frames(FRAMES)
+	for item: CanvasItem in items:
+		item.draw.disconnect(count)
 	return _redraws
 
 
@@ -114,3 +117,76 @@ func test_la_vue_floue_s_eteint_quand_rien_n_est_flou() -> void:
 	assert_true(blur.get_node("Image").visible)
 	blur.set_blurred(item, false)
 	assert_eq(view.render_target_update_mode, SubViewport.UPDATE_DISABLED)
+
+
+func test_un_lot_garde_ses_triangles_quand_les_formes_se_repetent() -> void:
+	var batch := PolygonBatch.new()
+	var item: Node2D = add_child_autofree(Node2D.new())
+	for x: float in [0.0, 5.0]:
+		batch.add_disc(Vector2(x, 0), 3.0, Color.RED, 8)
+		assert_eq(batch.indices.size(), 6 * 3, "Six triangles pour un disque a 8 cotes")
+		batch.flush(item)
+	batch.add_disc(Vector2.ZERO, 3.0, Color.RED, 8)
+	batch.add_rect(Rect2(0, 0, 1, 1), Color.RED)
+	assert_eq(batch.indices.size(), 8 * 3, "Une forme de plus recalcule les triangles")
+	batch.transform = Transform2D(0.0, Vector2(10, 0))
+	batch.add_line(Vector2.ZERO, Vector2(4, 0), Color.RED, 2.0)
+	assert_eq(batch.points[-1].x, 10.0, "La transformation s'applique aux formes ajoutees ensuite")
+
+
+func test_la_roue_ne_redessine_que_ses_lumieres() -> void:
+	var wheel := RewardWheelVisual.new()
+	wheel.size = Vector2(900, 386)
+	wheel.top_only = true
+	wheel.segments = RewardWheel.segments([] as Array[String])
+	add_child_autofree(wheel)
+	await wait_seconds(0.1)
+	assert_eq(await _count_redraws([wheel._base, wheel._slices, wheel._shine, wheel._lines, wheel._plates, wheel._glint,
+		wheel._hub, wheel._pointer, wheel._pivot]), 0, "Au repos, le reste est deja dessine")
+	assert_gt(await _count_redraws([wheel._lights]), 0, "Les ampoules vivent")
+	var before := wheel._slices.transform
+	wheel.angle += 1.0
+	await wait_seconds(0.1)
+	assert_ne(wheel._slices.transform, before, "Les cases tournent")
+	assert_eq(wheel._sparkles.transform, wheel._slices.transform, "Les scintillements restent sur leur case")
+	assert_eq(await _count_redraws([wheel._slices, wheel._lines]), 0, "Tourner ne redessine pas les cases")
+
+
+func test_le_menu_cache_par_la_roue_n_est_pas_dessine() -> void:
+	var game := _add_game()
+	var badge: Control = game.get_node("Interface/MenuPrincipal/Badge")
+	assert_true(badge.is_visible_in_tree())
+	game._open_wheel()
+	assert_false(badge.is_visible_in_tree(), "L'ecran de la roue couvre tout le menu")
+	assert_true(game.get_node("Interface/MenuPrincipal/RoueGrande").is_visible_in_tree())
+	game._close_wheel()
+	assert_true(badge.is_visible_in_tree())
+	await wait_frames(2)
+	assert_true(game.get_node("Interface/MenuPrincipal/Roue").has_focus(), "Le focus revient sur la roue du mur")
+
+
+func test_la_tranche_de_la_roue_ne_peint_pas_ce_que_les_cases_couvrent() -> void:
+	var wheel: RewardWheelVisual = autofree(RewardWheelVisual.new())
+	wheel.size = Vector2(900, 386)
+	wheel.top_only = true
+	wheel.segments = RewardWheel.segments([])
+	var shapes := wheel.base_shapes()
+	var painted := 0.0
+	for i in range(0, shapes.indices.size(), 3):
+		var a := shapes.points[shapes.indices[i]]
+		painted += absf((shapes.points[shapes.indices[i + 1]] - a).cross(shapes.points[shapes.indices[i + 2]] - a)) / 2.0
+	var radii := wheel.outer_radii()
+	assert_lt(painted, 5.0 * PI * radii.x * radii.y, "Des anneaux : 16 disques pleins peindraient 16 fois la roue")
+
+
+func test_le_projecteur_est_prepare_a_l_ouverture_de_la_roue() -> void:
+	var game := _add_game()
+	game._open_wheel()
+	var panel: RewardWheelPanel = game.get_node("Interface/MenuPrincipal/RoueGrande")
+	var pixel: ColorRect = panel.get_node_or_null("Prechauffe")
+	assert_not_null(pixel, "Un pixel dessine l'effet avant le premier tirage")
+	assert_eq(pixel.material, panel.get_node("Obscurite").material, "Le meme effet que le voile")
+	await wait_seconds(0.2)
+	assert_null(panel.get_node_or_null("Prechauffe"), "Puis il disparait")
+	panel.open()
+	assert_null(panel.get_node_or_null("Prechauffe"), "Une seule fois suffit")

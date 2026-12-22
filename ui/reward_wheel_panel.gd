@@ -59,6 +59,7 @@ var _revealing := false
 var _tween: Tween
 var _reveal_tween: Tween
 var _shade_tween: Tween
+var _warmed_up := false
 var _target_angle := 0.0
 var _pending: Dictionary = {}
 var _last_segment := -1
@@ -117,6 +118,26 @@ func open() -> void:
 	_refresh()
 	_show_pointer_name()
 	_focus_main()
+	_warm_up_spotlight()
+
+
+# La carte graphique prepare l'effet du projecteur la premiere fois qu'il est dessine (pres d'une
+# demi-seconde), et Godot ne dessine pas un voile transparent : sans cela le premier tirage se figeait.
+# Un pixel dessine avec le meme effet pendant deux images suffit, des l'ouverture.
+func _warm_up_spotlight() -> void:
+	if _warmed_up or not is_inside_tree():
+		return
+	_warmed_up = true
+	var pixel := ColorRect.new()
+	pixel.name = "Prechauffe"
+	pixel.material = _shade.material
+	pixel.color = _shade.color
+	pixel.size = Vector2.ONE
+	pixel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pixel, false, Node.INTERNAL_MODE_BACK)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	pixel.queue_free()
 
 
 func is_spinning() -> bool:

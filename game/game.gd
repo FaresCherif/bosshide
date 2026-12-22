@@ -104,6 +104,7 @@ var _screen := Screen.MENU
 @onready var _key_form: KeyForm = $Interface/Touches
 @onready var _wheel_button: Button = $Interface/MenuPrincipal/Roue
 @onready var _wheel_panel: RewardWheelPanel = $Interface/MenuPrincipal/RoueGrande
+@onready var _wall_items: Array[Control] = [$Interface/MenuPrincipal/Decor, $Interface/MenuPrincipal/HautParleur, $Interface/MenuPrincipal/Clavier, $Interface/MenuPrincipal/Roue, $Interface/MenuPrincipal/Badge, $Interface/MenuPrincipal/Slogan, $Interface/MenuPrincipal/Boutons]
 
 
 func _ready() -> void:
@@ -545,6 +546,9 @@ func _set_screen(screen: Screen) -> void:
 	_background.visible = shown in [Screen.MENU, Screen.PHOTO, Screen.SHRED, Screen.WHEEL, Screen.SELECTOR, Screen.END]
 	_menu.visible = shown in [Screen.MENU, Screen.PHOTO, Screen.SHRED, Screen.WHEEL]
 	_wheel_panel.visible = shown == Screen.WHEEL
+	# L'ecran de la roue couvre tout : les objets du mur, caches derriere, ne sont plus dessines
+	for wall_item: Control in _wall_items:
+		wall_item.visible = shown != Screen.WHEEL
 	_picker.visible = shown == Screen.PHOTO
 	_shred_dialog.visible = shown == Screen.SHRED
 	_selector.visible = shown == Screen.SELECTOR

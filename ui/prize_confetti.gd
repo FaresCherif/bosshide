@@ -5,6 +5,8 @@ extends Control
 # qui tombent en tournant). Affichage seulement, ne prend pas la souris.
 
 var show := ConfettiShow.new()
+# Garde d'une image a l'autre : tous les confettis en un seul dessin
+var _batch := PolygonBatch.new()
 
 
 func _ready() -> void:
@@ -34,9 +36,9 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	for piece: Dictionary in show.pieces():
 		var size: Vector2 = piece["size"]
-		draw_set_transform(piece["position"], piece["angle"], Vector2.ONE)
-		draw_rect(Rect2(-size / 2.0, size), piece["color"])
+		_batch.transform = Transform2D(piece["angle"], piece["position"])
+		_batch.add_rect(Rect2(-size / 2.0, size), piece["color"])
 		if piece["kind"] == ConfettiShow.NOTE:
 			# Petit post-it : une ligne au marqueur
-			draw_line(Vector2(-size.x * 0.3, 0), Vector2(size.x * 0.3, 0), Color(0, 0, 0, piece["color"].a * 0.35), 1.0)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_batch.add_line(Vector2(-size.x * 0.3, 0), Vector2(size.x * 0.3, 0), Color(0, 0, 0, piece["color"].a * 0.35), 1.0)
+	_batch.flush(self)

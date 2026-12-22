@@ -75,51 +75,54 @@ func _ready() -> void:
 
 
 func _draw() -> void:
+	var batch := PolygonBatch.new()
 	if front:
-		_draw_podium()
+		_add_podium(batch)
+		batch.flush(self)
 		return
-	_draw_wall()
+	_add_wall(batch)
 	for i in WINDOWS.size():
-		_draw_window(WINDOWS[i], i)
-	_draw_floor()
-	_draw_ceiling()
-	_draw_desks()
+		_add_window(batch, WINDOWS[i], i)
+	_add_floor(batch)
+	_add_ceiling(batch)
+	_add_desks(batch)
+	batch.flush(self)
 	for garland: Array in GARLANDS:
 		_draw_garland(garland[0], garland[1], garland[2])
 
 
-func _draw_wall() -> void:
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, FLOOR_Y), Vector2(0, FLOOR_Y)]),
+func _add_wall(batch: PolygonBatch) -> void:
+	batch.add_tinted(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, FLOOR_Y), Vector2(0, FLOOR_Y)]),
 		PackedColorArray([WALL_TOP, WALL_TOP, WALL_BOTTOM, WALL_BOTTOM]))
 
 
-func _draw_ceiling() -> void:
-	draw_rect(Rect2(0, 0, size.x, CEILING_HEIGHT), CEILING_COLOR)
-	draw_line(Vector2(0, CEILING_HEIGHT), Vector2(size.x, CEILING_HEIGHT), Color(0, 0, 0, 0.5), 2.0)
+func _add_ceiling(batch: PolygonBatch) -> void:
+	batch.add_rect(Rect2(0, 0, size.x, CEILING_HEIGHT), CEILING_COLOR)
+	batch.add_line(Vector2(0, CEILING_HEIGHT), Vector2(size.x, CEILING_HEIGHT), Color(0, 0, 0, 0.5), 2.0)
 	# Neons de part et d'autre, avec leur halo
 	for x: float in [120.0, 930.0]:
 		var tube := Rect2(x, CEILING_HEIGHT - 8.0, 100, 6)
-		draw_rect(tube.grow(6.0), Color(NEON_COLOR, 0.08))
-		draw_rect(tube.grow(3.0), Color(NEON_COLOR, 0.15))
-		draw_rect(tube, NEON_COLOR)
+		batch.add_rect(tube.grow(6.0), Color(NEON_COLOR, 0.08))
+		batch.add_rect(tube.grow(3.0), Color(NEON_COLOR, 0.15))
+		batch.add_rect(tube, NEON_COLOR)
 
 
-func _draw_window(rect: Rect2, index: int) -> void:
-	draw_rect(rect.grow(8.0), FRAME_COLOR.darkened(0.3))
-	draw_polygon(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]),
+func _add_window(batch: PolygonBatch, rect: Rect2, index: int) -> void:
+	batch.add_rect(rect.grow(8.0), FRAME_COLOR.darkened(0.3))
+	batch.add_tinted(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]),
 		PackedColorArray([SKY_TOP, SKY_TOP, SKY_BOTTOM, SKY_BOTTOM]))
 	if index == 0:
-		draw_circle(rect.position + Vector2(58, 52), 16.0, Color(1, 0.96, 0.82, 0.95))
-		draw_circle(rect.position + Vector2(52, 48), 15.0, Color(SKY_TOP, 0.9))
+		batch.add_disc(rect.position + Vector2(58, 52), 16.0, Color(1, 0.96, 0.82, 0.95))
+		batch.add_disc(rect.position + Vector2(52, 48), 15.0, Color(SKY_TOP, 0.9))
 	# Etoiles
 	var stars := RandomNumberGenerator.new()
 	stars.seed = 7 + index
 	for s in 14:
-		draw_circle(rect.position + Vector2(stars.randf() * rect.size.x, stars.randf() * rect.size.y * 0.4), 1.0, Color(1, 1, 1, 0.6))
+		batch.add_disc(rect.position + Vector2(stars.randf() * rect.size.x, stars.randf() * rect.size.y * 0.4), 1.0, Color(1, 1, 1, 0.6))
 	for building: Array in skyline(rect.size.x, rect.size.y, 31 + index):
 		var shape: Rect2 = building[0]
 		shape.position += rect.position
-		draw_rect(shape, BUILDING_COLOR)
+		batch.add_rect(shape, BUILDING_COLOR)
 		var lights := RandomNumberGenerator.new()
 		lights.seed = building[1]
 		var y := shape.position.y + 8.0
@@ -127,46 +130,46 @@ func _draw_window(rect: Rect2, index: int) -> void:
 			var x := shape.position.x + 5.0
 			while x < shape.end.x - 7.0:
 				if lights.randf() < 0.3:
-					draw_rect(Rect2(x, y, 4, 5), LIT_WINDOW)
+					batch.add_rect(Rect2(x, y, 4, 5), LIT_WINDOW)
 				x += 9.0
 			y += 12.0
 	# Montants et traverse
-	draw_rect(rect, FRAME_COLOR, false, 6.0)
-	draw_line(Vector2(rect.get_center().x, rect.position.y), Vector2(rect.get_center().x, rect.end.y), FRAME_COLOR, 5.0)
-	draw_line(Vector2(rect.position.x, rect.position.y + rect.size.y * 0.38), Vector2(rect.end.x, rect.position.y + rect.size.y * 0.38), FRAME_COLOR, 4.0)
-	draw_rect(Rect2(rect.position.x - 12, rect.end.y + 4, rect.size.x + 24, 8), FRAME_COLOR)
+	batch.add_frame(rect, FRAME_COLOR, 6.0)
+	batch.add_line(Vector2(rect.get_center().x, rect.position.y), Vector2(rect.get_center().x, rect.end.y), FRAME_COLOR, 5.0)
+	batch.add_line(Vector2(rect.position.x, rect.position.y + rect.size.y * 0.38), Vector2(rect.end.x, rect.position.y + rect.size.y * 0.38), FRAME_COLOR, 4.0)
+	batch.add_rect(Rect2(rect.position.x - 12, rect.end.y + 4, rect.size.x + 24, 8), FRAME_COLOR)
 
 
-func _draw_floor() -> void:
-	draw_rect(Rect2(0, FLOOR_Y, size.x, size.y - FLOOR_Y), CARPET_COLOR)
-	draw_rect(Rect2(0, FLOOR_Y - 8.0, size.x, 8.0), SKIRTING_COLOR)
+func _add_floor(batch: PolygonBatch) -> void:
+	batch.add_rect(Rect2(0, FLOOR_Y, size.x, size.y - FLOOR_Y), CARPET_COLOR)
+	batch.add_rect(Rect2(0, FLOOR_Y - 8.0, size.x, 8.0), SKIRTING_COLOR)
 	# Lés de moquette qui fuient vers le centre
 	var middle := size.x / 2.0
 	for k in range(-8, 9):
 		var top := middle + k * 80.0
-		draw_line(Vector2(top, FLOOR_Y), Vector2(middle + k * 160.0, size.y), Color(0, 0, 0, 0.18), 1.0)
+		batch.add_line(Vector2(top, FLOOR_Y), Vector2(middle + k * 160.0, size.y), Color(0, 0, 0, 0.18), 1.0)
 
 
 # Bureaux en silhouette aux deux bords, ecran allume, et une plante
-func _draw_desks() -> void:
+func _add_desks(batch: PolygonBatch) -> void:
 	for side in [-1, 1]:
 		var x := 0.0 if side < 0 else size.x - 150.0
 		var desk := Rect2(x, FLOOR_Y - 46.0, 150, 14)
-		draw_rect(desk, SILHOUETTE)
-		draw_rect(Rect2(x + (10.0 if side < 0 else 120.0), desk.end.y, 14, size.y - desk.end.y), SILHOUETTE)
+		batch.add_rect(desk, SILHOUETTE)
+		batch.add_rect(Rect2(x + (10.0 if side < 0 else 120.0), desk.end.y, 14, size.y - desk.end.y), SILHOUETTE)
 		var screen := Rect2(x + (40.0 if side < 0 else 50.0), FLOOR_Y - 110.0, 64, 42)
-		draw_rect(screen.grow(10.0), Color(SCREEN_GLOW, 0.06))
-		draw_rect(screen.grow(2.0), SILHOUETTE)
-		draw_rect(screen, Color(SCREEN_GLOW, 0.45))
-		draw_rect(Rect2(screen.get_center().x - 4.0, screen.end.y, 8, 22), SILHOUETTE)
+		batch.add_rect(screen.grow(10.0), Color(SCREEN_GLOW, 0.06))
+		batch.add_rect(screen.grow(2.0), SILHOUETTE)
+		batch.add_rect(screen, Color(SCREEN_GLOW, 0.45))
+		batch.add_rect(Rect2(screen.get_center().x - 4.0, screen.end.y, 8, 22), SILHOUETTE)
 	# Plante sous la fenetre de droite
 	var pot := Vector2(size.x - 196.0, FLOOR_Y - 4.0)
-	draw_rect(Rect2(pot.x - 16, pot.y - 30, 32, 30), SILHOUETTE)
+	batch.add_rect(Rect2(pot.x - 16, pot.y - 30, 32, 30), SILHOUETTE)
 	for leaf in 7:
 		var a := -PI / 2.0 + (leaf - 3) * 0.32
 		var tip := pot + Vector2(0, -30) + Vector2.from_angle(a) * 52.0
-		draw_line(pot + Vector2(0, -30), tip, SILHOUETTE, 7.0)
-		draw_circle(tip, 6.0, SILHOUETTE)
+		batch.add_line(pot + Vector2(0, -30), tip, SILHOUETTE, 7.0)
+		batch.add_disc(tip, 6.0, SILHOUETTE)
 
 
 func _draw_garland(text: String, from: Vector2, to: Vector2) -> void:
@@ -176,28 +179,33 @@ func _draw_garland(text: String, from: Vector2, to: Vector2) -> void:
 		var k := s / 20.0
 		curve.append(from.lerp(to, k) + Vector2(0, GARLAND_SAG * 4.0 * k * (1.0 - k)))
 	draw_polyline(curve, STRING_COLOR, 1.5, true)
+	# Tous les fanions, puis toutes les lettres : deux dessins au lieu de deux par fanion
+	var flags := PolygonBatch.new()
+	for i in text.length():
+		if text[i] != " ":
+			var at: Vector2 = points[i]
+			flags.add(PackedVector2Array([at + Vector2(-FLAG_SIZE.x / 2.0, 0), at + Vector2(FLAG_SIZE.x / 2.0, 0),
+				at + Vector2(0, FLAG_SIZE.y)]), FLAG_COLORS[i % FLAG_COLORS.size()])
+	flags.flush(self)
 	var font := get_theme_font("font", "Label")
 	for i in text.length():
 		if text[i] == " ":
 			continue
 		var at: Vector2 = points[i]
-		var color: Color = FLAG_COLORS[i % FLAG_COLORS.size()]
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-FLAG_SIZE.x / 2.0, 0), at + Vector2(FLAG_SIZE.x / 2.0, 0),
-			at + Vector2(0, FLAG_SIZE.y)]), color)
 		var letter_width := font.get_string_size(text[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		draw_string(font, at + Vector2(-letter_width / 2.0, 14), text[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, FLAG_TEXT_COLOR)
 
 
 # Estrade : un plateau de bois au liseré dore, avec une rangee d'ampoules
-func _draw_podium() -> void:
+func _add_podium(batch: PolygonBatch) -> void:
 	var left := PODIUM_INSET
 	var right := size.x - PODIUM_INSET
 	var top := PODIUM_TOP
-	draw_polygon(PackedVector2Array([Vector2(left, top), Vector2(right, top), Vector2(right + 30.0, size.y), Vector2(left - 30.0, size.y)]),
+	batch.add_tinted(PackedVector2Array([Vector2(left, top), Vector2(right, top), Vector2(right + 30.0, size.y), Vector2(left - 30.0, size.y)]),
 		PackedColorArray([PODIUM_WOOD, PODIUM_WOOD, PODIUM_WOOD_DARK, PODIUM_WOOD_DARK]))
-	draw_line(Vector2(left, top), Vector2(right, top), PODIUM_TRIM, 4.0)
-	draw_line(Vector2(left, top + 3.0), Vector2(right, top + 3.0), PODIUM_TRIM.darkened(0.4), 1.0)
+	batch.add_line(Vector2(left, top), Vector2(right, top), PODIUM_TRIM, 4.0)
+	batch.add_line(Vector2(left, top + 3.0), Vector2(right, top + 3.0), PODIUM_TRIM.darkened(0.4), 1.0)
 	for i in PODIUM_BULBS:
 		var at := Vector2(lerpf(left + 24.0, right - 24.0, float(i) / (PODIUM_BULBS - 1)), top + 22.0)
-		draw_circle(at, 5.0, Color(1, 0.95, 0.7, 0.25))
-		draw_circle(at, 2.6, Color(1, 0.95, 0.75, 1))
+		batch.add_disc(at, 5.0, Color(1, 0.95, 0.7, 0.25))
+		batch.add_disc(at, 2.6, Color(1, 0.95, 0.75, 1))
