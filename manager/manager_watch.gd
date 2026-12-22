@@ -10,7 +10,6 @@ const SCAN_ORDER := [-1, 0, 1, 0, -1]
 const SWEEP_ORDER := [-1, 0, 1, 0]
 # Sans duree de dos : arret du regard a chaque bout (gauche, droite) avant de repartir
 const SIDE_PAUSE := 1.0
-const ARROW_WARNING := 1.0
 
 var _facing_duration: float
 var _back_duration: float
@@ -95,8 +94,3 @@ func look_position() -> float:
 		return 1.0 - 2.0 * minf(elapsed, travel) / travel
 	var time_from_middle := absf(elapsed - _facing_duration / 2.0)
 	return maxf(-1.0, 1.0 - time_from_middle / _sector_duration)
-
-
-# Cachee de dos, sauf juste avant le retournement pour prevenir le joueur
-func is_arrow_visible() -> bool:
-	return _facing or _time_left <= ARROW_WARNING

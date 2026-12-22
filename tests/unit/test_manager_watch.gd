@@ -144,19 +144,6 @@ func test_de_dos_le_regard_est_a_gauche() -> void:
 	assert_eq(_watch_after(12.0).look_position(), -1.0, "De dos le regard doit etre pret a repartir de la gauche")
 
 
-func test_la_fleche_est_visible_de_face() -> void:
-	assert_true(ManagerWatch.new().is_arrow_visible(), "La fleche doit etre visible de face")
-
-
-func test_la_fleche_est_cachee_de_dos() -> void:
-	assert_false(_watch_after(ManagerWatch.FACING_DURATION).is_arrow_visible(), "La fleche doit etre cachee de dos")
-	assert_false(_watch_after(13.5).is_arrow_visible(), "La fleche doit rester cachee 1,5 seconde avant le retournement")
-
-
-func test_la_fleche_previent_avant_le_retournement() -> void:
-	assert_true(_watch_after(14.5).is_arrow_visible(), "La fleche doit reapparaitre juste avant le retournement")
-
-
 func test_les_durees_sont_reglables() -> void:
 	var watch := ManagerWatch.new(6.0, 4.0, 1.2)
 	watch.update(5.9)
@@ -195,7 +182,6 @@ func test_sans_pause_le_manager_ne_se_retourne_jamais() -> void:
 	for seconds in [0.0, 7.9, 8.0, 10.0, 15.0, 33.3, 100.0]:
 		var watch := _sweep_after(seconds)
 		assert_true(watch.is_facing(), "Le manager reste de face a %s secondes" % seconds)
-		assert_true(watch.is_arrow_visible(), "La fleche reste visible a %s secondes" % seconds)
 
 
 # Avec 2 s par tiers et 1 s d'arret a chaque bout : arret a gauche (0-1), vers la droite (1-5),
