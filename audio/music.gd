@@ -62,7 +62,9 @@ func _ready() -> void:
 static func ensure_bus() -> int:
 	var index := AudioServer.get_bus_index(BUS)
 	if index == -1:
-		AudioServer.add_bus()
+		# Pas add_bus() : dans un navigateur, Godot 4.3 insere alors le bus avant Master, les deux se
+		# renvoient le son et plus rien ne sort (ni musique ni bruitages)
+		AudioServer.bus_count += 1
 		index = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(index, BUS)
 		AudioServer.set_bus_send(index, &"Master")

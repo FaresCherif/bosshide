@@ -185,3 +185,17 @@ func test_tout_arreter() -> void:
 	for track: String in Music.TRACKS:
 		assert_false(Music.is_playing(track))
 	assert_eq(Music.queued(), MusicRules.NONE)
+
+
+# Le jeu etait muet sur itch.io : AudioServer.add_bus() met le bus au mauvais endroit dans un navigateur
+func test_le_bus_music_est_ajoute_apres_master_meme_sur_le_web() -> void:
+	assert_eq(AudioServer.get_bus_name(0), "Master")
+	var index := AudioServer.get_bus_index(Music.BUS)
+	assert_gt(index, 0)
+	assert_eq(AudioServer.get_bus_send(index), &"Master")
+	var code := ""
+	for line in FileAccess.get_file_as_string("res://audio/music.gd").split("\n"):
+		if not line.strip_edges().begins_with("#"):
+			code += line + "\n"
+	assert_false(code.contains("add_bus("), "bus_count += 1 donne le bon ordre dans un navigateur, pas add_bus()")
+	assert_string_contains(code, "AudioServer.bus_count += 1")
