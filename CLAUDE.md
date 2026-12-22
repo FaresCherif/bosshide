@@ -69,8 +69,10 @@ Always true, whatever the topic:
 Tests use GUT 9.4.0 (`addons/gut/`), configured by `.gutconfig.json`. It picks up `test_*.gd` files anywhere under `res://tests/`.
 
 ```powershell
-# Run all tests headless (exit code 0 = success)
+# Run all tests headless, in several Godot processes at once (exit code 0 = success)
 .\run_tests.ps1
+# In a single process, with the whole GUT output
+.\run_tests.ps1 -Jobs 1
 
 # Run only some files of tests/unit/ (name with or without .gd), or only the tests in them whose name contains a string
 .\run_tests.ps1 test_game test_level
@@ -79,7 +81,9 @@ Tests use GUT 9.4.0 (`addons/gut/`), configured by `.gutconfig.json`. It picks u
 .\run_tests.ps1 test_new_feature -Import
 ```
 
-From the bash tool: `powershell -NoProfile -ExecutionPolicy Bypass -File run_tests.ps1 test_game test_level`. A targeted run takes about 40 s (16 s of it is Godot Mono starting), the full suite about 3 min.
+From the bash tool: `powershell -NoProfile -ExecutionPolicy Bypass -File run_tests.ps1 test_game test_level`. A targeted run takes about 40 s (16 s of it is Godot Mono starting), the full suite about 2 min (3 min with `-Jobs 1`), more if the PC is busy.
+
+From 16 test files on, `run_tests.ps1` splits them between half the cores, 4 processes at most (`-Jobs N` to choose), each with its own `user://` (`APPDATA` redirected to a temporary folder) so they don't erase each other's test save. It prints the GUT output of a part only if it fails, and also fails when a test file didn't run: GUT ignores an unreadable script and still exits with 0.
 
 Don't call `gut_cmdln.gd` with `-gtest` directly: `.gutconfig.json` always adds its `dirs`, so the whole suite runs anyway (and an unknown file is silently ignored). With test files, `run_tests.ps1` passes `-gconfig=` to skip the config and gives back the pre-run hook itself (`-gpre_run_script`, so the player's save is never touched), `-gexit` and the log level; it stops with an error if a file doesn't exist (`tests/unit/test_run_tests_script.gd` checks this).
 

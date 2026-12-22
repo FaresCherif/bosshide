@@ -44,3 +44,20 @@ func test_on_peut_filtrer_par_nom_de_test() -> void:
 func test_sans_argument_toute_la_suite_tourne_avec_la_config() -> void:
 	assert_string_contains(_script, "if ($Tests.Count -gt 0)",
 		"Le mode sans config ne doit s'appliquer que si des fichiers sont donnes (la CI lance tout)")
+
+
+func test_la_suite_complete_tourne_en_plusieurs_processus() -> void:
+	assert_string_contains(_script, "[int]$Jobs", "Le parametre -Jobs doit regler le nombre de processus")
+	assert_string_contains(_script, "ProcessorCount", "Le nombre de processus doit dependre de la machine (la CI a moins de coeurs)")
+	assert_string_contains(_script, "Get-ChildItem", "La suite parallele doit trouver elle-meme les fichiers de tests/")
+
+
+func test_chaque_processus_a_sa_propre_sauvegarde() -> void:
+	assert_string_contains(_script, "$env:APPDATA = $partData",
+		"Deux processus avec le meme user:// effaceraient la sauvegarde de test l'un de l'autre")
+	assert_string_contains(_script, "$env:APPDATA = $appData", "APPDATA doit etre remis apres le lancement")
+
+
+func test_un_fichier_qui_n_a_pas_tourne_fait_echouer_la_suite() -> void:
+	assert_string_contains(_script, "$ran -ne $part.Files.Count",
+		"GUT ignore sans erreur un script illisible : le nombre de scripts lances doit etre verifie")
