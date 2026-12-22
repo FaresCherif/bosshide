@@ -69,7 +69,7 @@ func test_git_ignore_les_builds() -> void:
 	for line in lines:
 		trimmed.append(line.strip_edges())
 	assert_has(trimmed, "/builds/", "builds/ doit etre ignore par git, sur sa propre ligne")
-	assert_has(trimmed, "skills-lock.json", "skills-lock.json doit rester ignore")
+	assert_does_not_have(trimmed, "skills-lock.json", "skills-lock.json doit rester suivi par git : il sert a reinstaller les skills Godot")
 
 
 func test_godot_ignore_le_dossier_des_builds() -> void:
