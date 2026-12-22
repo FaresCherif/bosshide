@@ -499,7 +499,7 @@ func _set_menu_enabled(enabled: bool) -> void:
 func _new_level_post_it(number: int) -> Button:
 	var button := Button.new()
 	button.theme_type_variation = &"StickyButton"
-	button.custom_minimum_size = Vector2(180, 130)
+	button.custom_minimum_size = Vector2(160, 130)
 	button.add_theme_font_size_override("font_size", 22)
 	button.pressed.connect(_on_level_button_pressed.bind(number))
 	var pin := PushPin.new()
@@ -514,7 +514,7 @@ func _new_level_post_it(number: int) -> Button:
 	stamp.theme_type_variation = &"StampLabel"
 	# Dans la marge du haut, pour laisser lisible le texte du niveau
 	stamp.add_theme_font_size_override("font_size", 20)
-	stamp.position = Vector2(56, -4)
+	stamp.position = Vector2(42, -4)
 	stamp.rotation = -0.12
 	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stamp.visible = false

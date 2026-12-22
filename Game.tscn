@@ -844,7 +844,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/h_separation = 14
 theme_override_constants/v_separation = 14
-columns = 5
+columns = 6
 
 [node name="Retour" type="Button" parent="Interface/Selecteur"]
 anchors_preset = 7

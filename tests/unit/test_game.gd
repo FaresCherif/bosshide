@@ -429,6 +429,20 @@ func _add_game_in_viewport() -> Node:
 	return game
 
 
+# Avec 11 niveaux sur trois rangees, les post-its et leurs tampons couvraient le titre
+func test_les_post_its_ne_couvrent_ni_le_titre_ni_le_bouton_retour() -> void:
+	var game := _add_game_in_viewport()
+	_open_selector(game)
+	await wait_frames(3)
+	var title: Rect2 = game.get_node("Interface/Selecteur/Titre").get_global_rect()
+	var back: Rect2 = _button(game, "Selecteur/Retour").get_global_rect()
+	for button: Control in game.get_node("Interface/Selecteur/Niveaux").get_children():
+		for item: Control in [button] + button.find_children("*", "Control", true, false):
+			var corners: Rect2 = item.get_global_transform() * Rect2(Vector2.ZERO, item.size)
+			assert_false(corners.intersects(title), "%s de %s couvre le titre" % [item.name, button.name])
+			assert_false(corners.intersects(back), "%s de %s couvre le bouton retour" % [item.name, button.name])
+
+
 func test_la_selection_est_un_tableau_en_liege() -> void:
 	var game := _add_game_in_viewport()
 	_open_selector(game)
