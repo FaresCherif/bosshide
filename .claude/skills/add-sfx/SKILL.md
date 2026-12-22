@@ -29,5 +29,5 @@ For each sound needed, give 3 variants A, B, C that differ in character (not jus
 ## 4. Test and hand over
 
 - Test that the event plays the id: `Sfx.played` keeps the last ids (see `tests/unit/test_level_sounds.gd`, `test_sound_bank.gd`, `test_sfx.gd`). Run the related tests (`suite` skill).
-- Update the sound paragraph of CLAUDE.md (the triggers list).
+- Update `docs/sound-music.md` (the triggers list).
 - Open Godot on a scene where the sound happens and tell the user exactly what to do to hear it.

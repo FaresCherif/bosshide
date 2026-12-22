@@ -42,7 +42,7 @@ Data: `story/cutscene_beats.gd` (`INTRO_BEATS`, `ENDING_BEATS`; actions and keys
   ```
 
   Add `'-e'` before the scene to open it in the editor instead.
-- Update the story paragraph of CLAUDE.md (the beats are summarised there) and give a commit name.
+- Update `docs/story.md` (the beats are summarised there) and give a commit name.
 
 ## Other game texts
 

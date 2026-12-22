@@ -22,7 +22,7 @@ Bash ne te sert qu'a consulter git. Un hook bloque toute autre commande : seuls 
 
 ## Avant de relire
 
-1. Lis `CLAUDE.md` a la racine pour connaitre l'architecture, les conventions et les regles du projet.
+1. Lis `CLAUDE.md` a la racine pour connaitre les conventions et les regles du projet, puis, grace a son index, les fichiers de `docs/` qui decrivent les parties modifiees.
 2. Identifie le perimetre demande (fichiers ou fonctionnalite). Sans precision, relis les changements non commites : `git status --short`, puis `git diff HEAD` et les fichiers non suivis. Concentre-toi sur les lignes modifiees, en lisant le reste du fichier pour le contexte.
 3. Pour chaque fichier relu, ouvre aussi ce qui l'entoure quand c'est necessaire pour juger : la scene `.tscn` qui l'utilise, les classes appelees, les tests correspondants dans `tests/unit/`. Utilise Grep pour trouver les appelants d'une fonction ou les connexions d'un signal.
 
