@@ -95,7 +95,7 @@ In headless tests, events sent with `Input.parse_input_event` stay buffered unti
 
 ## Cycle
 
-The project skills in `.claude/skills/` hold the details of these steps: `suite` (the whole cycle, with `related_tests.py` to pick the tests to run), `capture-scene` (screenshots to check a screen before showing it), `cutscene` (story scenes and game texts), `fabrique-pose` (character images), `add-sfx` (sounds). Only these five skills, the `code-reviewer` agent and its hook are versioned (`.gitignore` lists them one by one); the rest of `.claude/` stays local.
+The project skills in `.claude/skills/` hold the details of these steps: `suite` (the whole cycle, with `related_tests.py` to pick the tests to run), `capture-scene` (screenshots to check a screen before showing it), `cutscene` (story scenes and game texts), `fabrique-pose` (character images), `add-sfx` (sounds). `.claude/` is versioned with them, the `code-reviewer` agent and its hook; only `settings.local.json` and the two external Godot skills (installed by `npx skills` from `skills-lock.json` into `.agents/`) stay out of git.
 
 For each new feature:
 
