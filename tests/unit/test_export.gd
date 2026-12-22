@@ -81,3 +81,14 @@ func test_godot_ignore_le_dossier_des_builds() -> void:
 
 func test_godot_ignore_le_generateur_de_sons() -> void:
 	assert_true(FileAccess.file_exists("res://tools/.gdignore"), "tools/ (generateur de sons en Python) doit etre cache a Godot")
+
+
+# Avec un ecran Windows a 125 %, le canevas etait affiche a 1152 / 1,25 = 922 px dans le cadre
+# de 1152 px d'itch.io : un quart de la page restait noir
+func test_le_web_remplit_son_cadre_meme_avec_un_ecran_agrandi() -> void:
+	var project := ConfigFile.new()
+	assert_eq(project.load("res://project.godot"), OK)
+	assert_false(project.get_value("display", "window/dpi/allow_hidpi.web", true),
+		"Le canevas Web doit garder 1152x648 pixels de page, quel que soit l'agrandissement de l'ecran")
+	assert_true(project.get_value("display", "window/dpi/allow_hidpi", true),
+		"L'exe Windows doit rester net : le reglage ne concerne que le Web")
