@@ -28,7 +28,7 @@
 
 ## Post-it and keypad
 
-- Before the managers' zone, a post-it near the start shows a random 4-digit code while the player stands in front of it after pressing E, and a second door has a keypad: E against it opens a panel where the player types the code (top-row digits by physical position, or the numpad; Backspace erases, Enter confirms, Esc or E closes).
+- Before the managers' zone, a post-it near the start shows a random 4-digit code while the player stands in front of it after pressing E, and a second door has a keypad: E against it opens a panel where the player types the code (top-row or numpad digits, both read by physical position: the numpad keycode is a plain digit in a browser and Home, End... with Num Lock off; Backspace erases, Enter confirms, Esc or E closes).
 - The player can't move while the panel is open, but the game keeps running.
 - The right code opens the door; a wrong one costs 100 points, shows "Wrong code" and attracts the patrolling manager, who walks to the keypad even outside their limits (but stops in the dark room behind a closed door), waits 3 seconds and goes back to patrolling.
 

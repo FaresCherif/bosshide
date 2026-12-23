@@ -114,6 +114,9 @@ func test_un_chiffre_par_sa_position_est_reserve() -> void:
 	# Sur un clavier AZERTY, la touche du 1 donne &, mais le digicode la lit par sa position
 	assert_true(KeyBindings.is_reserved(KEY_AMPERSAND, KEY_1), "La touche du 1 doit etre reservee")
 	assert_eq(KeyBindings.new().assign("work", 0, KEY_AMPERSAND, KEY_1), R.RESERVED)
+	# Verr Num desactive, le 7 du pave numerique donne Debut
+	assert_true(KeyBindings.is_reserved(KEY_HOME, KEY_KP_7), "Le 7 du pave numerique doit etre reserve")
+	assert_false(KeyBindings.is_reserved(KEY_HOME, KEY_HOME), "La vraie touche Debut reste libre")
 	assert_false(KeyBindings.is_reserved(KEY_G, KEY_G))
 
 

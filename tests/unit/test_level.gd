@@ -847,6 +847,34 @@ func test_la_saisie_s_affiche_dans_le_panneau() -> void:
 	assert_eq(level.get_node("Interface/Digicode/Saisie").text, "4 7 _ _", "Les chiffres tapes doivent s'afficher")
 
 
+# Evenements mesures dans Godot 4.3 : seule la position de la touche est la meme partout
+func test_le_pave_numerique_tape_le_code_partout() -> void:
+	var level: Node = add_child_autofree(_load_level())
+	await _open_keypad(level)
+	var typed: Label = level.get_node("Interface/Digicode/Saisie")
+	var keycodes := {
+		"Windows": KEY_KP_7,
+		"navigateur": KEY_7,
+		"Verr Num desactive": KEY_HOME,
+	}
+	for case: String in keycodes:
+		var event := InputEventKey.new()
+		event.keycode = keycodes[case]
+		event.physical_keycode = KEY_KP_7
+		event.pressed = true
+		level._unhandled_input(event)
+		assert_eq(typed.text, "7 _ _ _", "Le 7 du pave numerique doit s'ecrire : %s" % case)
+		level._door_code.erase()
+
+
+func test_la_touche_debut_n_est_pas_un_chiffre() -> void:
+	var level := _instantiate_level()
+	var event := InputEventKey.new()
+	event.keycode = KEY_HOME
+	event.physical_keycode = KEY_HOME
+	assert_eq(level._digit_of(event), -1, "La vraie touche Debut n'est pas le 7 du pave")
+
+
 func test_le_bon_code_ouvre_la_porte_a_digicode() -> void:
 	var level: Node = add_child_autofree(_load_level())
 	await _open_keypad(level)

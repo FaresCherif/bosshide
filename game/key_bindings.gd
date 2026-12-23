@@ -95,14 +95,13 @@ func clear(action: String, slot: int) -> bool:
 static func is_reserved(keycode: int, physical: int = KEY_NONE) -> bool:
 	if keycode == KEY_NONE or keycode in RESERVED:
 		return true
-	if keycode >= KEY_KP_0 and keycode <= KEY_KP_9:
-		return true
-	# Le digicode lit les chiffres du haut par leur position : sur un AZERTY, la touche du 1 donne &
+	# Le digicode lit les chiffres par leur position : sur un AZERTY, la touche du 1 donne &, et sans
+	# Verr Num le 7 du pave donne Debut
 	return _is_digit(keycode) or _is_digit(physical)
 
 
 static func _is_digit(keycode: int) -> bool:
-	return keycode >= KEY_0 and keycode <= KEY_9
+	return (keycode >= KEY_0 and keycode <= KEY_9) or (keycode >= KEY_KP_0 and keycode <= KEY_KP_9)
 
 
 func apply() -> void:

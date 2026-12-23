@@ -823,12 +823,13 @@ func _press_keypad_key(key: String) -> void:
 	Sfx.play(SoundBank.keypad_sound(key))
 
 
-# Chiffre d'une touche, ou -1 : rangee du haut par position (AZERTY compris) ou pave numerique
+# Chiffre d'une touche, ou -1 : rangee du haut (AZERTY compris) ou pave numerique, par position,
+# car le keycode du pave change dans un navigateur (7) et sans Verr Num (Debut)
 func _digit_of(event: InputEventKey) -> int:
 	if event.physical_keycode >= KEY_0 and event.physical_keycode <= KEY_9:
 		return event.physical_keycode - KEY_0
-	if event.keycode >= KEY_KP_0 and event.keycode <= KEY_KP_9:
-		return event.keycode - KEY_KP_0
+	if event.physical_keycode >= KEY_KP_0 and event.physical_keycode <= KEY_KP_9:
+		return event.physical_keycode - KEY_KP_0
 	return -1
 
 
